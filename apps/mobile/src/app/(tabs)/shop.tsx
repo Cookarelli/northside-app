@@ -1,19 +1,39 @@
-import { useState, useEffect } from "react";
-import { View, Text, TextInput, Pressable, Keyboard } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  Keyboard,
+  StyleSheet,
+} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   catalogInputSchema,
   type CatalogInput,
 } from "@northside/customer-contracts/mvp";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
-import { Button, Card } from "../../components/Controls";
+import { Button } from "../../components/Controls";
+import { Icon } from "../../components/Icon";
 import { useResource } from "../../mvp/Provider";
 import {
   ProductTile,
   ResourceState,
   storefrontUi as ui,
 } from "../../mvp/Components";
+import { CategoryPicker } from "../../mvp/CategoryPicker";
+import {
+  catalogCategoryLabel,
+  readShopPage,
+  type CategoryFilter,
+  type CategoryPage,
+} from "../../mvp/catalog-filters";
+import { catalogSearchQuery } from "../../mvp/product-title";
 import { usePrivatePreview } from "../../private-preview/context";
+import { storefront } from "../../theme";
+
+const arrivals = "singles-new-arrivals";
+
 export default function ShopScreen() {
   const {
     q,
@@ -26,15 +46,16 @@ export default function ShopScreen() {
   }>();
   const router = useRouter();
   const privatePreview = usePrivatePreview();
-  const [query, setQuery] = useState(""),
-    [category, setCategory] = useState(""),
-    [submitted, setSubmitted] = useState(""),
-    [after, setAfter] = useState<string>(),
-    [history, setHistory] = useState<(string | undefined)[]>([]),
-    [categories, setCategories] = useState<string[]>([]),
-    [feed, setFeed] = useState<CatalogInput["feed"]>();
-  // Adjust the form before committing a changed navigation input. Consuming it
-  // once preserves later manual edits, including returning to the same category.
+  const [query, setQuery] = useState("");
+  const [submitted, setSubmitted] = useState("");
+  const [category, setCategory] = useState<CategoryFilter>();
+  const [after, setAfter] = useState<CategoryPage>([]);
+  const [history, setHistory] = useState<CategoryPage[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [feed, setFeed] = useState<CatalogInput["feed"]>();
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  // Consume a navigation input once so manual edits and repeated links still work.
   const navigationKey = JSON.stringify([q, linkedCategory, linkedFeed]);
   const [previousNavigation, setPreviousNavigation] = useState<string>();
   if (navigationKey !== previousNavigation) {
@@ -46,18 +67,23 @@ export default function ShopScreen() {
     });
     if (
       parsed.success &&
-      (q !== undefined || linkedCategory !== undefined || linkedFeed !== undefined)
+      (q !== undefined ||
+        linkedCategory !== undefined ||
+        linkedFeed !== undefined)
     ) {
+      const value = parsed.data.category;
       setQuery(parsed.data.q ?? "");
       setSubmitted(parsed.data.q ?? "");
-      setCategory(parsed.data.category ?? "");
-      setFeed(parsed.data.feed);
-      setAfter(undefined);
-      setHistory([]);
+      setCategory(
+        value
+          ? { label: catalogCategoryLabel(value), values: [value] }
+          : undefined,
+      );
+      setPickerOpen(false);
+      updateFeed(parsed.data.feed);
+      resetPage();
     }
   }
-  // Only the router is an external system; the form state above is derived from
-  // the new route before effects or network reads commit.
   useEffect(() => {
     if (
       q === undefined &&
@@ -67,153 +93,172 @@ export default function ShopScreen() {
       return;
     router.setParams({ q: undefined, category: undefined, feed: undefined });
   }, [q, linkedCategory, linkedFeed, router]);
-  const input = {
-    ...(submitted ? { q: submitted } : {}),
-    ...(category ? { category } : {}),
-    ...(after ? { after } : {}),
-    ...(feed ? { feed } : {}),
-  };
+
+  const input = { q: catalogSearchQuery(submitted) || undefined, feed };
+  const values = category?.values ?? [];
   const resource = useResource(
-    (api, signal) => api.catalog(input, signal),
-    JSON.stringify(input),
+    (api, signal) => readShopPage(api, input, values, after, signal),
+    JSON.stringify([input, values, after]),
   );
   const [categoryResponse, setCategoryResponse] = useState(resource.data);
   if (resource.data && resource.data !== categoryResponse) {
     setCategoryResponse(resource.data);
-    setCategories(resource.data.categories);
+    setCategories(
+      feed
+        ? [...new Set([...categories, ...resource.data.categories])]
+        : resource.data.categories,
+    );
   }
+
+  function resetPage() {
+    setAfter([]);
+    setHistory([]);
+  }
+
+  function updateFeed(next: CatalogInput["feed"]) {
+    if (feed !== next) setCategories([]);
+    setFeed(next);
+  }
+
   function search() {
     Keyboard.dismiss();
-    setHistory([]);
-    setAfter(undefined);
-    setSubmitted(query.trim());
-    resource.reload();
+    const term = query.trim();
+    if (term === submitted && !after.length) resource.reload();
+    setSubmitted(term);
+    resetPage();
   }
+
+  function selectCategory(option?: CategoryFilter) {
+    setCategory(option);
+    setSubmitted(query.trim());
+    setPickerOpen(false);
+    resetPage();
+  }
+
+  function toggleFeed() {
+    Keyboard.dismiss();
+    updateFeed(feed ? undefined : arrivals);
+    setSubmitted(query.trim());
+    setCategory(undefined);
+    resetPage();
+  }
+
+  function clearSearch() {
+    Keyboard.dismiss();
+    setQuery("");
+    setSubmitted("");
+    setCategory(undefined);
+    resetPage();
+  }
+
+  const page = resource.status === "ready" ? resource.data : undefined;
+  const hasNext = page?.next.some((cursor) => cursor !== null);
+  const hasFilters = Boolean(query || category || submitted);
   return (
     <Screen
-      eyebrow="Discover Northside"
-      title="Find your next favorite."
-      description="Explore the collection. Find the cards and collectibles you love."
+      eyebrow=""
+      title="Shop"
+      introSize="minimal"
+      contentStyle={styles.content}
     >
-      <Card appearance="storefront">
-        {!privatePreview && (
-          <View
-            style={ui.chips}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Catalog selection"
-          >
-            {[
-              { label: "All merchandise", value: undefined },
-              {
-                label: "Singles · New Arrivals",
-                value: "singles-new-arrivals" as const,
-              },
-            ].map((option) => (
-              <Pressable
-                key={option.label}
-                accessibilityRole="radio"
-                accessibilityLabel={option.label}
-                accessibilityState={{ checked: feed === option.value }}
-                style={[ui.chip, feed === option.value && ui.selected]}
-                onPress={() => {
-                  setFeed(option.value);
-                  setCategory("");
-                  setCategories([]);
-                  setAfter(undefined);
-                  setHistory([]);
-                }}
-              >
-                <Text
-                  style={[ui.label, feed === option.value && ui.selectedLabel]}
-                >
-                  {option.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-        {feed && (
-          <Text style={ui.copy}>
-            Verified singles selected for New Arrivals. Selection and order come
-            from Northside’s approved Shopify collections.
-          </Text>
-        )}
-        <Text style={ui.label}>Search products</Text>
-        <TextInput
-          accessibilityLabel="Search products"
-          placeholder="Title, set or description"
-          value={query}
-          onChangeText={setQuery}
-          maxLength={100}
-          returnKeyType="search"
-          onSubmitEditing={search}
-          style={ui.input}
-          autoCorrect={false}
-        />
-        <View
-          style={ui.chips}
-          accessibilityRole="radiogroup"
-          accessibilityLabel="Product category"
-        >
-          {["", ...categories].map((value) => (
-            <Pressable
-              key={value}
-              accessibilityRole="radio"
-              accessibilityLabel={value || "All"}
-              accessibilityState={{ checked: category === value }}
-              style={[ui.chip, category === value && ui.selected]}
-              onPress={() => {
-                setCategory(value);
-                setAfter(undefined);
-                setHistory([]);
-              }}
-            >
-              <Text style={[ui.label, category === value && ui.selectedLabel]}>
-                {value || "All"}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <Button
-          appearance="storefront"
-          label="Search catalog"
-          onPress={search}
-        />
-        {(query || category || submitted) && (
-          <Button
-            appearance="storefront"
-            secondary
-            label="Clear search"
-            onPress={() => {
-              setQuery("");
-              setSubmitted("");
-              setCategory("");
-              setAfter(undefined);
-              setHistory([]);
-            }}
+      <View style={styles.controls}>
+        <View style={styles.searchField}>
+          <Icon name="search" color={storefront.colors.accent} size={21} />
+          <TextInput
+            accessibilityLabel="Search cards and boxes"
+            placeholder="Search cards and boxes"
+            placeholderTextColor={storefront.colors.body}
+            value={query}
+            onChangeText={setQuery}
+            maxLength={100}
+            returnKeyType="search"
+            onSubmitEditing={search}
+            style={styles.searchInput}
+            autoCorrect={false}
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Search catalog"
+            onPress={search}
+            style={styles.searchButton}
+          >
+            <Text style={styles.searchLabel}>Search</Text>
+          </Pressable>
+        </View>
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: pickerOpen }}
+            onPress={() => {
+              Keyboard.dismiss();
+              setPickerOpen(true);
+            }}
+            style={styles.pickerButton}
+          >
+            <Text style={[ui.label, styles.pickerLabel]}>
+              {category?.label ?? "All categories"}
+            </Text>
+            <View style={styles.chevron} accessible={false} />
+          </Pressable>
+          {!privatePreview && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={toggleFeed}
+              style={styles.feedButton}
+            >
+              <Text style={styles.feedLabel}>
+                {feed ? "All merchandise" : "Singles · New Arrivals"}
+              </Text>
+              <Icon name="arrow" size={16} color={storefront.colors.accent} />
+            </Pressable>
+          )}
+        </View>
+        {feed && <Text style={ui.label}>Singles · New Arrivals</Text>}
+        {hasFilters && page?.products.length !== 0 && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={clearSearch}
+            style={styles.clearButton}
+          >
+            <Text style={styles.feedLabel}>Clear search</Text>
+          </Pressable>
         )}
-      </Card>
+      </View>
+      {pickerOpen && (
+        <CategoryPicker
+          values={categories}
+          selected={category}
+          onSelect={selectCategory}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
       <ResourceState
         appearance="storefront"
         resource={resource}
         title={feed ? "Singles arrivals" : "Catalog"}
       />
-      {resource.status === "ready" && resource.data && (
+      {page && (
         <>
-          {!resource.data.products.length && (
-            <Text style={ui.copy}>
-              {resource.data.kind === "private-catalog"
-                ? "No items in this private selection match your search."
-                : resource.data.pageInfo.hasNextPage
-                  ? "No matches on this page. Continue searching the approved collection."
-                  : feed
-                    ? "No published, approved singles arrivals match this search."
-                    : "No published, approved products match this search."}
-            </Text>
+          {!page.products.length && (
+            <View style={styles.empty}>
+              <Text accessibilityRole="header" style={ui.label}>
+                {hasNext ? "No matches on this page" : "No results"}
+              </Text>
+              {!hasNext && (
+                <Text style={ui.copy}>Try a different search or category.</Text>
+              )}
+              {hasFilters && (
+                <Button
+                  appearance="storefront"
+                  secondary
+                  label="Reset filters"
+                  onPress={clearSearch}
+                />
+              )}
+            </View>
           )}
           <View style={ui.list}>
-            {resource.data.products.map((product) => (
+            {page.products.map((product) => (
               <ProductTile
                 appearance="storefront"
                 key={product.id}
@@ -221,13 +266,13 @@ export default function ShopScreen() {
               />
             ))}
           </View>
-          {resource.data.pageInfo.hasNextPage && (
+          {hasNext && (
             <Button
               appearance="storefront"
               label="Next products"
               onPress={() => {
                 setHistory((values) => [...values, after]);
-                setAfter(resource.data?.pageInfo.endCursor ?? undefined);
+                setAfter(page.next);
               }}
             />
           )}
@@ -248,7 +293,7 @@ export default function ShopScreen() {
             onPress={resource.reload}
           />
           <Text style={ui.copy}>
-            {resource.data.kind === "private-catalog"
+            {page.kind === "private-catalog"
               ? "This selection is for browsing. Catalog prices may change before release."
               : "Online availability does not confirm shelf stock or reserve an item. Purchasing is not enabled."}
           </Text>
@@ -257,3 +302,96 @@ export default function ShopScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  content: { gap: 14 },
+  controls: { gap: 8 },
+  searchField: {
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingLeft: 12,
+    paddingRight: 4,
+    paddingVertical: 4,
+    borderRadius: storefront.radius.button,
+    borderWidth: 1,
+    borderColor: storefront.colors.accent,
+    backgroundColor: storefront.colors.surface,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 8,
+    fontSize: 16,
+    color: storefront.colors.ink,
+    fontFamily: storefront.fontFamily,
+  },
+  searchButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderRadius: storefront.radius.button - 2,
+    backgroundColor: storefront.colors.accent,
+  },
+  searchLabel: {
+    color: storefront.colors.white,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    alignItems: "center",
+  },
+  pickerButton: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: storefront.colors.border,
+    borderRadius: storefront.radius.button,
+  },
+  pickerLabel: { flexShrink: 1, flexGrow: 1, fontSize: 14, lineHeight: 20 },
+  chevron: {
+    width: 7,
+    height: 7,
+    marginRight: 2,
+    marginTop: -3,
+    borderRightWidth: 1.5,
+    borderBottomWidth: 1.5,
+    borderColor: storefront.colors.ink,
+    transform: [{ rotate: "45deg" }],
+  },
+  feedButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    gap: 6,
+    alignItems: "center",
+    paddingHorizontal: 4,
+    maxWidth: "100%",
+  },
+  feedLabel: {
+    flexShrink: 1,
+    color: storefront.colors.accent,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  clearButton: {
+    minHeight: 44,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+  },
+  empty: {
+    gap: 8,
+    padding: 14,
+    backgroundColor: storefront.colors.surface,
+    borderRadius: storefront.radius.button,
+  },
+});

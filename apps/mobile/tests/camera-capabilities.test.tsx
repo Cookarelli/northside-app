@@ -24,8 +24,6 @@ const sample = {
   actualFormatWidth: 1920,
   actualFormatHeight: 1080,
   deviceType: "MAIN",
-  hasTorch: true,
-  isTorchAvailable: true,
   continuousAutoFocusSupported: true,
   continuousAutoExposureSupported: true,
   visibleRegion: { x: 0, y: 0.2, width: 1, height: 0.6 },
@@ -81,7 +79,7 @@ describe("actual camera range and native Expo zoom units", () => {
     { ...sample, maxZoomFactor: Infinity },
     { ...sample, minZoomFactor: 0 },
     { ...sample, maxAvailableZoomFactor: 0.5 },
-    { ...sample, hasTorch: "true" },
+    { ...sample, continuousAutoFocusSupported: "true" },
     { ...sample, visibleRegion: { x: 0, y: 0, width: 0, height: 1 } },
     { ...sample, visibleRegion: { x: 0.5, y: 0, width: 1, height: 1 } },
   ])("rejects untrusted or unusable camera capabilities %p", (value) => {

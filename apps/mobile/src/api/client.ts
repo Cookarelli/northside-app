@@ -79,7 +79,8 @@ export async function boundedText(response: Response) {
       joined.set(chunk, offset);
       offset += chunk.length;
     }
-    return new Response(joined).text();
+    // React Native's Response polyfill reads a typed array as single-byte text.
+    return new TextDecoder().decode(joined);
   }
   // Native fetch implementations without streams still enforce a post-read bound.
   const value = await response.text();

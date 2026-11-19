@@ -38,7 +38,7 @@ async function bounded<T>(operation: Promise<T>): Promise<T> {
   }
 }
 
-/** Inline capture UI. Re-mounting this component releases camera/torch and resets zoom. */
+/** Inline capture UI. Re-mounting releases the camera and resets zoom. */
 export function BarcodeCamera({
   frameStyle,
   onLayout,
@@ -68,7 +68,6 @@ export function BarcodeCamera({
   const [caps, setCaps] = useState<CameraCapabilities | null>(null);
   const [prepared, setPrepared] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [torch, setTorch] = useState(false);
   useEffect(() => {
     alive.current = true;
     revision.current = 0;
@@ -123,9 +122,6 @@ export function BarcodeCamera({
       setCaps(observed);
       setZoom((current) =>
         nativeZoom(current, observed) === null ? 1 : current,
-      );
-      setTorch(
-        (current) => current && observed.hasTorch && observed.isTorchAvailable,
       );
     }
     if (current()) {
@@ -191,36 +187,9 @@ export function BarcodeCamera({
             </Text>
           </Pressable>
         ))}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={torch ? "Turn torch off" : "Turn torch on"}
-          accessibilityState={{
-            selected: torch,
-            disabled: !caps?.hasTorch || !caps.isTorchAvailable,
-          }}
-          disabled={!caps?.hasTorch || !caps.isTorchAvailable}
-          onPress={() => setTorch((current) => !current)}
-          style={[
-            styles.control,
-            styles.torch,
-            torch && styles.selected,
-            (!caps?.hasTorch || !caps.isTorchAvailable) && styles.disabled,
-          ]}
-        >
-          <Text style={[styles.label, torch && styles.selectedLabel]}>
-            Torch {torch ? "on" : "off"}
-          </Text>
-        </Pressable>
       </View>
-      <Text style={styles.guidance}>
-        Aim at the barcode on the shelf display or the product box. If it looks
-        blurry, move back and try 2×.
-      </Text>
-      <Text style={styles.note}>
-        Digital zoom · Torch may cause glare on electronic labels.
-      </Text>
       <Text accessibilityLiveRegion="polite" style={styles.status}>
-        {prepared ? "Ready · Aim at the product barcode" : "Opening camera…"}
+        {prepared ? "Camera ready" : "Opening camera…"}
       </Text>
       <View
         testID="barcode-camera-frame"
@@ -239,7 +208,6 @@ export function BarcodeCamera({
           // In Expo Camera 58, 'off' means continuous AF; 'on' focuses once and locks.
           autofocus="off"
           zoom={value}
-          enableTorch={torch && !!caps?.hasTorch && caps.isTorchAvailable}
           barcodeScannerSettings={settings}
           onCameraReady={() => initialize(session)}
           onMountError={() => {
@@ -279,11 +247,8 @@ const styles = StyleSheet.create({
   },
   selected: { backgroundColor: storefront.colors.hero },
   disabled: { opacity: 0.4 },
-  torch: { marginLeft: "auto" },
   label: { color: storefront.colors.hero, fontSize: 14, fontWeight: "700" },
   selectedLabel: { color: storefront.colors.white },
-  guidance: { fontSize: 14, lineHeight: 19, color: storefront.colors.hero },
-  note: { fontSize: 11, lineHeight: 14, color: storefront.colors.hero },
   status: { fontSize: 12, lineHeight: 16, color: storefront.colors.hero },
   guide: {
     position: "absolute",

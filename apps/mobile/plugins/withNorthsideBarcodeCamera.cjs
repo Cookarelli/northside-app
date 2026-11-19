@@ -85,8 +85,6 @@ const SESSION_METHOD = String.raw`
       "actualFormatWidth": Int(dimensions.width),
       "actualFormatHeight": Int(dimensions.height),
       "deviceType": device.deviceType.rawValue,
-      "hasTorch": device.hasTorch,
-      "isTorchAvailable": device.isTorchAvailable,
       "continuousAutoFocusSupported": focusSupported,
       "continuousAutoExposureSupported": exposureSupported
     ]
@@ -128,7 +126,7 @@ const PATCHES = [
   {
     file: "ios/Current/CameraSessionManager.swift",
     originalSha256: "88b90aa8fd9063271a7f70f7fe79c64558cbfad2608f80db97a1f40febc67b0b",
-    patchedSha256: "e42516b26d559148627e156f3b131464994e3d125206d49cf2ab0849e0d86779",
+    patchedSha256: "889be47857d57184a887aa3d5bee79a0069204f3e6967de721bc7820c98f109a",
     replacements: [["  func getAvailableLenses() -> [LensInfo] {", SESSION_METHOD + "  func getAvailableLenses() -> [LensInfo] {"]],
   },
   {

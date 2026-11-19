@@ -11,7 +11,9 @@ import { Button } from "../components/Controls";
 import { StatePanel } from "../components/StatePanel";
 import { colors, storefront, type Appearance } from "../theme";
 import type { Resource } from "./Provider";
+import { catalogCategoryLabel } from "./catalog-filters";
 import { CatalogPhoto } from "./CatalogPhoto";
+import { displayProductTitle } from "./product-title";
 export const money = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     cents / 100,
@@ -80,6 +82,7 @@ export function ProductTile({
   appearance?: Appearance;
 }) {
   const window = useWindowDimensions();
+  const title = displayProductTitle(product);
   const wide =
     window.width >= 700 &&
     (appearance !== "storefront" || window.fontScale <= 1.5);
@@ -91,7 +94,7 @@ export function ProductTile({
     <Link href={href} asChild>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${product.title}. From ${money(product.minVariantPrice.amountCents)}. ${product.publication === "draft" ? "Private selection. Browsing only" : product.availableForSale ? "Available online" : "Currently unavailable"}`}
+        accessibilityLabel={`${title}. From ${money(product.minVariantPrice.amountCents)}. ${product.publication === "draft" ? "Private selection. Browsing only" : product.availableForSale ? "Available online" : "Currently unavailable"}`}
         style={StyleSheet.flatten([
           styles.product,
           appearance === "storefront" && styles.storefrontProduct,
@@ -100,7 +103,7 @@ export function ProductTile({
       >
         <CatalogPhoto
           image={product.featuredImage}
-          title={product.title}
+          title={title}
           height={190}
           appearance={appearance}
         />
@@ -111,7 +114,7 @@ export function ProductTile({
               appearance === "storefront" && styles.storefrontTag,
             ]}
           >
-            {product.productType || "Collectibles"}
+            {catalogCategoryLabel(product.productType || "Collectibles")}
           </Text>
           <Text
             style={[
@@ -119,7 +122,7 @@ export function ProductTile({
               appearance === "storefront" && styles.storefrontTitle,
             ]}
           >
-            {product.title}
+            {title}
           </Text>
           <Text
             style={[

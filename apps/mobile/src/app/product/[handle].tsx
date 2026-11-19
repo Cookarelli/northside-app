@@ -6,6 +6,7 @@ import { ActionLink, Button, Card } from "../../components/Controls";
 import { useResource } from "../../mvp/Provider";
 import { ResourceState, storefrontUi as ui, money } from "../../mvp/Components";
 import { CatalogPhoto } from "../../mvp/CatalogPhoto";
+import { displayProductTitle } from "../../mvp/product-title";
 export default function ProductScreen() {
   const params = useLocalSearchParams<{ handle: string; variant?: string }>(),
     handle = typeof params.handle === "string" ? params.handle : "";
@@ -17,6 +18,7 @@ export default function ProductScreen() {
     handle + ":" + (after ?? ""),
   );
   const product = resource.data?.product,
+    title = product ? displayProductTitle(product) : "Product details",
     requestedVariant = selected ?? params.variant,
     variant =
       product?.variants.nodes.find((v) => v.id === requestedVariant) ??
@@ -26,7 +28,7 @@ export default function ProductScreen() {
   return (
     <Screen
       eyebrow="Northside catalog"
-      title={product?.title ?? "Product details"}
+      title={title}
       description={
         product?.publication === "draft"
           ? "Private selection. Catalog prices are shown for review."
@@ -48,7 +50,7 @@ export default function ProductScreen() {
         <>
           <CatalogPhoto
             image={product.featuredImage}
-            title={product.title}
+            title={title}
             height={300}
             appearance="storefront"
             unavailableLabel="Product image unavailable"

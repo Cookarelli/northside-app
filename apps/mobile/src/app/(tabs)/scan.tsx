@@ -663,6 +663,16 @@ export default function ScanScreen() {
         />
       ) : (
         <>
+          {!result && (
+            <View>
+              <Text style={[styles.guidance, styles.guidanceLead]}>
+                Aim the barcode at the shelf tag
+              </Text>
+              <Text style={styles.guidance}>
+                If it looks blurry, move back and try 2x.
+              </Text>
+            </View>
+          )}
           {!result &&
             (Platform.OS !== "web" &&
             focused &&
@@ -682,7 +692,6 @@ export default function ScanScreen() {
                           ),
                   },
                 ]}
-
                 onLayout={(event) => setCameraTop(event.nativeEvent.layout.y)}
                 onReady={() => {
                   if (valid(mountedEpoch) && wanted.current)
@@ -769,7 +778,7 @@ export default function ScanScreen() {
             ))}
           {showAimHint && !pending && camera === "running" && (
             <Text accessibilityLiveRegion="polite" style={ui.copy}>
-              Still scanning. Aim at the barcode on the shelf display or box.
+              Still scanning…
             </Text>
           )}
           {pending && (
@@ -945,6 +954,8 @@ const styles = StyleSheet.create({
   content: { gap: 12 },
   tabs: { flexDirection: "row", gap: 12 },
   tab: { flex: 1 },
+  guidance: { fontSize: 14, lineHeight: 19, color: storefront.colors.hero },
+  guidanceLead: { fontWeight: "700" },
   camera: {
     backgroundColor: storefront.colors.hero,
     borderRadius: 16,

@@ -10,8 +10,6 @@ export type CameraCapabilities = {
   actualFormatWidth: number;
   actualFormatHeight: number;
   deviceType: string;
-  hasTorch: boolean;
-  isTorchAvailable: boolean;
   continuousAutoFocusSupported: boolean;
   continuousAutoExposureSupported: boolean;
   visibleRegion: { x: number; y: number; width: number; height: number };
@@ -36,12 +34,8 @@ export function cameraCapabilities(value: unknown): CameraCapabilities {
     ) ||
     typeof v.deviceType !== "string" ||
     !v.deviceType ||
-    [
-      "hasTorch",
-      "isTorchAvailable",
-      "continuousAutoFocusSupported",
-      "continuousAutoExposureSupported",
-    ].some((key) => typeof v[key] !== "boolean")
+    typeof v.continuousAutoFocusSupported !== "boolean" ||
+    typeof v.continuousAutoExposureSupported !== "boolean"
   )
     throw Error("camera_setup_unavailable");
   const result = v as CameraCapabilities;

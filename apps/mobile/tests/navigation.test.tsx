@@ -30,7 +30,7 @@ describe("actual customer native navigation", () => {
     await renderRouter(routes, { initialUrl: "/" });
     expect(screen.getByRole("header", { name: "HOBBY LIVES HERE." })).toBeVisible();
     const destinations = [
-      ["Shop", "Find your next favorite."],
+      ["Shop", "Shop"],
       ["Scan", "Scan a barcode"],
       ["Wallet", "Wallet not connected"],
       ["Account", "Account access unavailable"],
@@ -38,7 +38,7 @@ describe("actual customer native navigation", () => {
     ];
     for (const [tab, heading] of destinations) {
       await fireEvent.press(screen.getByLabelText(new RegExp(`^${tab}, tab,`)));
-      await waitFor(() => expect(tab === "Home" ? screen.getByRole("header", { name: heading }) : screen.getByText(heading)).toBeVisible());
+      await waitFor(() => expect(tab === "Home" || tab === "Shop" ? screen.getByRole("header", { name: heading }) : screen.getByText(heading)).toBeVisible());
     }
   });
 
@@ -48,15 +48,15 @@ describe("actual customer native navigation", () => {
     await fireEvent.press(
       screen.getByRole("link", { name: "Shop Products" }),
     );
-    const input = screen.getByLabelText("Search products");
+    const input = screen.getByLabelText("Search cards and boxes");
     await fireEvent.changeText(input, "Pikachu");
     await fireEvent.press(
       screen.getByRole("button", { name: "Search catalog" }),
     );
     expect(screen.getByText("Catalog unavailable")).toBeVisible();
     await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
-    expect(screen.getByLabelText("Search products")).toHaveDisplayValue("");
-    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+    expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue("");
+    expect(screen.getByRole("button", { name: "All categories" })).toBeVisible();
     expect(request).not.toHaveBeenCalled();
     request.mockRestore();
   });
@@ -68,19 +68,19 @@ describe("actual customer native navigation", () => {
     await fireEvent.press(
       screen.getByRole("link", { name: "Go to product search" }),
     );
-    expect(screen.getByLabelText("Search products")).toBeVisible();
+    expect(screen.getByLabelText("Search cards and boxes")).toBeVisible();
   });
 
   it("Home category search opens Shop, can be cleared, and can be opened again", async () => {
     const request = jest.spyOn(global, "fetch");
     await renderRouter(routes, { initialUrl: "/" });
     await fireEvent.press(screen.getByRole("link", { name: "Browse Pokémon" }));
-    await waitFor(() => expect(screen.getByLabelText("Search products")).toHaveDisplayValue("Pokémon"));
+    await waitFor(() => expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue("Pokémon"));
     await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
-    expect(screen.getByLabelText("Search products")).toHaveDisplayValue("");
+    expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue("");
     await fireEvent.press(screen.getByLabelText(/^Home, tab,/));
     await fireEvent.press(screen.getByRole("link", { name: "Browse Entertainment" }));
-    await waitFor(() => expect(screen.getByLabelText("Search products")).toHaveDisplayValue("Entertainment"));
+    await waitFor(() => expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue("Entertainment"));
     expect(screen.queryByRole("button", { name: /Checkout|Buy now|Add to cart/ })).toBeNull();
     expect(request).not.toHaveBeenCalled();
     request.mockRestore();
@@ -88,10 +88,10 @@ describe("actual customer native navigation", () => {
 
   it("ignores an oversized category-link search and keeps manual search usable", async () => {
     await renderRouter(routes, { initialUrl: "/shop?q=" + "x".repeat(101) });
-    await waitFor(() => expect(screen.getByLabelText("Search products")).toHaveDisplayValue(""));
-    await fireEvent.changeText(screen.getByLabelText("Search products"), "Valid search");
+    await waitFor(() => expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue(""));
+    await fireEvent.changeText(screen.getByLabelText("Search cards and boxes"), "Valid search");
     await fireEvent.press(screen.getByRole("button", { name: "Search catalog" }));
-    expect(screen.getByLabelText("Search products")).toHaveDisplayValue("Valid search");
+    expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue("Valid search");
   });
 
   it("Wallet leads to Account without a fabricated balance or enabled sign-in", async () => {

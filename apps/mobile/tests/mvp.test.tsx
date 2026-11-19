@@ -64,8 +64,6 @@ const cameraCaps = {
   actualFormatWidth: 1920,
   actualFormatHeight: 1080,
   deviceType: "AVCaptureDeviceTypeBuiltInWideAngleCamera",
-  hasTorch: true,
-  isTorchAvailable: true,
   continuousAutoFocusSupported: true,
   continuousAutoExposureSupported: true,
 };
@@ -1069,28 +1067,31 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       const camera = screen.getByTestId("product-camera");
       await fireEvent(camera, "cameraReady");
       await waitFor(() =>
-        expect(
-          screen.getByText(/Ready · Aim at the product barcode/),
-        ).toBeVisible(),
+        expect(screen.getByText("Camera ready")).toBeVisible(),
       );
       await act(async () => {
         jest.advanceTimersByTime(10001);
       });
-      expect(
-        screen.getByText(/Ready · Aim at the product barcode/),
-      ).toBeVisible();
+      expect(screen.getByText("Camera ready")).toBeVisible();
       expect(screen.getByTestId("product-camera")).toBeVisible();
     } finally {
       jest.useRealTimers();
     }
   });
-  it("uses continuous focus, capture preset, calibrated zoom and an optional torch", async () => {
+  it("shows the shelf-tag instructions and uses continuous focus and calibrated zoom", async () => {
     const h = harness();
     await renderApp(h, "/scan");
     await waitFor(() =>
       expect(screen.getByTestId("product-camera")).toBeVisible(),
     );
     expect(screen.getByRole("button", { name: "Zoom 2×" })).toBeDisabled();
+    expect(screen.getByText("Aim the barcode at the shelf tag")).toHaveStyle({
+      fontWeight: "700",
+    });
+    expect(
+      screen.getByText("If it looks blurry, move back and try 2x."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /torch/i })).toBeNull();
     await fireEvent(screen.getByTestId("product-camera"), "cameraReady");
     await waitFor(() =>
       expect(
@@ -1101,7 +1102,6 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       autofocus: "off",
       pictureSize: "1920x1080",
       zoom: 0,
-      enableTorch: false,
     });
     await fireEvent.press(screen.getByRole("button", { name: "Zoom 1.5×" }));
     expect(screen.getByTestId("product-camera").props.zoom).toBeCloseTo(
@@ -1112,10 +1112,9 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     ).toBeVisible();
     await fireEvent.press(screen.getByRole("button", { name: "Zoom 2×" }));
     expect(screen.getByTestId("product-camera").props.zoom).toBeCloseTo(0.25);
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Turn torch on" }),
-    );
-    expect(screen.getByTestId("product-camera").props.enableTorch).toBe(true);
+    expect(
+      screen.getByTestId("product-camera").props.enableTorch,
+    ).toBeUndefined();
     await fireEvent.press(screen.getByRole("button", { name: "Pause camera" }));
     expect(screen.queryByTestId("product-camera")).toBeNull();
     await fireEvent.press(
@@ -1124,10 +1123,9 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     await fireEvent(screen.getByTestId("product-camera"), "cameraReady");
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Turn torch on" }),
+        screen.getByRole("button", { name: "Zoom 1×", selected: true }),
       ).not.toBeDisabled(),
     );
-    expect(screen.getByTestId("product-camera").props.enableTorch).toBe(false);
     expect(screen.getByTestId("product-camera").props.zoom).toBe(0);
     expect(h.shoppingActions).toEqual([]);
   });
@@ -1163,12 +1161,10 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     expect(h.scans).toEqual(["036000291452"]);
     expect(h.shoppingActions).toEqual([]);
   });
-  it("does not mislabel unsupported zoom or torch and uses default lens fallback", async () => {
+  it("disables unsupported zoom and uses the default lens fallback", async () => {
     mockPrepareCamera.mockResolvedValue({
       ...cameraCaps,
       maxAvailableZoomFactor: 1.6,
-      hasTorch: false,
-      isTorchAvailable: false,
     });
     await renderApp(harness(), "/scan");
     await fireEvent(await screen.findByTestId("product-camera"), "cameraReady");
@@ -1178,9 +1174,6 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       ).not.toBeDisabled(),
     );
     expect(screen.getByRole("button", { name: "Zoom 2×" })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Turn torch on" }),
-    ).toBeDisabled();
     expect(
       screen.getByTestId("product-camera").props.selectedLens,
     ).toBeUndefined();
@@ -1522,7 +1515,7 @@ describe("customer mobile MVP with simulated services", () => {
     const captured = stalePress;
     await fireEvent.press(screen.getByLabelText(/^Shop, tab,/));
     await waitFor(() =>
-      expect(screen.getByText("Find your next favorite.")).toBeVisible(),
+      expect(screen.getByRole("header", { name: "Shop" })).toBeVisible(),
     );
     await act(async () => {
       captured();
@@ -1674,7 +1667,7 @@ describe("customer mobile MVP with simulated services", () => {
       expect(screen.getByText("Synthetic Approved Card")).toBeVisible(),
     );
     await fireEvent.changeText(
-      screen.getByLabelText("Search products"),
+      screen.getByLabelText("Search cards and boxes"),
       "unknown",
     );
     await fireEvent.press(
@@ -1685,6 +1678,136 @@ describe("customer mobile MVP with simulated services", () => {
     );
     expect(screen.getByRole("button", { name: "Next products" })).toBeVisible();
   });
+  it("combines search with both exact Other category values and keeps their cursors separate", async () => {
+    const h = harness();
+    const normal = "Star Wars, UFC, Other..";
+    const escaped = String.raw`Star Wars\, UFC\, Other..`;
+    h.request.mockImplementation(async (url) => {
+      const { searchParams } = new URL(String(url));
+      const category = searchParams.get("category");
+      const after = searchParams.get("after");
+      const query = searchParams.get("q");
+      const id =
+        category === escaped ? "gid://shopify/Product/2" : product().id;
+      const title =
+        category === escaped
+          ? "Collector Wars"
+          : after
+            ? "Collector wrestling"
+            : "Collector UFC";
+      const item = product();
+      return new Response(
+        JSON.stringify({
+          contractVersion,
+          kind: "catalog",
+          products:
+            query && query !== "Collector"
+              ? []
+              : [
+                  {
+                    ...item,
+                    id,
+                    title,
+                    productType: category ?? item.productType,
+                    variants: {
+                      ...item.variants,
+                      nodes: item.variants.nodes.map((variant) => ({
+                        ...variant,
+                        productId: id,
+                      })),
+                    },
+                  },
+                ],
+          pageInfo: {
+            hasNextPage: category === normal && !after && query === "Collector",
+            endCursor:
+              category === normal && !after && query === "Collector"
+                ? "other-page-two"
+                : null,
+          },
+          categories: [
+            "Basketball",
+            "Basketball Hobby",
+            "Basketball Retail",
+            normal,
+            escaped,
+          ],
+          observedAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 60000).toISOString(),
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+    });
+
+    await renderApp(h, "/shop");
+    await waitFor(() =>
+      expect(screen.getByText("Collector UFC")).toBeVisible(),
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText("Search cards and boxes"),
+      "Collector",
+    );
+    await fireEvent.press(
+      screen.getByRole("button", { name: "All categories" }),
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Basketball" }));
+    expect(screen.getByRole("radio", { name: "All Basketball" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Hobby" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Retail" })).toBeVisible();
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Back to all categories" }),
+    );
+    await fireEvent.press(
+      screen.getByRole("radio", { name: "Star Wars, UFC, Other" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("Collector Wars")).toBeVisible(),
+    );
+    expect(screen.getByText("Collector UFC")).toBeVisible();
+    const hits = h.request.mock.calls
+      .slice(-2)
+      .map(([url]) => new URL(String(url)).searchParams);
+    expect(hits.map((params) => params.get("category"))).toEqual([
+      normal,
+      escaped,
+    ]);
+    expect(hits.map((params) => params.get("q"))).toEqual([
+      "Collector",
+      "Collector",
+    ]);
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Next products" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("Collector wrestling")).toBeVisible(),
+    );
+    expect(screen.queryByText("Collector Wars")).toBeNull();
+    const next = new URL(String(h.request.mock.calls.at(-1)?.[0])).searchParams;
+    expect(next.get("category")).toBe(normal);
+    expect(next.get("after")).toBe("other-page-two");
+
+    await fireEvent.changeText(
+      screen.getByLabelText("Search cards and boxes"),
+      "Nothing",
+    );
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Search catalog" }),
+    );
+    await waitFor(() => expect(screen.getByText("No results")).toBeVisible());
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Reset filters" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("Collector UFC")).toBeVisible(),
+    );
+    expect(
+      screen.getByRole("button", { name: "All categories" }),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue(
+      "",
+    );
+  });
+
   it("offline catalog removes prices and keeps raw errors out of UI", async () => {
     const h = harness();
     h.setOffline(true);
@@ -1920,7 +2043,7 @@ describe("customer mobile MVP with simulated services", () => {
     );
     expect(screen.queryByTestId("product-camera")).toBeNull();
     await waitFor(() =>
-      expect(screen.getByText("Find your next favorite.")).toBeVisible(),
+      expect(screen.getByRole("header", { name: "Shop" })).toBeVisible(),
     );
   });
   it("camera hardware error leaves manual fallback without exposing native error text", async () => {
@@ -2259,7 +2382,7 @@ describe("singles New Arrivals selection with simulated published data", () => {
       expect(screen.getByText("Synthetic page two")).toBeVisible(),
     );
     await fireEvent.press(
-      screen.getByRole("radio", { name: "Singles · New Arrivals" }),
+      screen.getByRole("button", { name: "Singles · New Arrivals" }),
     );
     await waitFor(() =>
       expect(
@@ -2277,7 +2400,7 @@ describe("singles New Arrivals selection with simulated published data", () => {
       screen.queryByRole("button", { name: "Previous products" }),
     ).toBeNull();
     await fireEvent.press(
-      screen.getByRole("radio", { name: "All merchandise" }),
+      screen.getByRole("button", { name: "All merchandise" }),
     );
     await waitFor(() =>
       expect(screen.getByText("Synthetic Approved Card")).toBeVisible(),
@@ -2299,7 +2422,7 @@ describe("singles New Arrivals selection with simulated published data", () => {
     await renderApp(h, "/shop");
     await waitFor(() => expect(release).toEqual(expect.any(Function)));
     await fireEvent.press(
-      screen.getByRole("radio", { name: "Singles · New Arrivals" }),
+      screen.getByRole("button", { name: "Singles · New Arrivals" }),
     );
     await waitFor(() =>
       expect(
@@ -2349,7 +2472,7 @@ describe("singles New Arrivals selection with simulated published data", () => {
       expect(screen.getByText("Synthetic Approved Card")).toBeVisible(),
     );
     await fireEvent.press(
-      screen.getByRole("radio", { name: "Singles · New Arrivals" }),
+      screen.getByRole("button", { name: "Singles · New Arrivals" }),
     );
     await waitFor(() =>
       expect(screen.getByText("Singles arrivals unavailable")).toBeVisible(),

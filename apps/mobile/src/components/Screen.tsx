@@ -89,7 +89,9 @@ export function Screen({
                 Interface preview · Customer services are not connected.
               </Text>
             )}
-            <Text style={[styles.eyebrow, branded && styles.storefrontEyebrow]}>{eyebrow}</Text>
+            {eyebrow ? (
+              <Text style={[styles.eyebrow, branded && styles.storefrontEyebrow]}>{eyebrow}</Text>
+            ) : null}
             <Text accessibilityRole="header" accessibilityLabel={title} style={[styles.title, branded && styles.storefrontTitle, branded && introSize !== "hero" && styles.compactTitle, branded && introSize === "minimal" && styles.minimalTitle]}>
               {titleContent ?? title}
             </Text>
