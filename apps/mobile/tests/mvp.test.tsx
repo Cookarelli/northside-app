@@ -1623,6 +1623,9 @@ describe("customer mobile MVP with simulated services", () => {
     await waitFor(() =>
       expect(screen.getByText("Synthetic Approved Card")).toBeVisible(),
     );
+    await fireEvent.press(
+      screen.getByRole("button", { name: "All categories" }),
+    );
     await fireEvent.press(screen.getByRole("radio", { name: "Sports Cards" }));
     await waitFor(() =>
       expect(
