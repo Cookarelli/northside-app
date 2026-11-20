@@ -30,6 +30,7 @@ import {
   readCustomerBreaks,
 } from "./customer-content";
 import { customerPrivacy } from "./privacy-request";
+import { readPublicEvents } from "../events";
 import { withNativeTracking } from "./tracking";
 import {
   requestConfig,
@@ -283,6 +284,11 @@ export async function mobileHandler(request: Request) {
         response.headers.set("Set-Cookie", attemptCookie("", 0));
         return response;
       }
+    }
+    if (request.method === "GET" && path === "events" && !url.search) {
+      return Response.json(await readPublicEvents(), {
+        headers: { ...headers, "Access-Control-Allow-Origin": "*" },
+      });
     }
     // Native transport never borrows a browser session or client-selected identity.
     if (hasSessionCookie(request)) throw new AccessError(401, "unauthorized");

@@ -3,6 +3,7 @@ import {
   mobileProductSchema,
   mobileScanSchema,
   mobileInfoSchema,
+  publicEventsFeedSchema,
   mobileWalletSchema,
   mobileBreaksSchema,
   mobileDeletionSchema,
@@ -597,6 +598,9 @@ export class MobileApi {
   }
   info(signal?: AbortSignal) {
     return this.send("/info", mobileInfoSchema, { signal });
+  }
+  events(signal?: AbortSignal) {
+    return this.send("/events", publicEventsFeedSchema, { signal });
   }
   wallet(token: string, signal?: AbortSignal) {
     return this.send("/me/wallet", mobileWalletSchema, { token, signal });

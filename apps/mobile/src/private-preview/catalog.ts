@@ -36,7 +36,7 @@ type DraftDetail = {
 };
 export type BrowseProduct = CatalogProductV1 | DraftProduct;
 export type BrowseApi = Omit<
-  Pick<MobileApi, "catalog" | "product" | "scan" | "info" | "releases">,
+  Pick<MobileApi, "catalog" | "product" | "scan" | "info" | "events" | "releases">,
   "catalog" | "product"
 > & {
   catalog(
@@ -227,6 +227,9 @@ export class PrivateCatalogApi implements BrowseApi {
     throw new MobileFailure("not_configured");
   };
   info: MobileApi["info"] = async () => {
+    throw new MobileFailure("not_configured");
+  };
+  events: MobileApi["events"] = async () => {
     throw new MobileFailure("not_configured");
   };
   scan: MobileApi["scan"] = async () => {

@@ -238,7 +238,11 @@ export function previewActor(request: Request) {
 export async function previewDatabase() {
   if (!fixturesAllowed(process.env)) throw new AccessError(404, "not_found");
   globalPreview.northsideGrading ??= openPreviewDatabase(
-    resolve("work/grading-preview"),
+    resolve(
+      process.env.NORTHSIDE_EVENT_REVIEW === "1"
+        ? "work/events-review"
+        : "work/grading-preview",
+    ),
   );
   return globalPreview.northsideGrading;
 }

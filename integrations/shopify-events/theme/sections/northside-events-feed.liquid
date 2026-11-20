@@ -1,0 +1,40 @@
+{{ 'northside-events.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'northside-events.js' | asset_url }}" type="module"></script>
+<northside-events
+  data-mode="{{ section.settings.mode | escape }}"
+  data-feed="{{ section.settings.feed | escape }}"
+  {% if section.settings.mode == 'opening' %}id="northside-opening" hidden{% endif %}
+>
+  {% unless section.settings.mode == 'opening' %}
+    <div class="ns-events-wrap">
+      {% if section.settings.mode == 'page' %}<h1>Events</h1>{% else %}<h2>Store Events</h2>{% endif %}
+      <p>Loading upcoming events…</p>
+      <noscript>Enable JavaScript to view upcoming events.</noscript>
+    </div>
+  {% endunless %}
+</northside-events>
+{% schema %}
+{
+  "name": "Northside events feed",
+  "settings": [
+    {
+      "type": "select",
+      "id": "mode",
+      "label": "Layout",
+      "default": "page",
+      "options": [
+        { "value": "page", "label": "Events page" },
+        { "value": "home", "label": "Store events" },
+        { "value": "opening", "label": "Grand opening feature" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "feed",
+      "label": "Published events feed URL",
+      "info": "Use the approved HTTPS URL ending in /api/mobile/v1/events. Event records are edited in the Northside engagement workspace."
+    }
+  ],
+  "presets": [{ "name": "Northside events feed" }]
+}
+{% endschema %}

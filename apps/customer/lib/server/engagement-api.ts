@@ -202,7 +202,7 @@ export async function engagementApi(request: Request, sample = false) {
             report: await metrics(db, a, filters(u)),
             shows: (
               await db.query(
-                "select * from ns.show_events where tenant_id=$1 order by title",
+                "select id,slug,brand,title,description,starts_at,local_date::text,location,published,fixture,version,artwork_url,artwork_alt,editor_notes from ns.show_events where tenant_id=$1 order by title",
                 [a.tenant_id],
               )
             ).rows,

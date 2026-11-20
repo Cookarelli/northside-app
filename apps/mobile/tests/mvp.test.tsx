@@ -24,6 +24,7 @@ import Wallet from "../src/app/(tabs)/wallet";
 import Account from "../src/app/(tabs)/account";
 import Product from "../src/app/product/[handle]";
 import Privacy from "../src/app/privacy";
+import Events from "../src/app/events";
 import { MvpProvider } from "../src/mvp/Provider";
 import { MobileApi } from "../src/api/client";
 import { MobileFailure } from "../src/api/client";
@@ -35,7 +36,11 @@ import type {
   ShoppingAction,
   ShoppingCart,
 } from "@northside/customer-contracts/shopping";
-import type { MobileProduct } from "@northside/customer-contracts/mvp";
+import {
+  tradeNight,
+  type MobileProduct,
+  type PublicEventsFeed,
+} from "@northside/customer-contracts/mvp";
 import * as barcodeCamera from "../src/shopping/BarcodeCamera";
 
 let mockPermission = {
@@ -161,6 +166,19 @@ function harness() {
     appState = "",
     walletUnavailable = false;
   const absolute = new Date(Date.now() + 3600000).toISOString();
+  let events: Extract<PublicEventsFeed, { status: "ready" }>["items"] = [
+    {
+      id: customerId,
+      slug: "synthetic-verified-event",
+      title: "Synthetic verified event",
+      description: "Only a test fixture",
+      localDate: "2027-01-30",
+      startsAt: null,
+      dateLabel: "Saturday, January 30, 2027",
+      location: null,
+      artwork: null,
+    },
+  ];
   const scans: string[] = [];
   const shoppingActions: ShoppingAction[] = [];
   let shoppingCart: ShoppingCart = {
@@ -245,6 +263,14 @@ function harness() {
         ...(shoppingCart.handoff ? { qr: "data:image/png;base64,YQ==" } : {}),
       });
     }
+    if (path.endsWith("/events"))
+      return response({
+        contractVersion,
+        kind: "public-events",
+        status: "ready",
+        tradeNight,
+        items: events,
+      });
     if (path.endsWith("/info"))
       return response({
         contractVersion,
@@ -266,7 +292,7 @@ function harness() {
           items: [
             {
               id: customerId,
-              title: "Synthetic verified event",
+              title: "Legacy info event",
               description: "Only a test fixture",
               startsAt: iso(86400000),
               location: null,
@@ -527,6 +553,9 @@ function harness() {
     removeScannedVariant: () => {
       onlyRemainingVariant = true;
     },
+    expireEvent: () => {
+      events = [];
+    },
     setCustomer: () => {
       currentCustomer = "22222222-2222-4222-8222-222222222222";
     },
@@ -559,6 +588,7 @@ async function renderApp(
       "(tabs)/account": Account,
       "product/[handle]": Product,
       privacy: Privacy,
+      events: Events,
     },
     { initialUrl: url },
   );
@@ -1612,10 +1642,29 @@ describe("customer mobile MVP with simulated services", () => {
       expect(screen.getByText("Synthetic Approved Card")).toBeVisible(),
     );
     expect(screen.getByText("Synthetic verified event")).toBeVisible();
+    expect(screen.getByText("Saturday, January 30, 2027")).toBeVisible();
+    expect(screen.queryByText("Legacy info event")).toBeNull();
     expect(
       screen.getByText("6800 Forest Hills Road, Unit 3, Loves Park, IL."),
     ).toBeVisible();
     expect(screen.queryByText(/Checkout now/)).toBeNull();
+  });
+  it("shows Trade Night after a refreshed Upcoming list becomes empty", async () => {
+    const h = harness();
+    await renderApp(h, "/events");
+    await waitFor(() =>
+      expect(screen.getByText("Synthetic verified event")).toBeVisible(),
+    );
+    expect(screen.getByText("Saturday, January 30, 2027")).toBeVisible();
+    expect(screen.queryByText(/\b(?:AM|PM)\b/)).toBeNull();
+    h.expireEvent();
+    await fireEvent.press(screen.getByRole("button", { name: "Refresh events" }));
+    await waitFor(() =>
+      expect(screen.getByText(/No upcoming Northside events/)).toBeVisible(),
+    );
+    expect(screen.queryByText("Synthetic verified event")).toBeNull();
+    expect(screen.getByRole("header", { name: tradeNight.title })).toBeVisible();
+    expect(screen.getByText(tradeNight.description)).toBeVisible();
   });
   it("Shop filters/searches/paginates and opens real native product variant detail", async () => {
     const h = harness();

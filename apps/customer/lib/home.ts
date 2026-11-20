@@ -1,4 +1,3 @@
-import type { Show } from "./engagement";
 import type { Connection } from "./commerce";
 
 type Collection = { handle: string; title: string };
@@ -46,22 +45,4 @@ export async function discoverHomeCollections(
     ...homeCollections(collections),
     complete: !page.pageInfo.hasNextPage,
   };
-}
-
-export function upcomingHomeShows(shows: Show[], now: number) {
-  return shows
-    .filter(
-      (s) =>
-        s.published &&
-        s.brand === "northside" &&
-        (s.starts_at === null ||
-          (Number.isFinite(Date.parse(s.starts_at)) &&
-            Date.parse(s.starts_at) >= now)),
-    )
-    .toSorted(
-      (a, b) =>
-        (a.starts_at ? Date.parse(a.starts_at) : Infinity) -
-        (b.starts_at ? Date.parse(b.starts_at) : Infinity),
-    )
-    .slice(0, 3);
 }

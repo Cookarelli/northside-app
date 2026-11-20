@@ -25,6 +25,10 @@ export type Show = {
   title: string;
   description: string;
   starts_at: string | null;
+  local_date?: string | null;
+  artwork_url?: string | null;
+  artwork_alt?: string | null;
+  editor_notes?: string;
   location: string | null;
   published: boolean;
   fixture: boolean;

@@ -24,6 +24,7 @@ export default async function Page({
         data.placement?.event_id === data.show.id ? data.placement : null
       }
       sample={data.sample}
+      review={data.sample && process.env.NORTHSIDE_EVENT_REVIEW === "1"}
     />
   );
 }

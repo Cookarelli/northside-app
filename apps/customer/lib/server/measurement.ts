@@ -11,6 +11,11 @@ import {
   type Placement,
 } from "../engagement";
 import { shortText, uuid } from "./loyalty";
+import { eventLocalDate } from "../events";
+import {
+  eventArtworkUrlSchema,
+  upcomingEventSchema,
+} from "../../../../packages/customer-contracts/src/mvp";
 export async function approvedPlacement(db: Sql, ref: unknown, sample = false) {
   if (typeof ref !== "string" || !/^[A-Za-z0-9_-]{22,64}$/.test(ref))
     return null;
@@ -27,7 +32,7 @@ export async function publicShow(db: Sql, slug: string, sample = false) {
   return (
     (
       await db.query<Show>(
-        "select * from ns.show_events where tenant_id=$1 and slug=$2 and published and fixture=$3",
+        "select id,slug,brand,title,description,starts_at,local_date::text,location,published,fixture,version,artwork_url,artwork_alt from ns.show_events where tenant_id=$1 and slug=$2 and published and fixture=$3",
         [TENANT, slug, sample],
       )
     ).rows[0] || null
@@ -47,14 +52,69 @@ export async function saveShow(
     !["northside", "hobby_key"].includes(String(b.brand))
   )
     throw new AccessError(400, "invalid_show");
-  let at = null;
-  if (b.starts_at) {
-    at = new Date(String(b.starts_at));
-    if (!Number.isFinite(at.getTime()))
+  let localDate: string | null = null;
+  let startsAt: string | null = null;
+  if ("local_date" in b || "local_time" in b) {
+    const date = upcomingEventSchema.shape.localDate.safeParse(
+      b.local_date || null,
+    );
+    if (!date.success || (b.local_time && !date.data))
       throw new AccessError(400, "invalid_date");
+    localDate = date.data;
+    if (b.local_time) {
+      if (
+        typeof b.local_time !== "string" ||
+        !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.local_time)
+      )
+        throw new AccessError(400, "invalid_time");
+      const local = localDate + "T" + b.local_time;
+      // Round-trip rejects a wall time skipped by the spring DST transition.
+      const { rows } = await db.query<{ starts_at: Date | string }>(
+        `select $1::timestamp at time zone 'America/Chicago' as starts_at
+          where ($1::timestamp at time zone 'America/Chicago') at time zone 'America/Chicago' = $1::timestamp`,
+        [local],
+      );
+      if (!rows.length) throw new AccessError(400, "invalid_time");
+      startsAt = new Date(rows[0].starts_at).toISOString();
+    }
+  } else if (b.starts_at) {
+    // The earlier editor and show fixtures submit a single start instant.
+    const start = new Date(String(b.starts_at));
+    if (!Number.isFinite(start.getTime()))
+      throw new AccessError(400, "invalid_date");
+    startsAt = start.toISOString();
+    localDate = eventLocalDate(startsAt);
   }
+  const artwork = b.artwork_url
+    ? eventArtworkUrlSchema.safeParse(b.artwork_url)
+    : null;
+  if (artwork && !artwork.success)
+    throw new AccessError(400, "invalid_artwork_url");
+  const artworkUrl = artwork?.success ? new URL(artwork.data).href : null;
+  const artworkAlt = artworkUrl ? shortText(b.artwork_alt, 250) : null;
+
   const r = await db.query(
-    "insert into ns.show_events(tenant_id,id,slug,brand,title,description,starts_at,location,published,fixture) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(tenant_id,id) do update set slug=excluded.slug,brand=excluded.brand,title=excluded.title,description=excluded.description,starts_at=excluded.starts_at,location=excluded.location,published=excluded.published,version=ns.show_events.version+1 where ns.show_events.version=$11 returning id",
+    `insert into ns.show_events as current
+      (tenant_id,id,slug,brand,title,description,starts_at,location,published,fixture,
+       local_date,artwork_url,artwork_alt,editor_notes)
+     values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+     on conflict(tenant_id,id) do update set
+       slug=excluded.slug,brand=excluded.brand,title=excluded.title,
+       description=excluded.description,
+       starts_at=case
+         when $18 and
+           date_trunc('minute', current.starts_at at time zone 'America/Chicago') =
+           date_trunc('minute', excluded.starts_at at time zone 'America/Chicago')
+         then current.starts_at
+         else excluded.starts_at
+       end,
+       location=excluded.location,published=excluded.published,local_date=excluded.local_date,
+       artwork_url=case when $16 then excluded.artwork_url else current.artwork_url end,
+       artwork_alt=case when $16 then excluded.artwork_alt else current.artwork_alt end,
+       editor_notes=case when $17 then excluded.editor_notes else current.editor_notes end,
+       version=current.version+1
+     where current.version=$15 and current.fixture=excluded.fixture
+     returning id`,
     [
       a.tenant_id,
       id,
@@ -62,16 +122,27 @@ export async function saveShow(
       b.brand,
       shortText(b.title, 120),
       String(b.description || "").slice(0, 2000),
-      at?.toISOString() || null,
+      startsAt,
       b.location ? shortText(b.location, 160) : null,
       b.published === true,
       sample,
+      localDate,
+      artworkUrl,
+      artworkAlt,
+      typeof b.editor_notes === "string"
+        ? b.editor_notes.trim().slice(0, 4000)
+        : "",
       b.version,
+      "artwork_url" in b,
+      "editor_notes" in b,
+      // Preserve the exact stored instant when the displayed wall minute is unchanged.
+      "local_time" in b,
     ],
   );
   if (!r.rows.length) throw new AccessError(409, "show_changed_refresh");
   return {
-    message: "Show saved. Existing printed QR destinations follow this record.",
+    message:
+      "Event saved. Existing printed QR destinations follow this record.",
   };
 }
 export async function savePlacement(

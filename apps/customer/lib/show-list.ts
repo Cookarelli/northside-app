@@ -1,12 +1,12 @@
 import type { Show } from "./engagement";
 
-export type ShowListState =
-  { status: "ready"; shows: Show[] } | { status: "unavailable" };
+export type ShowListState<T = Show> =
+  { status: "ready"; shows: T[] } | { status: "unavailable" };
 
 /** An unsuccessful read is never evidence that no shows are published. */
-export async function showListState(
-  read: () => Promise<Show[]>,
-): Promise<ShowListState> {
+export async function showListState<T>(
+  read: () => Promise<T[]>,
+): Promise<ShowListState<T>> {
   try {
     return { status: "ready", shows: await read() };
   } catch {

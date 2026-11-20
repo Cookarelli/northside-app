@@ -58,7 +58,8 @@ export function nativeIngressAllowed(
     return true;
   if (
     method === "GET" &&
-    (path === "/api/mobile/v1/catalog" ||
+    ((path === "/api/mobile/v1/events" && !target.search) ||
+      path === "/api/mobile/v1/catalog" ||
       /^\/api\/mobile\/v1\/catalog\/[a-z0-9-]{1,150}$/.test(path))
   )
     return true;

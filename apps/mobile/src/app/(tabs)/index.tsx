@@ -17,6 +17,7 @@ import { Screen } from "../../components/Screen";
 import { useResource } from "../../mvp/Provider";
 import { ProductTile, ResourceState, ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
+import { EventsSection } from "../../mvp/EventsSection";
 import { storefront } from "../../theme";
 
 // Approved website category artwork is navigation imagery, not stock evidence.
@@ -288,48 +289,22 @@ export default function HomeScreen() {
         )}
       </View>
       <View ref={events} style={styles.section}>
-        <SectionHeading eyebrow="Better together" title="Events at Northside" />
+        <SectionHeading title="Events at Northside" />
+        <EventsSection />
+        <ActionLink
+          appearance="storefront"
+          secondary
+          href="/events"
+          label="Open events"
+        />
+      </View>
+      <View style={styles.section}>
         <ResourceState
           appearance="storefront"
           resource={info}
           title="Store information"
           icon="home"
         />
-        {info.data && (
-          <>
-            {info.data.events.status === "ready" ? (
-              info.data.events.items.length ? (
-                info.data.events.items.map((event) => (
-                  <Card appearance="storefront" key={event.id}>
-                    <Text style={styles.heading}>{event.title}</Text>
-                    <Text style={styles.copy}>
-                      {event.startsAt
-                        ? new Intl.DateTimeFormat("en-US", {
-                            timeZone: "America/Chicago",
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }).format(new Date(event.startsAt)) +
-                          " · Central time"
-                        : "Date to be announced"}
-                    </Text>
-                    <Text style={styles.copy}>
-                      {event.location ?? "Location to be announced"}
-                    </Text>
-                    <Text style={styles.copy}>{event.description}</Text>
-                  </Card>
-                ))
-              ) : (
-                <Text style={styles.copy}>
-                  No upcoming Northside events are currently published.
-                </Text>
-              )
-            ) : (
-              <Text style={styles.copy}>
-                Event information could not be verified. Refresh when connected.
-              </Text>
-            )}
-          </>
-        )}
         <Card appearance="storefront">
           <Text style={styles.heading}>Visit Northside</Text>
           <Text style={styles.copy}>

@@ -1,7 +1,8 @@
 import "server-only";
 import { transaction, withSession, type Sql, type Actor } from "../db";
 import { AccessError, appOrigin } from "../security";
-import { liveOnly, TENANT } from "../providers";
+import { liveOnly } from "../providers";
+import { readUpcomingEvents } from "../events";
 import { wallet } from "../loyalty";
 import { myBreaks } from "../breaks";
 import { nativeParent } from "./service";
@@ -40,33 +41,20 @@ export async function readCustomerInfo() {
     : {};
   let events: unknown = { status: "unavailable" };
   try {
-    const rows = await transaction(
-      "engagement",
-      async (db) =>
-        (
-          await db.query<{
-            id: string;
-            title: string;
-            description: string;
-            starts_at: Date | string | null;
-            location: string | null;
-          }>(
-            "select id,title,description,starts_at,location from ns.show_events where tenant_id=$1 and published and fixture=false and brand='northside' and (starts_at is null or starts_at>=now()) order by starts_at asc nulls last limit 10",
-            [TENANT],
-          )
-        ).rows,
+    const items = await transaction("engagement", (db) =>
+      readUpcomingEvents(db, false),
     );
     events = {
       status: "ready",
-      items: rows.map((event) => ({
-        id: event.id,
-        title: event.title,
-        description: event.description,
-        startsAt: event.starts_at
-          ? new Date(event.starts_at).toISOString()
-          : null,
-        location: event.location,
-      })),
+      items: items
+        .slice(0, 10)
+        .map(({ id, title, description, startsAt, location }) => ({
+          id,
+          title,
+          description,
+          startsAt,
+          location,
+        })),
     };
   } catch {}
   let scan = false;

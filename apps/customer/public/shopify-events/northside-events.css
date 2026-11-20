@@ -1,0 +1,157 @@
+northside-events {
+  --events-ink: #061423;
+  --events-muted: #455264;
+  --events-line: #dce4ee;
+  --events-accent: #087bff;
+  display: block;
+  color: var(--events-ink);
+  background: #fff;
+  font-family: inherit;
+}
+
+northside-events[hidden] {
+  display: none;
+}
+
+.ns-events-wrap,
+northside-events[data-mode="opening"] > .ns-events-card {
+  box-sizing: border-box;
+  width: min(calc(100% - 48px), 1180px);
+  margin-inline: auto;
+}
+
+.ns-events-wrap {
+  padding-block: clamp(44px, 7vw, 92px);
+}
+
+northside-events[data-mode="opening"] > .ns-events-card {
+  margin-block: 32px;
+}
+
+northside-events h1,
+northside-events h2,
+northside-events h3 {
+  color: var(--events-ink);
+  margin: 0;
+  font:
+    800 clamp(24px, 3vw, 38px)/1.12 var(--font-heading--family, Arial),
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+
+northside-events h1 {
+  font-size: clamp(40px, 7vw, 80px);
+}
+
+northside-events h3 {
+  font-size: clamp(22px, 2.5vw, 30px);
+}
+
+northside-events p {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+northside-events .ns-events-upcoming {
+  font-size: 25px;
+  margin-block-start: 36px;
+}
+
+.ns-events-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-block-start: 18px;
+}
+
+.ns-events-card,
+.ns-events-trade {
+  border: 1px solid var(--events-line);
+  border-block-start: 4px solid var(--events-accent);
+  border-radius: 4px;
+  background: #f5f8fc;
+  padding: clamp(18px, 3vw, 30px);
+}
+
+.ns-events-card {
+  scroll-margin-top: 96px;
+}
+
+.ns-events-date {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--events-muted);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.ns-events-art {
+  display: block;
+  width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  margin-block-end: 20px;
+}
+
+.northside-events-preview .ns-events-art {
+  background: white;
+}
+
+.ns-events-location,
+.ns-events-status {
+  color: var(--events-muted);
+}
+
+.ns-events-link {
+  display: inline-block;
+  margin-block-start: 22px;
+  padding: 11px 16px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: #005ebf;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ns-events-trade {
+  margin-block-start: 36px;
+}
+
+.northside-events-preview {
+  margin: 0;
+  background: #fff;
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+}
+
+.northside-events-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px max(24px, calc((100% - 1180px) / 2));
+  gap: 16px;
+  background: #071526;
+  color: #fff;
+}
+
+.northside-events-preview-header img {
+  display: block;
+  width: 150px;
+  height: auto;
+}
+.northside-events-preview-header a {
+  color: inherit;
+}
+
+@media (max-width: 679px) {
+  .ns-events-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .northside-events-preview-header img {
+    width: 120px;
+  }
+}

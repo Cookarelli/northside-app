@@ -1,5 +1,11 @@
 import { EngagementStaff } from "@/components/engagement-workspace";
 import { fixturesAllowed } from "@/lib/policy.mjs";
 export default function Page() {
-  return <EngagementStaff sample={fixturesAllowed(process.env)} />;
+  const sample = fixturesAllowed(process.env);
+  return (
+    <EngagementStaff
+      sample={sample}
+      review={sample && process.env.NORTHSIDE_EVENT_REVIEW === "1"}
+    />
+  );
 }

@@ -324,6 +324,9 @@ export class PublicCatalogApi implements BrowseApi {
   info: BrowseApi["info"] = async () => {
     throw new MobileFailure("not_configured");
   };
+  events: BrowseApi["events"] = async () => {
+    throw new MobileFailure("not_configured");
+  };
   releases: BrowseApi["releases"] = async () => {
     throw new MobileFailure("not_configured");
   };

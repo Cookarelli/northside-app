@@ -13,6 +13,7 @@ import { reconcileMeasurement } from "./measurement-worker";
 import { preferences } from "./notifications";
 import type { Sql } from "./db";
 import { TENANT } from "./providers";
+import { seedEventReview } from "./event-review-seed";
 export const sampleShowId = previewId(9001),
   sampleVendorShowId = previewId(9002),
   sampleShowRef = "SAMPLE_geneva_table_entrance_01";
@@ -35,6 +36,21 @@ export async function initializeEngagementPreview(f: DB) {
     await f.db.exec(
       await readFile("supabase/migrations/202609120009_engagement.sql", "utf8"),
     );
+  const { rows } = await f.db.query(
+    `select 1 from information_schema.columns
+      where table_schema='ns' and table_name='show_events' and column_name='local_date'`,
+  );
+  if (!rows.length)
+    await f.db.exec(
+      await readFile(
+        "supabase/migrations/20261120180000_event_schedule_and_artwork.sql",
+        "utf8",
+      ),
+    );
+  if (process.env.NORTHSIDE_EVENT_REVIEW === "1") {
+    await seedEventReview(f);
+    return;
+  }
   if ((await f.db.query("select id from ns.show_events limit 1")).rows.length)
     return;
   await f.run("staff", async (db, a) => {

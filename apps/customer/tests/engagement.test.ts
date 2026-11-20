@@ -33,6 +33,7 @@ import {
   metricCsv,
   savePlacement,
   approvedPlacement,
+  publicShow,
   saveShow,
 } from "../lib/server/measurement";
 import {
@@ -46,6 +47,7 @@ import { gradingDetail } from "../lib/server/grading";
 import { hashToken, opaqueToken } from "../lib/server/security";
 import type { Query } from "../lib/server/storefront";
 import { installGuidance, pushCapability } from "../lib/pwa";
+import { readUpcomingEvents } from "../lib/server/events";
 const dir = await mkdtemp(join(tmpdir(), "northside-engagement-")),
   f = await openPreviewDatabase(dir);
 await initializeEngagementPreview(f);
@@ -456,6 +458,122 @@ test("stable QR can change destination without altering placement attribution; l
   await assert.rejects(
     f.run("reader", (db, a) => saveShow(db, a, { id: sampleShowId }, true)),
   );
+});
+test("shared Upcoming keeps date-only shows through their Chicago date and excludes drafts", async () => {
+  const edit = {
+    id: previewId(9121),
+    slug: "candidate-date-only",
+    brand: "northside",
+    title: "Date-only test",
+    local_date: "2027-01-30",
+    published: true,
+    artwork_url: "https://images.example.com/show.webp?v=2",
+    artwork_alt: "Show artwork",
+    editor_notes: "Private details",
+  };
+  const timed = {
+    id: previewId(9122),
+    slug: "candidate-timed",
+    brand: "northside",
+    title: "Timed test",
+    local_date: "2027-01-30",
+    local_time: "14:00",
+    published: true,
+  };
+  const draft = {
+    ...edit,
+    id: previewId(9123),
+    slug: "candidate-draft",
+    published: false,
+  };
+  const save = (changes: Record<string, unknown>) =>
+    f.run("staff", (db, actor) => saveShow(db, actor, changes, true));
+  await save(edit);
+  await save(timed);
+  await save(draft);
+  const read = (at: string) =>
+    worker(async (db) =>
+      (await readUpcomingEvents(db, true, new Date(at))).filter(({ slug }) =>
+        slug.startsWith("candidate-"),
+      ),
+    );
+
+  const beforeStart = await read("2027-01-30T20:00:00.000Z");
+  assert.deepEqual(
+    beforeStart.map(({ slug }) => slug),
+    [timed.slug, edit.slug],
+  );
+  assert.equal(
+    beforeStart[0].dateLabel,
+    "Saturday, January 30, 2027 · 2:00 PM CT",
+  );
+  assert.deepEqual(await read("2027-01-31T05:59:59.999Z"), [
+    {
+      id: edit.id,
+      slug: edit.slug,
+      title: edit.title,
+      description: "",
+      localDate: edit.local_date,
+      dateLabel: "Saturday, January 30, 2027",
+      startsAt: null,
+      artwork: { url: edit.artwork_url, alt: edit.artwork_alt },
+      location: null,
+    },
+  ]);
+  assert.deepEqual(await read("2027-01-31T06:00:00.000Z"), []);
+  assert.equal(await worker((db) => publicShow(db, draft.slug, true)), null);
+  assert.equal(
+    (await worker((db) => publicShow(db, edit.slug, true)))?.editor_notes,
+    undefined,
+  );
+  await assert.rejects(
+    () =>
+      save({
+        ...timed,
+        version: 1,
+        local_date: "2027-03-14",
+        local_time: "02:30",
+      }),
+    /invalid_time/,
+  );
+  await save({ ...edit, title: "Updated once", version: 1 });
+  assert.equal(
+    (await read("2027-01-31T05:59:59.999Z"))[0].title,
+    "Updated once",
+  );
+  await assert.rejects(
+    () => save({ ...edit, version: 1 }),
+    /show_changed_refresh/,
+  );
+});
+test("editing an event's existing Chicago wall time preserves its exact instant through a DST overlap", async () => {
+  const event = {
+    id: previewId(9124),
+    slug: "legacy-fall-event",
+    brand: "northside",
+    title: "Legacy fall event",
+    starts_at: "2027-11-07T06:30:30.000Z",
+    published: true,
+  };
+  await f.run("staff", (db, actor) => saveShow(db, actor, event, true));
+  await f.run("staff", (db, actor) =>
+    saveShow(
+      db,
+      actor,
+      {
+        ...event,
+        version: 1,
+        title: "Edited title",
+        local_date: "2027-11-07",
+        local_time: "01:30",
+      },
+      true,
+    ),
+  );
+  const show = await worker((db) => publicShow(db, event.slug, true));
+  assert.ok(show?.starts_at);
+  assert.equal(new Date(show.starts_at).toISOString(), event.starts_at);
+  assert.equal(show.title, "Edited title");
 });
 test("engagement worker cannot read sessions, grading cards, consignment amounts or loyalty balances", async () => {
   for (const table of [

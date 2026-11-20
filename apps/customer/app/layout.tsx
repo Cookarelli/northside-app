@@ -35,6 +35,7 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const data = await getData();
+  const sample = fixturesAllowed(process.env);
   return (
     <html lang="en">
       <head>
@@ -49,9 +50,14 @@ export default async function Layout({
         <PrivacyGuard />
         <PwaManager />
         <Suspense>
-          <MeasurementBridge sample={fixturesAllowed(process.env)} />
+          <MeasurementBridge sample={sample} />
         </Suspense>
-        <Shell data={data}>{children}</Shell>
+        <Shell
+          data={data}
+          eventReview={sample && process.env.NORTHSIDE_EVENT_REVIEW === "1"}
+        >
+          {children}
+        </Shell>
       </body>
     </html>
   );

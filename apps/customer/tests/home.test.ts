@@ -1,11 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  discoverHomeCollections,
-  homeCollections,
-  upcomingHomeShows,
-} from "../lib/home";
-import type { Show } from "../lib/engagement";
+import { discoverHomeCollections, homeCollections } from "../lib/home";
 
 test("Home uses published collection metadata without guessing release chronology", () => {
   const archive = { handle: "archive", title: "New releases archive" };
@@ -60,51 +55,4 @@ test("Home never treats a bounded or broken collection search as a confirmed emp
     () => discoverHomeCollections(first, async () => first),
     /pagination unavailable/,
   );
-});
-
-const event = (overrides: Partial<Show> = {}): Show => ({
-  id: "event",
-  slug: "event",
-  brand: "northside",
-  title: "Event",
-  description: "",
-  starts_at: null,
-  location: null,
-  published: true,
-  fixture: false,
-  version: 1,
-  ...overrides,
-});
-
-test("Home events exclude private, other-brand, past and malformed entries", () => {
-  const now = Date.parse("2026-10-30T12:00:00Z");
-  const future = event({ id: "future", starts_at: "2026-11-01T12:00:00Z" });
-  const unknown = event({ id: "unknown" });
-  const input = [
-    unknown,
-    event({ published: false }),
-    event({ brand: "hobby_key" }),
-    event({ starts_at: "2020-01-01T00:00:00Z" }),
-    event({ starts_at: "not-a-date" }),
-    future,
-  ];
-  assert.deepEqual(upcomingHomeShows(input, now), [future, unknown]);
-  assert.equal(
-    input[0],
-    unknown,
-    "selection must not mutate the source listing",
-  );
-});
-
-test("Home events retain exact confirmed timestamps and limit the preview", () => {
-  const now = Date.parse("2026-10-30T12:00:00Z");
-  const entries = [5, 2, 4, 1, 3].map((n) =>
-    event({ id: String(n), starts_at: `2026-11-0${n}T19:30:00-06:00` }),
-  );
-  const result = upcomingHomeShows(entries, now);
-  assert.deepEqual(
-    result.map((s) => s.id),
-    ["1", "2", "3"],
-  );
-  assert.equal(result[0].starts_at, "2026-11-01T19:30:00-06:00");
 });

@@ -1452,3 +1452,38 @@ API 2026-10, then reads the matched variant's current Storefront details and
 cart eligibility. An active variant outside the storefront returns a counter-only
 scan result. Distinct matching variant IDs produce an ambiguity response.
 The existing catalog, checkout and Retail Floor stock rules still apply.
+
+## November 20, 2026 — P05 shared events (A12–A14)
+
+The meeting storefront walked through Shopify draft 210596954481. The theme's
+Events template and homepage carried manual Card Show and Grand Opening copy.
+The native Home and Next site already queried the staff-managed
+`ns.show_events` table with differing Upcoming rules. Staff now use
+`/staff/engagement` → **Events & QR links** for both surfaces. The Shopify
+section and native Home and Events screen use the same read-only
+`/api/mobile/v1/events` projection. The Next site list, Home teaser and mobile
+compatibility response use the same Upcoming query. Staff notes stay private.
+
+The schedule stores a Chicago calendar date and an optional UTC start instant.
+A date-only event remains Upcoming through its Chicago calendar day. Timed
+events leave Upcoming after their listed start. Staff can attach optional HTTPS
+artwork with alt text. A separate Trade Night section explains how to bring
+cards and trade while the next date is being decided.
+
+The loopback review database contains the published December 12 grand opening
+at 2:00 PM CT and the January 30 Northside Card Show with its time blank. Black
+Friday, the food drive, Trade Night, a possible Bears at Bills watch party, and
+a possible Christmas event remain drafts. The December 19 7:20 PM CT game
+kickoff is recorded in the private watch-party notes. The store event time
+remains blank. Draft offers and tentative details stay out of the feed.
+
+Chrome verification used the Shopify section at desktop and phone widths and
+the Expo app at a phone width. An iPhone 14 simulator also verified the edit,
+expiry and restored dates using the native Events screen. Saving one opening title edit in the staff
+workspace updated both previews. Moving the still-published opening to a past
+date removed it from both Upcoming lists, then the opening's original title
+and date were restored. The date-only show displayed no time. The Chicago
+midnight boundary and draft visibility are also covered in the SQL-backed
+regression suite. The storefront overlay procedure is in
+[integrations/shopify-events](../../../integrations/shopify-events/README.md).
+The review data and Shopify overlay are local to the candidate.

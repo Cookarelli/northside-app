@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MOBILE_CONTRACT_VERSION } from "./mobile";
+export { formatEventDate, tradeNight } from "./event-display";
 import {
   catalogProductV1Schema,
   catalogPageInfoV1Schema,
@@ -83,6 +84,57 @@ export const publicEventSchema = z.strictObject({
   startsAt: stamp.nullable(),
   location: label(500).nullable(),
 });
+export const eventArtworkUrlSchema = z
+  .url()
+  .max(2048)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return (
+        url.protocol === "https:" && !url.username && !url.password && !url.port
+      );
+    } catch {
+      return false;
+    }
+  });
+export const upcomingEventSchema = publicEventSchema.extend({
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    .max(80),
+  localDate: z.iso.date().nullable(),
+  dateLabel: label(120),
+  artwork: z
+    .strictObject({
+      url: eventArtworkUrlSchema,
+      alt: label(250),
+    })
+    .nullable(),
+});
+export type PublicEvent = z.infer<typeof upcomingEventSchema>;
+
+const eventsBase = {
+  ...base,
+  kind: z.literal("public-events"),
+  tradeNight: z.strictObject({
+    title: label(120),
+    description: label(500),
+    scheduleNote: label(250),
+  }),
+};
+export const publicEventsFeedSchema = z.discriminatedUnion("status", [
+  z.strictObject({
+    ...eventsBase,
+    status: z.literal("ready"),
+    items: z.array(upcomingEventSchema),
+  }),
+  z.strictObject({
+    ...eventsBase,
+    status: z.literal("unavailable"),
+  }),
+]);
+export type PublicEventsFeed = z.infer<typeof publicEventsFeedSchema>;
+
 export const mobileInfoSchema = z.strictObject({
   ...base,
   kind: z.literal("customer-info"),

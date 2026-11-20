@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import * as Tabs from "@radix-ui/react-tabs";
 import { type Show, type Placement } from "@/lib/engagement";
+import { eventLocalDate, eventLocalTime } from "@/lib/events";
 import { pushCapability } from "@/lib/pwa";
+import { EventArtwork, EventDate } from "@/app/shows/event-appearance";
 const api = (sample: boolean) =>
   sample ? "/api/preview/engagement" : "/api/engagement";
 async function get<T>(url: string): Promise<T> {
@@ -41,7 +43,7 @@ function Navigation() {
     <p className="workspace-links">
       <Link href="/account/notifications">Notifications</Link> ·{" "}
       <Link href="/install">Install Northside</Link> ·{" "}
-      <Link href="/shows">Shows</Link> ·{" "}
+      <Link href="/shows">Events</Link> ·{" "}
       <Link href="/staff/engagement">Staff engagement</Link>
     </p>
   );
@@ -439,10 +441,12 @@ export function ShowLanding({
   show,
   placement,
   sample,
+  review = false,
 }: {
   show: Show;
   placement: Placement | null;
   sample: boolean;
+  review?: boolean;
 }) {
   const vendor = show.brand === "hobby_key",
     [notice, setNotice] = useState(""),
@@ -451,21 +455,23 @@ export function ShowLanding({
   return (
     <div className="engagement-workspace">
       <Navigation />
-      <Sample sample={sample} />
+      <Sample sample={sample && !review} />
       <section className="show-hero">
         <p className="eyebrow">
-          {vendor
-            ? "HOBBYKEY · VENDOR INTEREST"
-            : "NORTHSIDE COLLECTIBLES · COLLECTOR SHOW"}
+          {vendor ? "HOBBYKEY · VENDOR INTEREST" : "NORTHSIDE COLLECTIBLES"}
         </p>
         <h1>{show.title}</h1>
         <p>{show.description}</p>
         <p>
-          {show.starts_at
-            ? displayDate(show.starts_at)
-            : "Date to be announced"}{" "}
+          <EventDate
+            startsAt={show.starts_at}
+            localDate={show.local_date ?? null}
+          />{" "}
           · {show.location || "Location to be announced"}
         </p>
+        {show.artwork_url && show.artwork_alt && (
+          <EventArtwork url={show.artwork_url} alt={show.artwork_alt} />
+        )}
         {!vendor && (
           <div className="button-row">
             <Link className="button" href="/shop">
@@ -605,7 +611,13 @@ type StaffData = {
   attempts: { outcome: string; code: string; at: string }[];
   measurementJobs: { state: string; count: number }[];
 };
-export function EngagementStaff({ sample }: { sample: boolean }) {
+export function EngagementStaff({
+  sample,
+  review = false,
+}: {
+  sample: boolean;
+  review?: boolean;
+}) {
   const [data, setData] = useState<StaffData | null>(null),
     [query, setQuery] = useState(""),
     [notice, setNotice] = useState(""),
@@ -648,13 +660,20 @@ export function EngagementStaff({ sample }: { sample: boolean }) {
       <Navigation />
       <header>
         <p className="eyebrow">STAFF WORKSPACE</p>
-        <h1>Engagement & show campaigns</h1>
+        <h1>Engagement & events</h1>
         <p>
-          Review activity, manage printed QR destinations and check notification
-          jobs.
+          Manage events and printed QR destinations, review activity and check
+          notification jobs.
         </p>
       </header>
-      <Sample sample={sample} />
+      {review ? (
+        <p className="notice">
+          <strong>Local event review</strong>. Metrics and delivery jobs use
+          sample data.
+        </p>
+      ) : (
+        <Sample sample={sample} />
+      )}
       {notice && (
         <p role="status" className="notice">
           {notice}
@@ -668,13 +687,13 @@ export function EngagementStaff({ sample }: { sample: boolean }) {
           <Link href="/staff">Open staff sign-in</Link>
         </p>
       ) : (
-        <Tabs.Root defaultValue="metrics">
+        <Tabs.Root defaultValue={review ? "shows" : "metrics"}>
           <Tabs.List
             className="workspace-tabs"
             aria-label="Engagement sections"
           >
             <Tabs.Trigger value="metrics">Metrics & export</Tabs.Trigger>
-            <Tabs.Trigger value="shows">Shows & QR links</Tabs.Trigger>
+            <Tabs.Trigger value="shows">Events & QR links</Tabs.Trigger>
             <Tabs.Trigger value="jobs">Delivery jobs</Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="metrics">
@@ -806,10 +825,10 @@ export function EngagementStaff({ sample }: { sample: boolean }) {
           </Tabs.Content>
           <Tabs.Content value="shows">
             <section className="loyalty-card">
-              <h2>Reusable show records</h2>
+              <h2>Event editor</h2>
               <p>
-                Blank dates and locations remain “to be announced.” Edit a show
-                or remap a QR destination without reprinting its stable URL.
+                Published Northside events appear on the website and in the app.
+                Use Draft while details are pending.
               </p>
               {data.shows.map((s) => (
                 <ShowForm
@@ -1020,21 +1039,25 @@ function ShowForm({
 }) {
   return (
     <details className="show-editor">
-      <summary>{s ? s.title : "Create another show"}</summary>
+      <summary>
+        {s
+          ? `${s.title} · ${s.published ? "Published" : "Draft"}`
+          : "Create an event"}
+      </summary>
       <form
         className="engagement-form"
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
+          const { publication, ...fields } = Object.fromEntries(f);
           void save({
             action: "show",
-            ...Object.fromEntries(f),
+            ...fields,
             id: s?.id || crypto.randomUUID(),
             version: s?.version || null,
-            published: f.get("published") === "on",
-            starts_at: f.get("starts_at")
-              ? new Date(String(f.get("starts_at")) + "Z").toISOString()
-              : null,
+            published: publication === "published",
+            local_date: fields.local_date || null,
+            local_time: fields.local_time || null,
           });
         }}
       >
@@ -1060,12 +1083,22 @@ function ShowForm({
         <label>
           Brand
           <select name="brand" defaultValue={s?.brand || "northside"}>
-            <option value="northside">Northside collector show</option>
+            <option value="northside">Northside Collectibles</option>
             <option value="hobby_key">HobbyKey vendor interest</option>
           </select>
         </label>
         <label>
-          Description
+          Publication status
+          <select
+            name="publication"
+            defaultValue={s?.published ? "published" : "draft"}
+          >
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+          </select>
+        </label>
+        <label>
+          Public description
           <textarea
             name="description"
             maxLength={2000}
@@ -1073,11 +1106,29 @@ function ShowForm({
           />
         </label>
         <label>
-          Date and time (optional, UTC)
+          Private editor notes
+          <textarea
+            name="editor_notes"
+            maxLength={4000}
+            defaultValue={s?.editor_notes ?? ""}
+          />
+        </label>
+        <label>
+          Date (Central Time)
           <input
-            name="starts_at"
-            type="datetime-local"
-            defaultValue={s?.starts_at?.slice(0, 16) || ""}
+            name="local_date"
+            type="date"
+            defaultValue={
+              s?.local_date ?? (s?.starts_at ? eventLocalDate(s.starts_at) : "")
+            }
+          />
+        </label>
+        <label>
+          Start time (optional, Central Time)
+          <input
+            name="local_time"
+            type="time"
+            defaultValue={s?.starts_at ? eventLocalTime(s.starts_at) : ""}
           />
         </label>
         <label>
@@ -1088,19 +1139,28 @@ function ShowForm({
             defaultValue={s?.location || ""}
           />
         </label>
-        <label className="check-label">
+        <label>
+          Artwork HTTPS URL (optional)
           <input
-            name="published"
-            type="checkbox"
-            defaultChecked={s?.published}
+            name="artwork_url"
+            type="url"
+            maxLength={2048}
+            defaultValue={s?.artwork_url ?? ""}
           />
-          Publish this landing
+        </label>
+        <label>
+          Artwork description (required with artwork)
+          <input
+            name="artwork_alt"
+            maxLength={250}
+            defaultValue={s?.artwork_alt ?? ""}
+          />
         </label>
         <button className="button secondary" disabled={busy}>
-          Save show
+          Save event
         </button>
       </form>
-      {s && (
+      {s?.published && (
         <Link
           href={
             s.brand === "hobby_key"

@@ -59,9 +59,11 @@ const nav = [
 export function Shell({
   data,
   children,
+  eventReview = false,
 }: {
   data: PreviewData;
   children: React.ReactNode;
+  eventReview?: boolean;
 }) {
   const [signed, setSigned] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -107,8 +109,10 @@ export function Shell({
           Skip to content
         </a>
         <div className="preview-bar">
-          {data.fixture
-            ? "LOCAL PREVIEW · All products, customer records, prices and dates are fixtures."
+          {eventReview
+            ? "LOCAL EVENT REVIEW · Event listings are for review. Product and customer data are samples."
+            : data.fixture
+              ? "LOCAL PREVIEW · All products, customer records, prices and dates are fixtures."
             : basketballCartEnabled
               ? "Selected basketball products are available. Rewards are not open yet."
               : "PRE-LAUNCH · Purchases and rewards are not open yet."}
@@ -187,7 +191,9 @@ export function Shell({
         </header>
         {staff && (
           <div className="staff-strip">
-            {data.fixture
+            {eventReview && path === "/staff/engagement"
+              ? "ISOLATED STAFF PREVIEW · Event edits save locally"
+              : data.fixture
               ? "ISOLATED STAFF PREVIEW · Sample grading, consignment, rewards, breaks and store records save locally"
               : "INVITED STAFF WORKSPACE"}
           </div>

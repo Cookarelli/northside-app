@@ -6,9 +6,9 @@ import { getData } from "@/lib/services";
 import { formatMoney, shopLink, type Merchandise } from "@/lib/commerce";
 import { ProductImage } from "@/components/live-shop";
 import { showRead } from "@/lib/server/show-public";
-import { TENANT } from "@/lib/server/providers";
-import type { Show } from "@/lib/engagement";
-import { discoverHomeCollections, upcomingHomeShows } from "@/lib/home";
+import { readUpcomingEvents } from "@/lib/server/events";
+import { EventDate } from "@/app/shows/event-appearance";
+import { discoverHomeCollections } from "@/lib/home";
 
 function SectionHeading({
   title,
@@ -241,55 +241,39 @@ export function MerchandisingLoading() {
 }
 
 async function readHomeEvents() {
-  return showRead(
-    async (db, sample) =>
-      (
-        await db.query<Show>(
-          "select * from ns.show_events where tenant_id=$1 and published and brand='northside' and fixture=$2 order by starts_at asc nulls last",
-          [TENANT, sample],
-        )
-      ).rows,
-  )
-    .then((rows) => upcomingHomeShows(rows, Date.now()))
-    .catch(() => null);
+  return showRead(async (db, sample) => ({
+    sample,
+    events: (await readUpcomingEvents(db, sample)).slice(0, 3),
+  })).catch(() => null);
 }
 
 export async function HomeEvents() {
-  const shows = await readHomeEvents();
+  const result = await readHomeEvents();
+  const fictional = result?.sample && process.env.NORTHSIDE_EVENT_REVIEW !== "1";
   return (
     <div className="ns-event-panel">
       <p className="ns-kicker">ON THE CALENDAR</p>
-      <h3>Meet us at a show.</h3>
-      {shows?.length ? (
+      <h3>Upcoming events</h3>
+      {result?.events.length ? (
         <ul className="ns-event-list">
-          {shows.map((show) => (
-            <li key={show.id}>
+          {result.events.map((event) => (
+            <li key={event.id}>
               <CalendarDays size={22} aria-hidden="true" />
               <div>
-                {show.fixture && (
+                {fictional && (
                   <span className="ns-sample-label">SAMPLE EVENT</span>
                 )}
                 <h4>
-                  <Link href={`/shows/${show.slug}`} prefetch={false}>
-                    {show.title}
+                  <Link href={`/shows/${event.slug}`} prefetch={false}>
+                    {event.title}
                   </Link>
                 </h4>
                 <p>
-                  {show.starts_at ? (
-                    <time dateTime={show.starts_at}>
-                      {new Intl.DateTimeFormat("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                        timeZone: "America/Chicago",
-                        timeZoneName: "short",
-                      }).format(new Date(show.starts_at))}
-                    </time>
-                  ) : (
-                    "Date to be confirmed"
-                  )}
-                  {show.location ? ` · ${show.location}` : ""}
+                  <EventDate
+                    localDate={event.localDate}
+                    startsAt={event.startsAt}
+                  />
+                  {event.location && ` · ${event.location}`}
                 </p>
               </div>
               <ArrowRight size={18} aria-hidden="true" />
@@ -297,10 +281,10 @@ export async function HomeEvents() {
           ))}
         </ul>
       ) : (
-        <p role={shows === null ? "status" : undefined}>
-          {shows === null
+        <p role={result === null ? "status" : undefined}>
+          {result === null
             ? "Events are temporarily unavailable. Please check back soon."
-            : "No upcoming shows are published yet. Check back for the next gathering."}
+            : "No upcoming events are published yet."}
         </p>
       )}
       <Link className="ns-text-link" href="/shows" prefetch={false}>

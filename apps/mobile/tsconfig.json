@@ -5,6 +5,9 @@
     "noEmit": true,
     "incremental": false,
     "paths": {
+      "@northside/customer-contracts/mvp": [
+        "../../packages/customer-contracts/src/mvp.ts"
+      ],
       "@northside/customer-contracts/service-requests": [
         "../../packages/customer-contracts/src/service-requests.ts"
       ],

@@ -76,6 +76,17 @@ test("reserved public API hostname fails closed if an updated deployment drops i
   );
 });
 
+test("the native preview alias accepts only an unqualified GET of public events", () => {
+  const events = `https://${host}/api/mobile/v1/events`;
+  assert.equal(nativeIngressAllowed(events, "GET", host), true);
+  assert.equal(nativeIngressAllowed(events, "GET"), false);
+  assert.equal(nativeIngressAllowed(events, "POST", host), false);
+  assert.equal(
+    nativeIngressAllowed(events + "?draft=true", "GET", host),
+    false,
+  );
+});
+
 test("server-managed public catalog reads are available without opening customer service routes", () => {
   for (const path of [
     "/api/mobile/v1/catalog",
