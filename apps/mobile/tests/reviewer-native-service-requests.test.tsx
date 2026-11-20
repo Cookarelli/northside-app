@@ -24,6 +24,7 @@ import type {
 import { requestSchema, storedRequestSchema } from "@northside/customer-contracts/service-requests";
 import ServiceRequests from "../src/app/service-requests";
 import { MobileFailure } from "../src/api/client";
+import { sampleAccountTerms } from "./fixtures/account-terms";
 const A = "11111111-1111-4111-8111-111111111111",
   B = "22222222-2222-4222-8222-222222222222",
   TG = "33333333-3333-4333-8333-333333333333",
@@ -32,6 +33,7 @@ const A = "11111111-1111-4111-8111-111111111111",
 const stateFor = (id: string): AuthSnapshot => ({
   status: "authenticated",
   busy: false,
+  accountTerms: sampleAccountTerms(),
   account: {
     contractVersion: "northside.mobile.v1",
     kind: "account",
@@ -259,6 +261,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 describe("actual native shared request screen", () => {
+  it("offers account review before loading signed-in service request history", async () => {
+    mockState = { ...stateFor(A), accountTerms: sampleAccountTerms("required") };
+    await render(<ServiceRequests />);
+    expect(screen.getByText("Review the current account terms to continue.")).toBeTruthy();
+    expect(mockConfig).not.toHaveBeenCalled();
+    expect(mockList).not.toHaveBeenCalled();
+  });
+
   it("routes advance inquiries to consignment only", async () => {
     mockTopic = "advance";
     await start();

@@ -87,6 +87,25 @@ test("the native preview alias accepts only an unqualified GET of public events"
   );
 });
 
+test("account terms API obeys the existing customer window and only legal PDFs are public", () => {
+  const path = `https://${host}/api/mobile/v1/me/account-terms`;
+  for (const method of ["GET", "POST"]) {
+    assert.equal(nativeIngressAllowed(path, method, host), false);
+    assert.equal(nativeIngressAllowed(path, method, host, null, true), true);
+  }
+  const pdf = `https://${host}/terms/grading-site-2026-11-14.pdf`;
+  assert.equal(nativeIngressAllowed(pdf, "GET", host), true);
+  assert.equal(nativeIngressAllowed(pdf, "HEAD", host), true);
+  assert.equal(nativeIngressAllowed(pdf, "POST", host), false);
+  assert.equal(nativeIngressAllowed(pdf, "GET"), false);
+  const general = `https://${host}/terms/general/12345678-1111-4111-8111-123456789012.pdf`;
+  assert.equal(nativeIngressAllowed(general, "GET", host), true);
+  assert.equal(
+    nativeIngressAllowed(`https://${host}/terms/draft.pdf`, "GET", host),
+    false,
+  );
+});
+
 test("server-managed public catalog reads are available without opening customer service routes", () => {
   for (const path of [
     "/api/mobile/v1/catalog",

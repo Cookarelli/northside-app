@@ -11,17 +11,21 @@ import {
   AccessError,
 } from "./security";
 import { liveOnly } from "./providers";
+import { requireAccountTerms } from "./account-terms";
 export async function currentToken() {
   return (await cookies()).get(SESSION_COOKIE)?.value;
 }
 export async function privateRequest<T>(
   fn: (db: Sql, actor: Actor) => Promise<T>,
+  options: { allowUnaccepted?: boolean } = {},
 ) {
   liveOnly();
   const token = await currentToken();
   await ensureFresh(token);
   const touch = (await cookies()).get("__Host-ns_campaign")?.value;
   return withSession(token, async (db, a) => {
+    if (a.customer_id && !options.allowUnaccepted)
+      await requireAccountTerms(db, a);
     await setMeasurementContext(db, touch);
     return fn(db, a);
   });
@@ -29,11 +33,11 @@ export async function privateRequest<T>(
 export async function privateRoute(
   request: Request,
   fn: (db: Sql, actor: Actor) => Promise<unknown>,
-  options: { csv?: boolean } = {},
+  options: { csv?: boolean; allowUnaccepted?: boolean } = {},
 ) {
   try {
     if (request.method !== "GET") sameOrigin(request);
-    const data = await privateRequest(fn);
+    const data = await privateRequest(fn, options);
     if (options.csv)
       return new Response(String(data), {
         headers: {

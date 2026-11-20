@@ -1,3 +1,4 @@
+import { reviewAccountTermsBefore } from "@/lib/server/account-terms-navigation";
 import Link from "next/link";
 import { loadCustomerAccount } from "@/lib/server/customer-commerce";
 import { formatMoney } from "@/lib/commerce";
@@ -8,6 +9,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ after?: string }>;
 }) {
+  await reviewAccountTermsBefore("/account/orders");
   if (fixturesAllowed(process.env)) return <OrdersPreview />;
   const { after } = await searchParams;
   const customer = await loadCustomerAccount(after).catch(() => null);

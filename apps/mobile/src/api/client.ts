@@ -7,6 +7,9 @@ import {
   mobileWalletSchema,
   mobileBreaksSchema,
   mobileDeletionSchema,
+  accountTermsSchema,
+  accountTermsAcceptanceSchema,
+  type AccountTermsAcceptance,
   type CatalogInput,
 } from "@northside/customer-contracts/mvp";
 import {
@@ -403,6 +406,25 @@ export class MobileApi {
       signal,
     });
   }
+  accountTerms(token: string, signal?: AbortSignal) {
+    return this.send("/me/account-terms", accountTermsSchema, {
+      token,
+      signal,
+    });
+  }
+  acceptAccountTerms(
+    token: string,
+    input: AccountTermsAcceptance,
+    signal?: AbortSignal,
+  ) {
+    const parsed = accountTermsAcceptanceSchema.safeParse(input);
+    if (!parsed.success) throw new MobileFailure("invalid_request");
+    return this.send("/me/account-terms", accountTermsSchema, {
+      token,
+      signal,
+      body: parsed.data,
+    });
+  }
   acceptTerms(token: string, input: TermsAcceptance, signal?: AbortSignal) {
     const parsed = termsAcceptanceSchema.safeParse(input);
     if (!parsed.success) throw new MobileFailure("invalid_request");
@@ -463,6 +485,20 @@ export class MobileApi {
         });
       if (!r.ok) {
         if (r.status === 401) throw new MobileFailure("session_expired");
+        if (
+          r.status === 403 &&
+          /application\/json/i.test(r.headers.get("content-type") ?? "")
+        ) {
+          const value = await boundedText(r)
+            .then(JSON.parse)
+            .catch(() => null);
+          const parsed = mobileErrorSchema.safeParse(value);
+          if (
+            parsed.success &&
+            parsed.data.error.code === "account_terms_required"
+          )
+            throw new MobileFailure("account_terms_required");
+        }
         throw new MobileFailure(
           r.status === 404 ? "not_found" : "service_unavailable",
         );

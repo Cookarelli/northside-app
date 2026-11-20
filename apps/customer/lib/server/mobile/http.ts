@@ -31,7 +31,7 @@ import {
 } from "./customer-content";
 import { customerPrivacy } from "./privacy-request";
 import { readPublicEvents } from "../events";
-import { withNativeTracking } from "./tracking";
+import { acceptAccountTerms, readAccountTerms } from "../account-terms";
 import {
   requestConfig,
   listRequests,
@@ -64,6 +64,7 @@ import {
   readNativeAccount,
   readNativeServices,
   MOBILE_ATTEMPT_COOKIE,
+  withNativeCustomer,
 } from "./service";
 
 const headers = {
@@ -305,7 +306,7 @@ export async function mobileHandler(request: Request) {
         keys.some((k) => !allowed.includes(k))
       )
         throw new AccessError(400, "invalid_request");
-      return await withNativeTracking(bearer(request), (db, a) =>
+      return await withNativeCustomer(bearer(request), (db, a) =>
         requestPhotoAction(request, db, a),
       );
     }
@@ -365,12 +366,20 @@ export async function mobileHandler(request: Request) {
     if (request.method === "POST") {
       if (url.search) throw new AccessError(400, "invalid_request");
       const body = await mobileJson(request);
+      if (path === "me/account-terms")
+        return successMvp(
+          await withNativeCustomer(
+            bearer(request),
+            (db, actor) => acceptAccountTerms(db, actor, body),
+            { allowUnaccepted: true },
+          ),
+        );
       if (path === "me/service-requests") {
         if (!body || typeof body !== "object" || Array.isArray(body))
           throw new AccessError(400, "invalid_request");
         const b = body as Record<string, unknown>;
         return successMvp(
-          await withNativeTracking<unknown>(bearer(request), async (db, a) => {
+          await withNativeCustomer<unknown>(bearer(request), async (db, a) => {
             if (b.action === "claim") return requestClaim(db, a, b);
             if (
               b.action !== "submit" ||
@@ -438,13 +447,19 @@ export async function mobileHandler(request: Request) {
     }
     if (request.method === "GET") {
       const token = bearer(request);
+      if (path === "me/account-terms" && !url.search)
+        return successMvp(
+          await withNativeCustomer(token, readAccountTerms, {
+            allowUnaccepted: true,
+          }),
+        );
       if (path === "me/service-requests" && !url.search)
         return successMvp(
-          await withNativeTracking(token, (db, a) => listRequests(db, a)),
+          await withNativeCustomer(token, (db, a) => listRequests(db, a)),
         );
       if (path === "me/service-requests/config" && !url.search)
         return successMvp(
-          await withNativeTracking(token, (db, a) => requestConfig(db, a)),
+          await withNativeCustomer(token, (db, a) => requestConfig(db, a)),
         );
       const tracking = path.match(
         /^me\/tracking\/(grading|consignment)(?:\/([a-f0-9-]{36})(?:\/photos\/([a-f0-9-]{36}))?)?$/i,

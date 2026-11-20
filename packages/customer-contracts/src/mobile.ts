@@ -112,6 +112,8 @@ export const mobileErrorCodeSchema = z.enum([
   "not_configured",
   "rate_limited",
   "service_unavailable",
+  "account_terms_required",
+  "account_terms_changed",
   "request_terms_changed",
   "request_service_level_changed",
   "request_conflict",

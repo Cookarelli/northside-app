@@ -49,6 +49,24 @@ export default function WalletScreen() {
           />
           <ActionLink appearance="storefront" href="/account" label="Visit your account" />
         </>
+      ) : state.accountTerms?.status !== "accepted" ? (
+        <>
+          <StatePanel
+            appearance="storefront"
+            icon="wallet"
+            state={{
+              status: "unavailable",
+              title: "Review account terms",
+              message:
+                "Review the current terms in Account to see your wallet.",
+            }}
+          />
+          <ActionLink
+            appearance="storefront"
+            href="/account"
+            label="Review account terms"
+          />
+        </>
       ) : state.busy ? (
         <StatePanel appearance="storefront"
           icon="wallet"
@@ -109,7 +127,7 @@ export default function WalletScreen() {
           }}
         />
       )}
-      {state.status === "authenticated" && (
+      {state.status === "authenticated" && state.accountTerms?.status === "accepted" && (
         <Button appearance="storefront"
           secondary label="Refresh wallet"
           disabled={state.busy}

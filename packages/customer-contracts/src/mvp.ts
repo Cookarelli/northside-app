@@ -135,6 +135,61 @@ export const publicEventsFeedSchema = z.discriminatedUnion("status", [
 ]);
 export type PublicEventsFeed = z.infer<typeof publicEventsFeedSchema>;
 
+export const accountTermKindSchema = z.enum([
+  "general",
+  "grading",
+  "consignment",
+]);
+export const accountTermDocumentSchema = z.strictObject({
+  kind: accountTermKindSchema,
+  id: z.uuid(),
+  version: label(80),
+  title: label(200),
+  body: z.string().min(1).max(16000),
+  pdfUrl: z
+    .string()
+    .regex(
+      /^\/terms\/(?:general\/[0-9a-f-]{36}|(?:grading|consignment)-[a-z0-9-]{1,80})\.pdf$/,
+    ),
+});
+export const accountTermsSchema = z
+  .strictObject({
+    ...base,
+    kind: z.literal("account-terms"),
+    status: z.enum(["accepted", "required", "unavailable"]),
+    documents: z.array(accountTermDocumentSchema).max(3),
+    missing: z.array(accountTermKindSchema).max(3),
+    acceptedAt: stamp.nullable(),
+  })
+  .refine(
+    ({ status, documents, missing, acceptedAt }) => {
+      const kinds = new Set([
+        ...documents.map((document) => document.kind),
+        ...missing,
+      ]);
+      return (
+        kinds.size === 3 &&
+        documents.length + missing.length === 3 &&
+        (status === "unavailable") === missing.length > 0 &&
+        (status === "accepted") === (acceptedAt !== null)
+      );
+    },
+    { message: "Inconsistent terms review state" },
+  );
+export const accountTermsAcceptanceSchema = z.strictObject({
+  accepted: z.literal(true),
+  versions: z.strictObject({
+    general: z.uuid(),
+    grading: z.uuid(),
+    consignment: z.uuid(),
+  }),
+});
+export type AccountTermDocument = z.infer<typeof accountTermDocumentSchema>;
+export type AccountTerms = z.infer<typeof accountTermsSchema>;
+export type AccountTermsAcceptance = z.infer<
+  typeof accountTermsAcceptanceSchema
+>;
+
 export const mobileInfoSchema = z.strictObject({
   ...base,
   kind: z.literal("customer-info"),

@@ -1,3 +1,4 @@
+import { sampleAccountTerms, sampleTermsDocuments } from "./fixtures/account-terms";
 import {
   describe,
   it,
@@ -15,6 +16,7 @@ import {
   waitFor,
 } from "expo-router/testing-library";
 import { AppState, type AppStateStatus } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import RootLayout from "../src/app/_layout";
 import TabLayout from "../src/app/(tabs)/_layout";
 import Home from "../src/app/(tabs)/index";
@@ -22,6 +24,7 @@ import Shop from "../src/app/(tabs)/shop";
 import Scan from "../src/app/(tabs)/scan";
 import Wallet from "../src/app/(tabs)/wallet";
 import Account from "../src/app/(tabs)/account";
+import MyCards from "../src/app/account/my-cards";
 import Product from "../src/app/product/[handle]";
 import Privacy from "../src/app/privacy";
 import Events from "../src/app/events";
@@ -49,10 +52,11 @@ let mockPermission = {
   status: "granted",
   expires: "never",
 };
+let mockExpoConfig: { extra: { mobile: { apiOrigin: string; variant: string } } } | null = null;
 jest.mock("expo-constants", () => ({
   __esModule: true,
   default: {
-    expoConfig: null,
+    get expoConfig() { return mockExpoConfig; },
     platform: { ios: { buildNumber: "10" } },
     executionEnvironment: "standalone",
   },
@@ -164,7 +168,7 @@ function harness() {
     onlyRemainingVariant = false,
     currentCustomer = customerId,
     appState = "",
-    walletUnavailable = false;
+    walletUnavailable = false, termsRequired = false;
   const absolute = new Date(Date.now() + 3600000).toISOString();
   let events: Extract<PublicEventsFeed, { status: "ready" }>["items"] = [
     {
@@ -405,6 +409,10 @@ function harness() {
         revoked: true,
         providerLogout: "not_performed",
       });
+    if (path.endsWith("/account-terms")) {
+      if (init?.method === "POST") termsRequired = false;
+      return response(sampleAccountTerms(termsRequired ? "required" : "accepted"));
+    }
     if (path.endsWith("/me"))
       return response({
         contractVersion,
@@ -559,6 +567,7 @@ function harness() {
     setCustomer: () => {
       currentCustomer = "22222222-2222-4222-8222-222222222222";
     },
+    requireTerms: () => { termsRequired = true; },
     unlaunched: () => {
       walletUnavailable = true;
     },
@@ -586,6 +595,7 @@ async function renderApp(
       "(tabs)/scan": Scan,
       "(tabs)/wallet": Wallet,
       "(tabs)/account": Account,
+      "account/my-cards": MyCards,
       "product/[handle]": Product,
       privacy: Privacy,
       events: Events,
@@ -594,6 +604,7 @@ async function renderApp(
   );
 }
 beforeEach(() => {
+  mockExpoConfig = null;
   mockLenses.mockImplementation(async () => []);
   mockPrepareCamera.mockImplementation(async () => cameraCaps);
   mockPermission = {
@@ -2257,6 +2268,66 @@ describe("MVP lifecycle and private-account regression cases", () => {
       ),
     ).toHaveLength(0);
   });
+  it("requires an affirmative Account review before showing private wallet data", async () => {
+    const h = harness();
+    h.requireTerms();
+    await renderApp(h, "/wallet", true);
+    const termsLink = await screen.findByRole("link", { name: "Review account terms" });
+    expect(screen.queryByText("450 available points")).toBeNull();
+    expect(h.request.mock.calls.some(([url]) => String(url).endsWith("/wallet"))).toBe(false);
+
+    await fireEvent.press(termsLink);
+    const confirm = screen.getByRole("checkbox", {
+      name: "I have read and accept all three current account terms",
+      checked: false,
+    });
+    const accept = screen.getByRole("button", { name: "Accept and continue" });
+    expect(accept).toBeDisabled();
+    expect(screen.getByText("SAMPLE Grading terms")).toBeVisible();
+    await fireEvent.press(screen.getByRole("button", { name: "Read General account terms text" }));
+    expect(screen.getByText("Synthetic account terms for the local acceptance test.")).toBeVisible();
+    await fireEvent.press(confirm);
+    await fireEvent.press(accept);
+    await screen.findByText("Hello, Synthetic Collector");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Wallet, tab,/));
+    expect(await screen.findByText("450 available points")).toBeVisible();
+  });
+
+  it("opens the same published service PDF from My Cards before and after acceptance", async () => {
+    const origin = "http://127.0.0.1:3100";
+    mockExpoConfig = { extra: { mobile: { apiOrigin: origin, variant: "development" } } };
+    const openBrowser = jest.spyOn(WebBrowser, "openBrowserAsync").mockResolvedValue({
+      type: WebBrowser.WebBrowserResultType.OPENED,
+    });
+    const h = harness();
+    h.requireTerms();
+    await renderApp(h, "/account/my-cards?service=consignment", true);
+    expect(await screen.findByRole("link", { name: "Review account terms" })).toBeVisible();
+    expect(h.request.mock.calls.some(([url]) => String(url).includes("/me/tracking/"))).toBe(false);
+    expect(h.request.mock.calls.some(([url]) => String(url).endsWith("/me/cards"))).toBe(false);
+
+    const name = "Read consignment terms (PDF)";
+    const pdf = `${origin}/terms/consignment-site-2026-11-14.pdf`;
+    await fireEvent.press(screen.getByRole("link", { name }));
+    expect(openBrowser).toHaveBeenNthCalledWith(1, pdf);
+
+    await act(async () => {
+      const accepted = await h.controller.acceptAccountTerms({
+        accepted: true,
+        versions: {
+          general: sampleTermsDocuments[0].id,
+          grading: sampleTermsDocuments[1].id,
+          consignment: sampleTermsDocuments[2].id,
+        },
+      });
+      expect(accepted).toBe(true);
+    });
+    expect(screen.queryByRole("link", { name: "Review account terms" })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name }));
+    expect(openBrowser).toHaveBeenNthCalledWith(2, pdf);
+  });
+
   it("unlaunched wallet never displays a fabricated balance", async () => {
     const h = harness();
     h.unlaunched();

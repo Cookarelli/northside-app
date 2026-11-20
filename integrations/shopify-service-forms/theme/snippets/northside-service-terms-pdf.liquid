@@ -1,0 +1,19 @@
+{% doc %}
+  Links to the approved PDF for the Northside service being viewed.
+
+  @param {string} url - The HTTPS URL of the approved service agreement PDF.
+  @param {string} service - The active service, either 'grading' or 'consignment'.
+{% enddoc %}
+
+{%- assign scheme = url | slice: 0, 8 -%}
+{%- if scheme == 'https://' -%}
+  <p>
+    <a href="{{ url | escape }}">
+      {%- if service == 'grading' -%}
+        Read the Grading Submission Agreement (PDF)
+      {%- else -%}
+        Read the Consignment Agreement (PDF)
+      {%- endif -%}
+    </a>
+  </p>
+{%- endif -%}

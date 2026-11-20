@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import type { AuthSnapshot } from "../src/auth/controller";
 import type { TrackingList } from "@northside/customer-contracts/tracking";
 import MyCards from "../src/app/account/my-cards";
+import { sampleAccountTerms } from "./fixtures/account-terms";
 
 // Intended destination: apps/mobile/tests/. This isolates actual MyCards state
 // from layout/router/provider setup. Controller promises deliberately ignore
@@ -29,6 +30,7 @@ const stamp = "2026-11-05T12:00:00.000Z";
 const stateFor = (id: string): AuthSnapshot => ({
   status: "authenticated",
   busy: false,
+  accountTerms: sampleAccountTerms(),
   account: {
     contractVersion: "northside.mobile.v1",
     kind: "account",
@@ -40,6 +42,10 @@ const mockTracking = jest.fn<() => Promise<TrackingList>>();
 const mockAccept = jest.fn<() => Promise<unknown>>();
 let mockState: AuthSnapshot = stateFor(customerA);
 const mockController = {
+  accountPrincipal: () => mockState.account ? {
+    customerId: mockState.account.customer.id,
+    sessionExpiresAt: mockState.account.sessionExpiresAt,
+  } : null,
   tracking: mockTracking,
   trackingDetail: jest.fn(),
   trackingPhoto: jest.fn(),

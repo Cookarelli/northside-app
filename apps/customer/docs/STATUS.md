@@ -1487,3 +1487,60 @@ midnight boundary and draft visibility are also covered in the SQL-backed
 regression suite. The storefront overlay procedure is in
 [integrations/shopify-events](../../../integrations/shopify-events/README.md).
 The review data and Shopify overlay are local to the candidate.
+
+## November 20, 2026 — P06 account access and service terms (A15–A16)
+
+The meeting showed Shopify sign-in, a planned combined review, and My Cards
+under Account. The candidate uses Shopify OIDC with state, nonce and PKCE.
+The verified shop-scoped subject maps to the existing Northside customer UUID.
+The native handoff exchanges a one-use ticket for a scoped session family. The
+protected Account, Wallet, My Cards, files, historical orders and service APIs
+check the current combined acceptance before projecting customer data.
+
+The account receipt binds the customer to the immutable general, grading and
+consignment document IDs and records a database-clock timestamp. An affirmative
+submission of the same versions preserves that receipt. Missing or changed
+documents require review. The original owned-card service acceptance,
+service-request acceptance, grading approval and consignment approval rules
+remain separate.
+
+Grading and consignment PDFs reproduce the approved `site-2026-11-14` bodies
+published by an operator in the prior hosted November 15 readback. Local
+readback matched both PDF texts to those bodies. Phone-width Chromium opened the
+service links. iPhone Simulator Safari rendered both PDF documents. Shopify
+policy readback exposed a privacy policy. The current evidence contains no
+approved general account agreement or corresponding PDF. The acceptance gate
+reports the missing document and stays closed. The migration includes
+`ns.publish_general_account_terms` for an owner or admin session after approval
+of the matching text, version, PDF and source reference. It seeds zero approved
+general documents. If a later grading or consignment publication lacks its
+matching reviewed PDF, that document is unavailable for combined acceptance.
+
+Two synthetic Shopify subjects, the runtime and auth roles, an existing
+customer without a receipt, and a signed-out session exercised the consent and
+ownership rules. Native HTTP tests used actual bearer/session and authorization
+handlers over a restricted local PGlite adapter. Account, cards, tracking and
+Wallet returned 403 before acceptance. Accepted customers saw their own cards,
+cross-customer detail returned 404, and a revoked credential returned 401. The
+same version kept its original timestamp. Native UI tests verified that sign-out
+clears private state and rejects late results. The launch Shopify inquiry forms were checked against an isolated
+mail stub. Grading routed to Nick and required the existing I Agree selection.
+Consignment routed to Brody with its existing agreement by submission.
+
+Verified in code and local tests: provider-token escrow uses AES-256-GCM with
+session-associated data. Opaque credential lookups use SHA-256 hashes. Remote
+database connections require TLS with certificate verification, with explicit
+loopback development as the only plaintext exception. Native renewal
+credentials use iOS SecureStore with this-device-only access while unlocked.
+Private file reads check customer ownership before using the server-side
+Storage client. Private responses use no-store. The app clears private
+projections and revokes its family on sign-out.
+
+The prior hosted pilot verified the private bucket, authenticated and anonymous
+direct-read denial, and the runtime roles' lack of BYPASSRLS. That evidence is
+historical. The connected Supabase accounts do not provide current readback of
+the designated project. Hosted volume and object encryption configuration,
+current role and bucket settings, and current Shopify native OAuth on physical
+devices remain unverified. The earlier native callback probe reported
+`redirect_uri mismatch`. The existing approved staging customer-service
+window has expired.

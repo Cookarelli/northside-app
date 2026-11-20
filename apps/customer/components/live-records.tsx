@@ -9,6 +9,8 @@ import { consignmentStates } from "@/lib/consignment";
 import { ConsignmentWorkspace } from "./consignment-workspace";
 import { requireRole, requireCustomer } from "@/lib/server/db";
 import { loadCustomerAccount } from "@/lib/server/customer-commerce";
+import { readAccountTerms } from "@/lib/server/account-terms";
+import { AccountTermsReview } from "./account-terms-review";
 export function SignOut({
   providerLogout = false,
 }: {
@@ -19,13 +21,19 @@ export function SignOut({
 export async function LiveAccount({
   returnTo = "/account",
 }: { returnTo?: string } = {}) {
-  const signed = await privateRequest(async (_db, actor) => {
-    requireCustomer(actor);
-    return true;
-  }).catch(() => false);
-  const customer = signed
-    ? await loadCustomerAccount().catch(() => null)
-    : null;
+  const identity = await privateRequest(
+    async (db, actor) => {
+      requireCustomer(actor);
+      return { terms: await readAccountTerms(db, actor).catch(() => null) };
+    },
+    { allowUnaccepted: true },
+  ).catch(() => null);
+  const signed = identity !== null;
+  const terms = identity?.terms ?? null;
+  const customer =
+    terms?.status === "accepted"
+      ? await loadCustomerAccount().catch(() => null)
+      : null;
   const ready = authReadiness();
   return (
     <>
@@ -38,21 +46,31 @@ export async function LiveAccount({
           <h2>{signed ? "You’re signed in" : "Customer sign-in"}</h2>
           {signed ? (
             <>
-              <p>
-                {customer
-                  ? `Welcome${customer.firstName ? `, ${customer.firstName}` : ""}.`
-                  : "You’re signed in. Your Shopify profile is temporarily unavailable."}
-              </p>
-              {customer?.emailAddress?.emailAddress && (
-                <p>{customer.emailAddress.emailAddress}</p>
+              {terms?.status === "accepted" ? (
+                <>
+                  <p>
+                    {customer?.firstName
+                      ? `Welcome, ${customer.firstName}.`
+                      : "Welcome to your Northside account."}
+                  </p>
+                  {customer?.emailAddress?.emailAddress && (
+                    <p>{customer.emailAddress.emailAddress}</p>
+                  )}
+                  <Link
+                    className="button secondary"
+                    prefetch={false}
+                    href={
+                      returnTo === "/account" ? "/my-cards/grading" : returnTo
+                    }
+                  >
+                    Continue to your cards →
+                  </Link>
+                </>
+              ) : terms ? (
+                <AccountTermsReview terms={terms} />
+              ) : (
+                <p>We couldn’t load the account terms. Refresh to try again.</p>
               )}
-              <Link
-                className="button secondary"
-                prefetch={false}
-                href={returnTo === "/account" ? "/my-cards/grading" : returnTo}
-              >
-                Continue to your cards →
-              </Link>
               <SignOut providerLogout />
             </>
           ) : (
@@ -134,9 +152,9 @@ export async function StaffWorkspace() {
       cards={state.cards}
       signOut={<SignOut />}
       adminTools={
-        ["owner", "admin"].includes(state.role || "")
-          ? <StaffInvite owner={state.role === "owner"} />
-          : undefined
+        ["owner", "admin"].includes(state.role || "") ? (
+          <StaffInvite owner={state.role === "owner"} />
+        ) : undefined
       }
     />
   );

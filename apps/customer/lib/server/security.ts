@@ -100,6 +100,8 @@ export function safeReturn(value: unknown) {
     [
       "/",
       "/account",
+      "/account/orders",
+      "/account/breaks",
       "/my-cards",
       "/rewards",
       "/staff",
@@ -107,6 +109,8 @@ export function safeReturn(value: unknown) {
       "/my-cards/consignment",
       "/grading",
       "/services/request",
+      "/services/request?service=grading",
+      "/services/request?service=consignment",
       "/my-cards/requests",
     ].includes(value)
   )
@@ -119,6 +123,9 @@ export function safeReturn(value: unknown) {
   )
     return value;
   return "/account";
+}
+export function accountTermsReviewPath(returnTo: unknown) {
+  return "/account?" + new URLSearchParams({ returnTo: safeReturn(returnTo) });
 }
 export function uuid(value: string) {
   if (

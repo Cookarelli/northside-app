@@ -2,7 +2,14 @@ import { describe, it, expect, jest } from "@jest/globals";
 import { createHash } from "node:crypto";
 import { MobileApi } from "../src/api/client";
 import { AuthController, type AuthPorts } from "../src/auth/controller";
-import { MOBILE_CONTRACT_VERSION as contractVersion, mobileIntentRequestSchema } from "@northside/customer-contracts/mobile";
+import {
+  sampleAccountTerms,
+  sampleTermsDocuments,
+} from "./fixtures/account-terms";
+import {
+  MOBILE_CONTRACT_VERSION as contractVersion,
+  mobileIntentRequestSchema,
+} from "@northside/customer-contracts/mobile";
 
 const idA = "11111111-1111-4111-8111-111111111111",
   idB = "22222222-2222-4222-8222-222222222222";
@@ -26,6 +33,9 @@ function harness() {
     offline = false,
     unauthorized = false;
   const values = new Map<string, string>();
+  const accountsRequiringTerms = new Set<string>();
+  let termsUnavailable = false,
+    staleAttempt = false;
   let mode = "success",
     hold: ReturnType<typeof deferred<Response>> | undefined;
   let holdPath = "/me";
@@ -107,6 +117,27 @@ function harness() {
           handoff: null,
         },
       });
+    if (path.endsWith("/account-terms")) {
+      if (body) {
+        if (staleAttempt) return error("account_terms_changed", 409);
+        expect(body).toEqual({
+          accepted: true,
+          versions: Object.fromEntries(
+            sampleTermsDocuments.map(({ kind, id }) => [kind, id]),
+          ),
+        });
+        accountsRequiringTerms.delete(customerId);
+      }
+      return response(
+        sampleAccountTerms(
+          termsUnavailable
+            ? "unavailable"
+            : accountsRequiringTerms.has(customerId)
+              ? "required"
+              : "accepted",
+        ),
+      );
+    }
     if (path.endsWith("/me"))
       return response({
         contractVersion,
@@ -202,6 +233,14 @@ function harness() {
     },
     setUnauthorized: () => {
       unauthorized = true;
+    },
+    requireTerms: (...ids: string[]) =>
+      ids.forEach((id) => accountsRequiringTerms.add(id)),
+    termsUnavailable: () => {
+      termsUnavailable = true;
+    },
+    rejectTermsAcceptance: () => {
+      staleAttempt = true;
     },
     hold: (path = "/me") => {
       holdPath = path;
@@ -748,19 +787,132 @@ function trackingHarness() {
   };
 }
 
-describe("private card tracking uses existing native authentication", () => {
-  it.each(["/account/my-cards?service=consignment", "/my-cards?service=consignment", "/service-requests?topic=advance"] as const)("keeps %s through validated sign-in and resets it on logout", async (destination) => {
+describe("versioned account acceptance", () => {
+  const input = {
+    accepted: true as const,
+    versions: {
+      general: sampleTermsDocuments[0].id,
+      grading: sampleTermsDocuments[1].id,
+      consignment: sampleTermsDocuments[2].id,
+    },
+  };
+
+  it("loads acceptance before private data, remembers it for the same account and clears it on sign-out", async () => {
     const h = harness(),
       c = h.make();
-    await c.login(destination);
-    expect(c.accountDestination()).toBe(destination);
-    expect(c.snapshot().account?.customer.id).toBe(idA);
+    h.requireTerms(idA, idB);
+    await c.login("/account/my-cards?service=grading");
+    expect(c.snapshot()).toMatchObject({
+      status: "authenticated",
+      accountTerms: { status: "required", acceptedAt: null },
+    });
+    expect(c.snapshot().account).toBeUndefined();
     expect(
-      h.request.mock.calls.map(([url]) => String(url)).join(" "),
-    ).not.toContain("returnTo=");
+      h.request.mock.calls.map(([url]) =>
+        new URL(String(url)).pathname.split("/").pop(),
+      ),
+    ).toEqual(["intents", "exchange", "account-terms"]);
+
+    expect(await c.acceptAccountTerms(input)).toBe(true);
+    const receipt = c.snapshot().accountTerms?.acceptedAt;
+    expect(receipt).toBeTruthy();
+    expect(c.snapshot().account?.customer.id).toBe(idA);
+    await c.load();
+    expect(c.snapshot().accountTerms?.acceptedAt).toBe(receipt);
+    expect(
+      h.request.mock.calls.filter(
+        ([url, options]) =>
+          String(url).endsWith("/account-terms") && options?.method === "POST",
+      ),
+    ).toHaveLength(1);
     await c.logout();
-    expect(c.accountDestination()).toBe("/account");
+    expect(c.snapshot().account).toBeUndefined();
+    expect(c.snapshot().accountTerms).toBeUndefined();
+    expect(h.values.has("renewal")).toBe(false);
+
+    h.setCustomer(idB);
+    await c.login();
+    expect(c.snapshot().accountTerms?.status).toBe("required");
+    expect(c.snapshot().account).toBeUndefined();
+    expect(JSON.stringify(c.snapshot())).not.toContain("Customer A");
+    await c.logout();
   });
+
+  it("keeps unavailable terms visible without fetching private records or recording acceptance", async () => {
+    const h = harness(),
+      c = h.make();
+    h.termsUnavailable();
+    await c.login();
+    expect(c.snapshot()).toMatchObject({
+      status: "authenticated",
+      accountTerms: { status: "unavailable", missing: ["general"] },
+    });
+    expect(await c.acceptAccountTerms(input)).toBe(false);
+    expect(
+      h.request.mock.calls.some(([url]) => String(url).endsWith("/me")),
+    ).toBe(false);
+    await c.logout();
+  });
+
+  it("cannot restore account data from an acceptance that completes after sign-out", async () => {
+    const h = harness(), c = h.make();
+    h.requireTerms(idA);
+    await c.login();
+    const held = h.hold("/account-terms");
+    const saving = c.acceptAccountTerms(input);
+    for (let i = 0; i < 20 && !h.request.mock.calls.some(([url, options]) =>
+      String(url).endsWith("/account-terms") && options?.method === "POST"
+    ); i++) await Promise.resolve();
+    await c.logout();
+    held.resolve(h.response(sampleAccountTerms()));
+    expect(await saving).toBe(false);
+    expect(c.snapshot().status).toBe("signed_out");
+    expect(c.snapshot().accountTerms).toBeUndefined();
+    expect(c.snapshot().account).toBeUndefined();
+  });
+
+  it("refreshes changed versions without signing out or exposing protected records", async () => {
+    const h = harness(),
+      c = h.make();
+    h.requireTerms(idA);
+    h.rejectTermsAcceptance();
+    await c.login();
+    expect(await c.acceptAccountTerms(input)).toBe(false);
+    expect(c.snapshot()).toMatchObject({
+      status: "authenticated",
+      message: "account_terms_changed",
+      accountTerms: { status: "required" },
+    });
+    expect(
+      h.request.mock.calls.filter(([url]) =>
+        String(url).endsWith("/account-terms"),
+      ),
+    ).toHaveLength(3);
+    expect(c.snapshot().account).toBeUndefined();
+    await c.logout();
+  });
+});
+
+describe("private card tracking uses existing native authentication", () => {
+  it.each([
+    "/account/my-cards?service=consignment",
+    "/my-cards?service=consignment",
+    "/service-requests?topic=advance",
+  ] as const)(
+    "keeps %s through validated sign-in and resets it on logout",
+    async (destination) => {
+      const h = harness(),
+        c = h.make();
+      await c.login(destination);
+      expect(c.accountDestination()).toBe(destination);
+      expect(c.snapshot().account?.customer.id).toBe(idA);
+      expect(
+        h.request.mock.calls.map(([url]) => String(url)).join(" "),
+      ).not.toContain("returnTo=");
+      await c.logout();
+      expect(c.accountDestination()).toBe("/account");
+    },
+  );
   it("restores an allowlisted section from a protected pending cold-start attempt", async () => {
     const h = harness();
     h.setMode("hold");

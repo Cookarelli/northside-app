@@ -12,6 +12,7 @@ import { useCustomerAuth } from "../../auth/Provider";
 import { CustomerScreen } from "../../components/CustomerScreen";
 import { ActionLink, Button, Card } from "../../components/Controls";
 import { storefront } from "../../theme";
+import { ServiceTermsPdfLinks } from "../../components/ServiceTermsPdfLinks";
 
 const when = (value: string) =>
   new Intl.DateTimeFormat("en-US", {
@@ -102,6 +103,15 @@ function PrivatePhoto({
   );
 }
 export default function MyCardsScreen() {
+  const { state, controller } = useCustomerAuth();
+  const principal = controller.accountPrincipal();
+  const identity =
+    state.accountTerms?.status === "accepted" && principal
+      ? `${principal.customerId}:${principal.sessionExpiresAt}`
+      : "";
+  return <MyCardsContent key={identity} identity={identity} />;
+}
+function MyCardsContent({ identity }: { identity: string }) {
   const params = useLocalSearchParams<{ service?: string }>(),
     { controller, state } = useCustomerAuth();
   const [service, setService] = useState<TrackingService>(
@@ -116,10 +126,9 @@ export default function MyCardsScreen() {
       key: string;
       abort: AbortController;
     } | null>(null);
-  const identity =
-    state.status === "authenticated" && state.account
-      ? `${state.account.customer.id}:${state.account.sessionExpiresAt}`
-      : "";
+  const needsTerms =
+    state.status === "authenticated" &&
+    state.accountTerms?.status !== "accepted";
   const key = `${identity}:${service}:${selected ?? "list"}:${revision}`;
   const scope = useRef({ epoch: 0, mutation: null as AbortController | null });
   useLayoutEffect(() => {
@@ -170,7 +179,12 @@ export default function MyCardsScreen() {
       title="My Cards"
       description="Grading and consignment updates recorded by Northside."
     >
-      <ActionLink href="/service-requests" label="Service requests & dated history" appearance="storefront" />
+      <ServiceTermsPdfLinks services={[service]} />
+      <ActionLink
+        href="/service-requests"
+        label="Service requests & dated history"
+        appearance="storefront"
+      />
       <View style={styles.row}>
         {(["grading", "consignment"] as const).map((s) => (
           <View key={s} style={styles.choice}>
@@ -189,7 +203,21 @@ export default function MyCardsScreen() {
           </View>
         ))}
       </View>
-      {!identity ? (
+      {needsTerms ? (
+        <Card appearance="storefront">
+          <Text accessibilityRole="header" style={styles.title}>
+            Review account terms
+          </Text>
+          <Text style={styles.copy}>
+            Review the current terms in Account to see your private cards.
+          </Text>
+          <ActionLink
+            appearance="storefront"
+            href="/account"
+            label="Review account terms"
+          />
+        </Card>
+      ) : !identity ? (
         <Card appearance="storefront">
           <Text style={styles.copy}>
             {state.status === "unconfigured"

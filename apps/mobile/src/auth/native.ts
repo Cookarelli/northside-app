@@ -22,7 +22,9 @@ export function createNativeAuth() {
     config?.apiOrigin
   ) {
     try {
-      api = new MobileApi(config.apiOrigin);
+      api = new MobileApi(config.apiOrigin, fetch, undefined, undefined, {
+        variant: variant.data,
+      });
     } catch {}
   }
   const scope = JSON.stringify([

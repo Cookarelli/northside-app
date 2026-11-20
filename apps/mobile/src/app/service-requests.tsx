@@ -22,6 +22,7 @@ import { SubmittedRequestPhoto } from "../components/SubmittedRequestPhoto";
 import { RequestPhotoCapture } from "../components/RequestPhotoCapture";
 import { gradingRequestSelection } from "../../../../packages/customer-contracts/src/grading-request";
 import { MobileFailure } from "../api/client";
+import { ServiceTermsPdfLinks } from "../components/ServiceTermsPdfLinks";
 import { CustomerScreen } from "../components/CustomerScreen";
 import { ActionLink, Button, Card } from "../components/Controls";
 import { storefrontUi as ui } from "../mvp/Components";
@@ -41,8 +42,10 @@ export default function ServiceRequestsScreen() {
   const { state, controller } = useCustomerAuth();
   const { topic } = useLocalSearchParams<{ topic?: string }>();
   const advance = topic === "advance";
+  const needsAccountReview =
+    state.status === "authenticated" && state.accountTerms?.status !== "accepted";
   const identity =
-    state.status === "authenticated" && state.account
+    state.status === "authenticated" && !needsAccountReview && state.account
       ? `${state.account.customer.id}:${state.account.sessionExpiresAt}`
       : "";
   return (
@@ -51,6 +54,7 @@ export default function ServiceRequestsScreen() {
       title={advance ? "Consignment advance inquiry" : "Service requests"}
       description={advance ? `Request up to ${maxConsignmentAdvancePercent}% of your consigned card’s estimated sale price in Northside Cash store credit. Staff will confirm the estimate and any offer before you decide.` : "Consignment and grading staff review"}
     >
+      <ServiceTermsPdfLinks services={advance ? ["consignment"] : ["grading", "consignment"]} />
       <ActionLink
         appearance="storefront"
         href={advance ? "/account/my-cards?service=consignment" : "/account/my-cards"}
@@ -58,6 +62,15 @@ export default function ServiceRequestsScreen() {
       />
       {identity ? (
         <RequestContent key={identity + (advance ? "/advance" : "")} advance={advance} />
+      ) : needsAccountReview ? (
+        <>
+          <Text style={ui.copy}>Review the current account terms to continue.</Text>
+          <ActionLink
+            appearance="storefront"
+            href="/account"
+            label="Review account terms"
+          />
+        </>
       ) : (
         <>
           <Text style={ui.copy}>

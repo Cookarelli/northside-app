@@ -5,8 +5,16 @@ import { useCustomerAuth } from "../../auth/Provider";
 // Deep links are consumed once by the controller, never rendered or logged.
 export default function AuthReturn() {
   const { controller, state } = useCustomerAuth();
-  if (state.status === "authenticated" && state.account)
-    return <Redirect href={controller.accountDestination()} />;
+  if (state.status === "authenticated") {
+    if (state.account && state.accountTerms?.status === "accepted")
+      return <Redirect href={controller.accountDestination()} />;
+    if (
+      state.accountTerms?.status === "required" ||
+      state.accountTerms?.status === "unavailable" ||
+      state.message
+    )
+      return <Redirect href="/account" />;
+  }
   return (
     <Screen
       eyebrow="Northside"

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useRouter } from "expo-router";
 import { StyleSheet, Text } from "react-native";
 import { nativeApplicationVersion, nativeBuildVersion } from "expo-application";
 import Constants from "expo-constants";
@@ -5,6 +7,7 @@ import { ActionLink, Button, Card } from "../../components/Controls";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
 import { StatePanel } from "../../components/StatePanel";
 import { useCustomerAuth } from "../../auth/Provider";
+import { AccountTermsPanel } from "../../auth/AccountTermsPanel";
 import { useResource } from "../../mvp/Provider";
 import { ExternalAction } from "../../mvp/ExternalAction";
 import { storefront } from "../../theme";
@@ -22,11 +25,24 @@ const messages: Record<string, string> = {
     "This sign-in return could not be verified. Start sign-in again.",
   session_expired: "Your session ended. Please sign in again.",
   reauthentication_required: "Please sign in again to continue.",
+  account_terms_required: "Review the current terms to continue.",
+  account_terms_changed:
+    "The account terms changed before your acceptance was saved.",
 };
 export default function AccountScreen() {
   const { controller, state } = useCustomerAuth();
+  const router = useRouter(),
+    [reviewIdentity, setReviewIdentity] = useState("");
+  const principal = controller.accountPrincipal();
+  const accountIdentity = principal
+    ? principal.customerId + ":" + principal.sessionExpiresAt
+    : "";
+  const showTerms = Boolean(
+    accountIdentity && accountIdentity === reviewIdentity,
+  );
   const info = useResource((api, signal) => api.info(signal), "account-info");
   const signedIn = state.status === "authenticated",
+    termsAccepted = state.accountTerms?.status === "accepted",
     waiting = state.status === "authenticating" || state.status === "booting";
   return (
     <Screen
@@ -86,6 +102,25 @@ export default function AccountScreen() {
           }}
         />
       ) : null}
+      {signedIn && (!termsAccepted || showTerms) && (
+        <AccountTermsPanel
+          onAccepted={() => {
+            const destination = controller.accountDestination();
+            if (destination !== "/account" && controller.snapshot().account)
+              router.replace(destination);
+          }}
+        />
+      )}
+      {signedIn && termsAccepted && (
+        <Button
+          appearance="storefront"
+          secondary
+          label={
+            showTerms ? "Hide account terms" : "Review accepted account terms"
+          }
+          onPress={() => setReviewIdentity(showTerms ? "" : accountIdentity)}
+        />
+      )}
       {state.message && (
         <Text accessibilityRole="alert" style={styles.copy}>
           {messages[state.message] ??
@@ -104,7 +139,7 @@ export default function AccountScreen() {
         href="/account/my-cards"
         label="My Cards"
       />
-      {signedIn && (
+      {signedIn && termsAccepted && (
         <>
           <Card appearance="storefront">
             <Text accessibilityRole="header" style={styles.title}>
@@ -188,11 +223,16 @@ export default function AccountScreen() {
               )}
             </Card>
           )}
+        </>
+      )}
+      {signedIn && (
+        <>
           <Button
             appearance="storefront"
             secondary
             label="Sign out"
             onPress={() => {
+              setReviewIdentity("");
               void controller.logout();
             }}
           />
@@ -203,7 +243,7 @@ export default function AccountScreen() {
           </Text>
         </>
       )}
-      {state.breaks && (
+      {signedIn && termsAccepted && state.breaks && (
         <Card appearance="storefront">
           <Text style={styles.title}>Your breaks</Text>
           {state.breaks.items.length ? (

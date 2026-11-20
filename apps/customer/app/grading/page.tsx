@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ServiceTermsPdfLink } from "@/components/service-terms-pdf-link";
 export default function Page() {
   return (
     <>
@@ -8,6 +9,9 @@ export default function Page() {
         <p>
           Your received cards, photos, Northside Exam, quotes and grading
           progress in one secure portal.
+        </p>
+        <p>
+          <ServiceTermsPdfLink service="grading" />
         </p>
       </div>
       <section className="panel">

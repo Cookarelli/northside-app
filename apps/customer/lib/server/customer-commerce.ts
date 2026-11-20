@@ -8,6 +8,7 @@ import {
   requireCustomer,
 } from "./db";
 import { currentToken } from "./http";
+import { requireAccountTerms } from "./account-terms";
 import { ensureFresh, type StoredSession, type Tokens } from "./sessions";
 import { AccessError, hashToken, unseal, validToken } from "./security";
 import { TENANT, SHOP, liveOnly } from "./providers";
@@ -32,14 +33,18 @@ export type CustomerOrder = {
   financialStatus: string;
   totalPrice: Money;
 };
-export async function customerContext(optional = false) {
+export async function customerContext(
+  optional = false,
+  access: "identity" | "account" = "identity",
+) {
   liveOnly();
   const token = await currentToken();
   if (!token && optional) return null;
   await ensureFresh(token);
   if (!validToken(token)) throw new AccessError(401, "sign_in_required");
-  const actor = await withSession(token, async (_db, a) => {
+  const actor = await withSession(token, async (db, a) => {
     requireCustomer(a);
+    if (access === "account") await requireAccountTerms(db, a);
     return a;
   });
   const accessToken = await transaction("auth", async (db) => {
@@ -147,7 +152,7 @@ export async function customerAccount(query: Query, after?: string) {
   return data.customer;
 }
 export async function loadCustomerAccount(after?: string) {
-  const context = (await customerContext())!;
+  const context = (await customerContext(false, "account"))!;
   const customer = await customerAccount(
     await customerQuery(context.accessToken),
     after,

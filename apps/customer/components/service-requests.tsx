@@ -1,4 +1,5 @@
 "use client";
+import { ServiceTermsPdfLink } from "./service-terms-pdf-link";
 import {
   useCallback,
   useEffect,
@@ -51,6 +52,8 @@ function requestMessage(error: string) {
     ["request terms changed", "request service level changed"].includes(error)
   )
     return "Service details changed. Review the current options and terms before saving again.";
+  if (error === "account terms required")
+    return "Review the current account terms to continue.";
   if (error === "service unavailable")
     return "Service details are unavailable. Check your connection and try again.";
   if (error === "Failed to fetch")
@@ -487,6 +490,13 @@ export function ServiceRequestForm({
             : "Ask a question or send a consignment or grading request for staff review. We’ll keep your request and its progress together."}
         </p>
       </div>
+      {!staff && (
+        <p>
+          <ServiceTermsPdfLink service="grading" />
+          {" · "}
+          <ServiceTermsPdfLink service="consignment" />
+        </p>
+      )}
       {fixture && <p className={styles.notice}>SAMPLE local database only.</p>}
       {staff && guest && (
         <p className={styles.notice}>
@@ -508,6 +518,18 @@ export function ServiceRequestForm({
             <div className={styles.error} role="alert">
               <strong>Let’s check that.</strong>
               <p>{requestMessage(error)}</p>
+              {error === "account terms required" && (
+                <Link
+                  href={
+                    "/account?" +
+                    new URLSearchParams({
+                      returnTo: "/services/request?service=" + service,
+                    })
+                  }
+                >
+                  Review account terms
+                </Link>
+              )}
               {guest && (
                 <Link
                   href={

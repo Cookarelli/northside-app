@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react-native";
 import type { EffectCallback } from "react";
 import { AuthController, type AuthPorts } from "../src/auth/controller";
+import { sampleAccountTerms } from "./fixtures/account-terms";
 import { MobileApi, MobileFailure } from "../src/api/client";
 import type { ServiceRequestInput } from "@northside/customer-contracts/service-requests";
 import { RequestPhotoCapture } from "../src/components/RequestPhotoCapture";
@@ -318,6 +319,7 @@ function secureHarness() {
       customerId: customer,
       providerRenewal: "refresh_available",
     }),
+    accountTerms: async () => sampleAccountTerms(),
     account: async () => ({
       contractVersion: "northside.mobile.v1",
       kind: "account",

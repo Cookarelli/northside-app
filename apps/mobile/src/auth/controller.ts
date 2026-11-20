@@ -2,6 +2,8 @@ import type {
   MobileWallet,
   MobileBreaks,
   MobileDeletion,
+  AccountTerms,
+  AccountTermsAcceptance,
 } from "@northside/customer-contracts/mvp";
 import {
   mobileTokenSchema,
@@ -45,6 +47,7 @@ export type AuthSnapshot = {
     | "authenticated";
   busy: boolean;
   message?: string;
+  accountTerms?: AccountTerms;
   account?: MobileAccount;
   orders?: MobileOrders;
   services?: MobileServices;
@@ -84,6 +87,10 @@ const sessionErrors = new Set([
   "session_expired",
   "reauthentication_required",
   "renewal_replayed",
+]);
+const termsErrors = new Set([
+  "account_terms_required",
+  "account_terms_changed",
 ]);
 const token = (v: unknown): v is string =>
   mobileTokenSchema.safeParse(v).success;
@@ -282,7 +289,8 @@ export class AuthController {
         : undefined;
     this.update({
       status: "authenticated",
-      busy: false,
+      busy: this.state.status === "authenticated" && this.state.busy,
+      accountTerms: this.visible ? this.state.accountTerms : undefined,
       ...(account ? { account } : {}),
     });
   }
@@ -459,6 +467,15 @@ export class AuthController {
       return `customer:${this.session.customerId}`;
     return null;
   }
+  /** Current local sign-in identity for privacy actions independent of terms. */
+  accountPrincipal() {
+    if (!this.visible || this.state.status !== "authenticated" || !this.session)
+      return null;
+    return {
+      customerId: this.session.customerId,
+      sessionExpiresAt: this.session.absoluteExpiresAt,
+    };
+  }
   /** Private tracking uses the existing renewal, cancellation and identity fence.
    * Credentials never enter a view, URL, persistent image cache or client log. */
   private async trackingRequest<T>(
@@ -491,6 +508,8 @@ export class AuthController {
       ) {
         this.reset("signed_out", this.code(e));
         await this.clear().catch(() => {});
+      } else if (e instanceof MobileFailure && termsErrors.has(e.code)) {
+        await this.refreshTermsAfterDenial(g, e.code);
       }
       throw e;
     } finally {
@@ -690,9 +709,24 @@ export class AuthController {
     if (!this.visible || !this.api || !this.session || this.state.busy) return;
     const g = this.generation,
       previous = this.state.orders;
-    this.update({ ...this.state, busy: true, message: undefined });
+    this.update({
+      status: "authenticated",
+      busy: true,
+      accountTerms: this.state.accountTerms,
+    });
+    let terms: AccountTerms | undefined;
     try {
       const access = await this.access(g);
+      terms = await this.api.accountTerms(access, this.abort.signal);
+      this.current(g);
+      if (terms.status !== "accepted") {
+        this.update({
+          status: "authenticated",
+          busy: false,
+          accountTerms: terms,
+        });
+        return;
+      }
       const [account, orders, cards, consignments] = await Promise.all([
         this.api.account(access, this.abort.signal),
         this.api.orders(access, after, this.abort.signal),
@@ -711,16 +745,18 @@ export class AuthController {
         this.api.deletionStatus(access, this.abort.signal),
       ]);
       this.current(g);
-      const expired = extras.find(
+      const denied = extras.find(
         (result) =>
           result.status === "rejected" &&
           result.reason instanceof MobileFailure &&
-          sessionErrors.has(result.reason.code),
+          (sessionErrors.has(result.reason.code) ||
+            termsErrors.has(result.reason.code)),
       );
-      if (expired?.status === "rejected") throw expired.reason;
+      if (denied?.status === "rejected") throw denied.reason;
       this.update({
         status: "authenticated",
         busy: false,
+        accountTerms: terms,
         wallet: extras[0].status === "fulfilled" ? extras[0].value : undefined,
         breaks: extras[1].status === "fulfilled" ? extras[1].value : undefined,
         deletion:
@@ -738,17 +774,87 @@ export class AuthController {
     } catch (error) {
       if (g !== this.generation) return;
       const code = this.code(error);
-      if (
-        sessionErrors.has(code) ||
-        !this.session ||
-        Date.parse(this.session.absoluteExpiresAt) <= this.ports.now()
-      ) {
-        this.reset("signed_out", code);
-        await this.clear().catch(() => {});
-      } else
-        this.update({ status: "authenticated", busy: false, message: code });
+      if (termsErrors.has(code)) await this.refreshTermsAfterDenial(g, code);
+      else await this.accountReadFailed(code, terms);
     }
   }
+  private async accountReadFailed(code: string, accountTerms?: AccountTerms) {
+    if (
+      sessionErrors.has(code) ||
+      !this.session ||
+      Date.parse(this.session.absoluteExpiresAt) <= this.ports.now()
+    ) {
+      this.reset("signed_out", code);
+      await this.clear().catch(() => {});
+    } else {
+      this.update({
+        status: "authenticated",
+        busy: false,
+        accountTerms,
+        message: code,
+      });
+    }
+  }
+  private async refreshTermsAfterDenial(g: number, code: string) {
+    if (!this.api || !this.visible || g !== this.generation) return;
+    const reviewGeneration = ++this.generation;
+    this.abort.abort();
+    this.abort = new AbortController();
+    this.update({ status: "authenticated", busy: true, message: code });
+    try {
+      const access = await this.access(reviewGeneration);
+      const terms = await this.api.accountTerms(access, this.abort.signal);
+      this.current(reviewGeneration);
+      this.update({
+        status: "authenticated",
+        busy: false,
+        accountTerms: terms,
+        message: code,
+      });
+    } catch (e) {
+      if (reviewGeneration === this.generation)
+        await this.accountReadFailed(this.code(e));
+    }
+  }
+  async acceptAccountTerms(input: AccountTermsAcceptance) {
+    const terms = this.state.accountTerms;
+    if (
+      !this.visible ||
+      !this.session ||
+      !this.api ||
+      this.state.busy ||
+      terms?.status !== "required"
+    )
+      return false;
+    const g = this.generation;
+    this.update({ status: "authenticated", busy: true, accountTerms: terms });
+    try {
+      const access = await this.access(g);
+      const receipt = await this.api.acceptAccountTerms(
+        access,
+        input,
+        this.abort.signal,
+      );
+      this.current(g);
+      this.update({
+        status: "authenticated",
+        busy: false,
+        accountTerms: receipt,
+      });
+      if (receipt.status !== "accepted") return false;
+      await this.load();
+      return (
+        g === this.generation && this.state.accountTerms?.status === "accepted"
+      );
+    } catch (error) {
+      if (g !== this.generation) return false;
+      const code = this.code(error);
+      if (termsErrors.has(code)) await this.refreshTermsAfterDenial(g, code);
+      else await this.accountReadFailed(code, terms);
+      return false;
+    }
+  }
+
   async requestDeletion(expected: {
     customerId: string;
     sessionExpiresAt: string;

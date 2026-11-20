@@ -1,11 +1,11 @@
 import "server-only";
-import { transaction, withSession, type Sql, type Actor } from "../db";
+import { transaction } from "../db";
 import { AccessError, appOrigin } from "../security";
 import { liveOnly } from "../providers";
 import { readUpcomingEvents } from "../events";
 import { wallet } from "../loyalty";
 import { myBreaks } from "../breaks";
-import { nativeParent } from "./service";
+import { withNativeCustomer } from "./service";
 import type { LoyaltyWallet } from "../../loyalty";
 import { MOBILE_CONTRACT_VERSION } from "../../../../../packages/customer-contracts/src/mobile";
 import {
@@ -107,28 +107,13 @@ export function projectWallet(value: LoyaltyWallet) {
     observedAt: new Date().toISOString(),
   });
 }
-async function owned<T>(
-  token: string,
-  fn: (db: Sql, actor: Actor) => Promise<T>,
-) {
-  const context = await nativeParent(token);
-  return withSession(context.parent.parentToken, (db, actor) => {
-    if (
-      actor.customer_id !== context.parent.customerId ||
-      actor.staff_id !== null ||
-      actor.staff_role !== null
-    )
-      throw new AccessError(401, "unauthorized");
-    return fn(db, actor);
-  });
-}
 export function readCustomerWallet(token: string) {
-  return owned(token, async (db, actor) =>
+  return withNativeCustomer(token, async (db, actor) =>
     projectWallet(await wallet(db, actor, "live")),
   );
 }
 export function readCustomerBreaks(token: string) {
-  return owned(token, async (db, actor) => {
+  return withNativeCustomer(token, async (db, actor) => {
     const data = await myBreaks(db, actor);
     return mobileBreaksSchema.parse({
       contractVersion: MOBILE_CONTRACT_VERSION,

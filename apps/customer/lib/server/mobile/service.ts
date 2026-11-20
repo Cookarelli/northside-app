@@ -1,6 +1,7 @@
 import "server-only";
 import * as oidc from "openid-client";
-import { transaction, withSession, type Actor } from "../db";
+import { transaction, withSession, type Actor, type Sql } from "../db";
+import { requireAccountTerms } from "../account-terms";
 import { ensureFresh, type Tokens, type StoredSession } from "../sessions";
 import { AccessError, unseal } from "../security";
 import { TENANT, shopifyOidc } from "../providers";
@@ -187,12 +188,45 @@ export async function nativeParent(
   return { parent, actor, providerTokens };
 }
 
+type NativeContext = Awaited<ReturnType<typeof nativeParent>>;
+
+function withNativeCustomerSession<T>(
+  context: NativeContext,
+  fn: (db: Sql, actor: Actor) => Promise<T>,
+  allowUnaccepted = false,
+) {
+  return withSession(context.parent.parentToken, async (db, actor) => {
+    if (
+      actor.tenant_id !== TENANT ||
+      actor.customer_id !== context.parent.customerId ||
+      actor.staff_id !== null ||
+      actor.staff_role !== null
+    )
+      throw new AccessError(401, "unauthorized");
+    if (!allowUnaccepted) await requireAccountTerms(db, actor);
+    return fn(db, actor);
+  });
+}
+
+export async function withNativeCustomer<T>(
+  token: string,
+  fn: (db: Sql, actor: Actor) => Promise<T>,
+  options: { allowUnaccepted?: boolean } = {},
+) {
+  return withNativeCustomerSession(
+    await nativeParent(token),
+    fn,
+    options.allowUnaccepted,
+  );
+}
+
 export async function readNativeAccount(
   token: string,
   orders: boolean,
   after?: string,
 ) {
   const context = await nativeParent(token);
+  await withNativeCustomerSession(context, async () => {});
   const customer = await customerAccount(
     await customerQuery(context.providerTokens.access_token),
     after,
@@ -213,14 +247,7 @@ export async function readNativeServices(
   kind: "cards" | "consignments",
   id?: string,
 ) {
-  const context = await nativeParent(token);
-  const items = await withSession(context.parent.parentToken, async (db, a) => {
-    if (
-      a.customer_id !== context.actor.customer_id ||
-      a.staff_id !== null ||
-      a.staff_role !== null
-    )
-      throw new AccessError(401, "unauthorized");
+  const items = await withNativeCustomer(token, async (db, a) => {
     if (kind === "cards") {
       const { portalData } = await import("../grading-portal");
       const rows = (await portalData(db, a, id)).cards;

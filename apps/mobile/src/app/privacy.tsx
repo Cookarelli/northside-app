@@ -9,8 +9,9 @@ import { ResourceState, storefrontUi as ui } from "../mvp/Components";
 export default function PrivacyScreen() {
   const { state, controller } = useCustomerAuth(),
     [typed, setTyped] = useState({ key: "", value: "" });
-  const customerKey = state.account
-    ? state.account.customer.id + ":" + state.account.sessionExpiresAt
+  const principal = controller.accountPrincipal();
+  const customerKey = principal
+    ? principal.customerId + ":" + principal.sessionExpiresAt
     : "";
   const confirmation = typed.key === customerKey ? typed.value : "";
   const setConfirmation = (value: string) =>
@@ -104,15 +105,14 @@ export default function PrivacyScreen() {
               maxLength={30}
               style={ui.input}
             />
-            <Button appearance="storefront"
+            <Button
+              appearance="storefront"
               label="Request account deletion"
-              disabled={confirmation !== "DELETE MY ACCOUNT" || state.busy}
+              disabled={
+                !principal || confirmation !== "DELETE MY ACCOUNT" || state.busy
+              }
               onPress={() => {
-                if (state.account)
-                  void controller.requestDeletion({
-                    customerId: state.account.customer.id,
-                    sessionExpiresAt: state.account.sessionExpiresAt,
-                  });
+                if (principal) void controller.requestDeletion(principal);
                 setConfirmation("");
               }}
             />

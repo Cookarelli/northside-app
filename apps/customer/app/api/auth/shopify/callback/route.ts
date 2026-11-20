@@ -1,7 +1,8 @@
 import { shopifyAuthorizationCodeGrant } from "@/lib/server/shopify-tokens";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { transaction } from "@/lib/server/db";
+import { transaction, withSession } from "@/lib/server/db";
+import { readAccountTerms } from "@/lib/server/account-terms";
 import { shopifyOidc } from "@/lib/server/providers";
 import {
   reportCallbackFailure,
@@ -21,6 +22,7 @@ import {
   errorResponse,
   hashToken,
   safeReturn,
+  accountTermsReviewPath,
   unseal,
   validToken,
 } from "@/lib/server/security";
@@ -85,8 +87,24 @@ export async function GET(request: Request) {
     });
     jar.set(SESSION_COOKIE, session, { ...cookieOptions, maxAge: 8 * 3600 });
     stage = "redirect";
+    const returnTo = safeReturn(attempt.returnTo);
+    const opensAccountData =
+      returnTo.startsWith("/my-cards") ||
+      returnTo.startsWith("/account/") ||
+      returnTo === "/rewards" ||
+      returnTo.startsWith("/services/request");
+    const mayContinue =
+      !opensAccountData ||
+      (await withSession(
+        session,
+        async (db, actor) =>
+          (await readAccountTerms(db, actor)).status === "accepted",
+      ).catch(() => false));
     return NextResponse.redirect(
-      new URL(safeReturn(attempt.returnTo), appOrigin()),
+      new URL(
+        mayContinue ? returnTo : accountTermsReviewPath(returnTo),
+        appOrigin(),
+      ),
       303,
     );
   } catch (e) {

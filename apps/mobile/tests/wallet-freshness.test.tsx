@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus } from "react-native";
 import type { PropsWithChildren } from "react";
 import type { AuthSnapshot } from "../src/auth/controller";
 import Wallet from "../src/app/(tabs)/wallet";
+import { sampleAccountTerms } from "./fixtures/account-terms";
 
 let mockState: AuthSnapshot;
 const mockLoad = jest.fn<() => Promise<void>>();
@@ -24,6 +25,7 @@ beforeEach(() => {
   mockState = {
     status: "authenticated",
     busy: false,
+    accountTerms: sampleAccountTerms(),
     wallet: {
       contractVersion: "northside.mobile.v1",
       kind: "wallet",

@@ -1,3 +1,5 @@
+import { serviceTermsPdfs } from "../../../packages/customer-contracts/src/service-terms-documents";
+
 /** Restrictive host routing for a separately approved native API preview alias.
  * This is not authentication; route/service ownership checks still run normally.
  */
@@ -51,6 +53,15 @@ export function nativeIngressAllowed(
   if (apiHost !== NORTHSIDE_NATIVE_API_PREVIEW_HOST) return false;
   const path = target.pathname;
   if (
+    ["GET", "HEAD"].includes(method) &&
+    !target.search &&
+    ([serviceTermsPdfs.grading.path, serviceTermsPdfs.consignment.path].some(
+      (pdf) => path === pdf,
+    ) ||
+      /^\/terms\/general\/[0-9a-f-]{36}\.pdf$/.test(path))
+  )
+    return true;
+  if (
     method === "POST" &&
     !target.search &&
     ["/api/mobile/v1/scan", "/api/mobile/v1/shopping"].includes(path)
@@ -77,6 +88,7 @@ export function nativeIngressAllowed(
       "auth/logout",
       "me/service-requests",
       "me/tracking/terms",
+      "me/account-terms",
       "me/deletion-request",
     ].some((p) => path === base + p)
   )
@@ -90,6 +102,7 @@ export function nativeIngressAllowed(
       "releases",
       "me",
       "me/orders",
+      "me/account-terms",
       "me/wallet",
       "me/breaks",
       "me/deletion-request",
