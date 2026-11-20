@@ -17,7 +17,7 @@ import {
 import type { ReactNode } from "react";
 import type { AuthSnapshot } from "../src/auth/controller";
 import type { TrackingList } from "@northside/customer-contracts/tracking";
-import MyCards from "../src/app/my-cards/index";
+import MyCards from "../src/app/account/my-cards";
 
 // Intended destination: apps/mobile/tests/. This isolates actual MyCards state
 // from layout/router/provider setup. Controller promises deliberately ignore

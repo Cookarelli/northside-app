@@ -132,7 +132,7 @@ export default function WalletScreen() {
       <Card appearance="storefront">
         <Text accessibilityRole="header" style={ui.heading}>Consignment proceeds</Text>
         <Text style={ui.copy}>Follow your card in My Cards. Staff can confirm any sale proceeds and payout.</Text>
-        <ActionLink appearance="storefront" secondary href={{ pathname: "/my-cards", params: { service: "consignment" } }} label="View my consigned cards" />
+        <ActionLink appearance="storefront" secondary href={{ pathname: "/account/my-cards", params: { service: "consignment" } }} label="View my consigned cards" />
       </Card>
       <Card appearance="storefront">
         <Text accessibilityRole="header" style={ui.heading}>Northside Cash</Text>

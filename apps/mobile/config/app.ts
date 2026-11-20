@@ -51,6 +51,12 @@ export function createAppConfig(env: Environment): ExpoConfig {
     throw new Error("Invalid build identity.");
   const prefix = `MOBILE_${selected.toUpperCase()}`;
   const origin = apiOrigin(env[`${prefix}_API_ORIGIN`], selected);
+  const breaksUrl = env[`${prefix}_BREAKS_URL`];
+  if (breaksUrl) {
+    const url = new URL(breaksUrl);
+    if (url.protocol !== "https:" || url.username || url.password)
+      throw new Error("Breaks requires a public HTTPS URL without credentials.");
+  }
   const releaseCandidate = env.MOBILE_RELEASE_CANDIDATE === "true";
   const iosBuildNumber = env.MOBILE_IOS_BUILD_NUMBER;
   if (iosBuildNumber && !/^[1-9][0-9]{0,17}$/.test(iosBuildNumber))
@@ -309,6 +315,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
           easBuildId: easBuildId ?? null,
         },
         ...(origin ? { apiOrigin: origin } : {}),
+        ...(breaksUrl ? { breaksUrl } : {}),
         ...(scheme ? { authReturnUri: `${scheme}://auth/return` } : {}),
         apiBasePath: "/api/mobile/v1",
         catalogContractVersion: "northside.catalog.v1",

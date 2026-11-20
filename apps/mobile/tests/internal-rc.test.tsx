@@ -10,7 +10,7 @@ const source = { ...rc.env, ...rc.ios.env };
 const built = { ...source, EAS_BUILD: "true", EAS_BUILD_PLATFORM: "ios" };
 
 describe("integrated internal iOS release candidate", () => {
-  it("keeps existing preview distinct and resolves inherited RC settings into build 14 and the exact native target", () => {
+  it("keeps existing preview distinct and resolves the review build and native target", () => {
     expect(rc.extends).toBe("base");
     expect(rc.distribution).toBe("internal");
     expect(rc.environment).toBe("preview");
@@ -21,7 +21,7 @@ describe("integrated internal iOS release candidate", () => {
     expect(preview.ios.simulator).toBe(false);
     expect(preview.ios.developmentClient).toBe(false);
     const c = createAppConfig(built);
-    expect(c.ios?.buildNumber).toBe("14");
+    expect(c.ios?.buildNumber).toBe("15");
     expect(c.ios?.bundleIdentifier).toBe(
       "com.northsidecollectibles.customer.preview",
     );
@@ -30,6 +30,7 @@ describe("integrated internal iOS release candidate", () => {
     expect(c.owner).toBe("northside-collectibles");
     expect(c.extra?.eas.projectId).toBe("ecfde92e-a01e-4158-b0ce-13908afa39ab");
     expect(c.extra?.mobile.apiOrigin).toBe(`https://${host}`);
+    expect(c.extra?.mobile.breaksUrl).toBe("https://project-wtf54.vercel.app/breaks");
     expect(c.extra?.mobile.authReturnUri).toBe(
       "northside-collectibles-preview://auth/return",
     );
@@ -49,7 +50,14 @@ describe("integrated internal iOS release candidate", () => {
     expect(old.extra?.mobile.publicCatalogPreview).toBe(true);
     expect(old.extra?.mobile.scanCart).toBe(true);
     expect(old.extra?.mobile.apiOrigin).toBeUndefined();
+    expect(old.extra?.mobile.breaksUrl).toBeUndefined();
     expect(old.extra?.mobile.releaseCandidate).toBeUndefined();
+  });
+
+  it("uses only the destination configured for the active variant", () => {
+    const config = createAppConfig({ ...source, MOBILE_APP_VARIANT: "production", MOBILE_RELEASE_CANDIDATE: "false" });
+    expect(config.extra?.mobile.breaksUrl).toBeUndefined();
+    expect(() => createAppConfig({ ...built, MOBILE_PREVIEW_BREAKS_URL: "http://example.test/breaks" })).toThrow(/public HTTPS/);
   });
 
   it.each([undefined, "android", "web"])(

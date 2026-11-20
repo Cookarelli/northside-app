@@ -1,4 +1,5 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import * as WebBrowser from "expo-web-browser";
 import {
   renderRouter,
   screen,
@@ -13,6 +14,34 @@ import Scan from "../src/app/(tabs)/scan";
 import Wallet from "../src/app/(tabs)/wallet";
 import Account from "../src/app/(tabs)/account";
 import NotFound from "../src/app/+not-found";
+import MyCards from "../src/app/account/my-cards";
+import LegacyMyCards from "../src/app/my-cards/index";
+
+jest.mock("expo-application", () => ({
+  nativeApplicationVersion: "0.1.0",
+  nativeBuildVersion: "15",
+}));
+
+let mockBreaksUrl: string | undefined;
+jest.mock("expo-constants", () => {
+  const actual = jest.requireActual<typeof import("expo-constants")>("expo-constants");
+  return {
+    ...actual,
+    __esModule: true,
+    default: Object.create(actual.default, {
+      expoConfig: {
+        get: () => mockBreaksUrl
+          ? { extra: { mobile: { breaksUrl: mockBreaksUrl } } }
+          : actual.default.expoConfig,
+      },
+    }),
+  };
+});
+
+afterEach(() => {
+  mockBreaksUrl = undefined;
+  jest.restoreAllMocks();
+});
 
 const routes = {
   _layout: RootLayout,
@@ -22,6 +51,8 @@ const routes = {
   "(tabs)/scan": Scan,
   "(tabs)/wallet": Wallet,
   "(tabs)/account": Account,
+  "account/my-cards": MyCards,
+  "my-cards/index": LegacyMyCards,
   "+not-found": NotFound,
 };
 
@@ -29,6 +60,10 @@ describe("actual customer native navigation", () => {
   it("opens Home and reaches all five tabs with honest unavailable services", async () => {
     await renderRouter(routes, { initialUrl: "/" });
     expect(screen.getByRole("header", { name: "HOBBY LIVES HERE." })).toBeVisible();
+    const tabs = screen.getAllByLabelText(/, tab,/);
+    expect(tabs.map((tab) => tab.props.accessibilityLabel.split(",")[0])).toEqual([
+      "Home", "Shop", "Scan", "Wallet", "Account",
+    ]);
     const destinations = [
       ["Shop", "Shop"],
       ["Scan", "Scan a barcode"],
@@ -40,6 +75,31 @@ describe("actual customer native navigation", () => {
       await fireEvent.press(screen.getByLabelText(new RegExp(`^${tab}, tab,`)));
       await waitFor(() => expect(tab === "Home" || tab === "Shop" ? screen.getByRole("header", { name: heading }) : screen.getByText(heading)).toBeVisible());
     }
+  });
+
+  it("shows the installed build and opens My Cards from Account while signed out", async () => {
+    await renderRouter(routes, { initialUrl: "/account" });
+    expect(screen.getByText("Version 0.1.0 (build 15)")).toBeVisible();
+    await fireEvent.press(screen.getByRole("link", { name: "My Cards" }));
+    expect(screen).toHavePathname("/account/my-cards");
+    expect(screen.getByRole("header", { name: "My Cards" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sign in to My Cards" })).toBeDisabled();
+  });
+
+  it("opens a legacy My Cards link with its original service selected", async () => {
+    await renderRouter(routes, { initialUrl: "/my-cards?service=consignment" });
+    await waitFor(() => expect(screen).toHavePathname("/account/my-cards"));
+    expect(screen).toHaveSearchParams({ service: "consignment" });
+    expect(screen.getByRole("header", { name: "My Cards" })).toBeVisible();
+  });
+
+  it("opens the customer Breaks page directly from Home", async () => {
+    mockBreaksUrl = "https://project-wtf54.vercel.app/breaks";
+    const open = jest.spyOn(WebBrowser, "openBrowserAsync")
+      .mockResolvedValue({ type: WebBrowser.WebBrowserResultType.DISMISS });
+    await renderRouter(routes, { initialUrl: "/" });
+    await fireEvent.press(screen.getByRole("button", { name: "Browse Breaks" }));
+    expect(open).toHaveBeenCalledWith(mockBreaksUrl);
   });
 
   it("Home shortcut opens Shop; search edits, category selection and clearing work without provider traffic", async () => {

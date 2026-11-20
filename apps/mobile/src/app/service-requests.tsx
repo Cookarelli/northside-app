@@ -53,7 +53,7 @@ export default function ServiceRequestsScreen() {
     >
       <ActionLink
         appearance="storefront"
-        href={advance ? "/my-cards?service=consignment" : "/my-cards"}
+        href={advance ? "/account/my-cards?service=consignment" : "/account/my-cards"}
         label="My Cards & private photos"
       />
       {identity ? (

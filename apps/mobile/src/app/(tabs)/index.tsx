@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { Link, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { Image } from "expo-image";
+import Constants from "expo-constants";
 import {
   ActionLink,
   Button,
@@ -75,6 +76,7 @@ export default function HomeScreen() {
     "home-singles-new-arrivals",
   );
   const info = useResource((api, signal) => api.info(signal), "home-info");
+  const breaksUrl = Constants.expoConfig?.extra?.mobile?.breaksUrl;
   return (
     <Screen
       appearance="storefront"
@@ -169,6 +171,13 @@ export default function HomeScreen() {
           })}
         </ScrollView>
       </View>
+      {typeof breaksUrl === "string" && (
+        <ExternalAction
+          appearance="storefront"
+          url={breaksUrl}
+          label="Browse Breaks"
+        />
+      )}
       <View style={styles.section}>
         <SectionHeading title="Featured Products" />
         <ResourceState

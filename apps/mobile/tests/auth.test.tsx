@@ -749,7 +749,7 @@ function trackingHarness() {
 }
 
 describe("private card tracking uses existing native authentication", () => {
-  it.each(["/my-cards?service=consignment", "/service-requests?topic=advance"] as const)("keeps %s through validated sign-in and resets it on logout", async (destination) => {
+  it.each(["/account/my-cards?service=consignment", "/my-cards?service=consignment", "/service-requests?topic=advance"] as const)("keeps %s through validated sign-in and resets it on logout", async (destination) => {
     const h = harness(),
       c = h.make();
     await c.login(destination);

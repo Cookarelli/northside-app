@@ -1,4 +1,6 @@
 import { StyleSheet, Text } from "react-native";
+import { nativeApplicationVersion, nativeBuildVersion } from "expo-application";
+import Constants from "expo-constants";
 import { ActionLink, Button, Card } from "../../components/Controls";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
 import { StatePanel } from "../../components/StatePanel";
@@ -97,6 +99,11 @@ export default function AccountScreen() {
             cleared; the server session remains bounded by its expiry.
           </Text>
         )}
+      <ActionLink
+        appearance="storefront"
+        href="/account/my-cards"
+        label="My Cards"
+      />
       {signedIn && (
         <>
           <Card appearance="storefront">
@@ -181,11 +188,6 @@ export default function AccountScreen() {
               )}
             </Card>
           )}
-          <ActionLink
-            appearance="storefront"
-            href="/my-cards"
-            label="Open My Cards — grading & consignment"
-          />
           <Button
             appearance="storefront"
             secondary
@@ -249,6 +251,12 @@ export default function AccountScreen() {
         label="Back to Home"
         secondary
       />
+      {nativeApplicationVersion && nativeBuildVersion &&
+        Constants.executionEnvironment !== "storeClient" && (
+        <Text style={styles.copy}>
+          Version {nativeApplicationVersion} (build {nativeBuildVersion})
+        </Text>
+      )}
     </Screen>
   );
 }

@@ -98,7 +98,8 @@
           "MOBILE_PUBLIC_CATALOG_PREVIEW": "false",
           "MOBILE_NATIVE_SCAN_CART": "false",
           "MOBILE_PREVIEW_API_ORIGIN": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
-          "MOBILE_IOS_BUILD_NUMBER": "14"
+          "MOBILE_PREVIEW_BREAKS_URL": "https://project-wtf54.vercel.app/breaks",
+          "MOBILE_IOS_BUILD_NUMBER": "15"
         }
       }
     }

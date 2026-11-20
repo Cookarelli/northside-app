@@ -24,6 +24,8 @@ import {
 } from "@northside/customer-contracts/service-requests";
 export const accountDestinations = [
   "/account",
+  "/account/my-cards?service=grading",
+  "/account/my-cards?service=consignment",
   "/my-cards?service=grading",
   "/my-cards?service=consignment",
   "/service-requests?topic=advance",
