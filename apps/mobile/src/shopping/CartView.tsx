@@ -1,17 +1,51 @@
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
-import { Button, Card, SectionHeading } from "../components/Controls";
+import {
+  ActionLink,
+  Button,
+  Card,
+  SectionHeading,
+} from "../components/Controls";
 import { StatePanel } from "../components/StatePanel";
 import { money, storefrontUi as ui } from "../mvp/Components";
 import { storefront } from "../theme";
-import { useShopping } from "./Provider";
-import { shoppingMessage } from "./messages";
+import type {
+  ShopCartController,
+  ShoppingController,
+  ShoppingSnapshot,
+} from "./controller";
+import { shopCartMessage, shoppingMessage } from "./messages";
 
-export function CartView({ onScan }: { onScan: () => void }) {
-  const { controller, state } = useShopping();
+type CartViewProps = {
+  state: ShoppingSnapshot;
+  onBack: () => void;
+} & (
+  | { kind: "scan"; controller: ShoppingController }
+  | {
+      kind: "shop";
+      controller: ShopCartController;
+      checkout: ReactNode;
+      presenting: boolean;
+    }
+);
+export function CartView(props: CartViewProps) {
+  const { controller, state } = props;
+  const shop = props.kind === "shop";
   const cart = state.cart;
-  const frozen = cart?.phase === "ready_for_staff";
-  const disabled = state.busy || !!state.needsRefresh || frozen;
+  const empty = shop ? !cart?.lines.length : !cart;
+  const signInRequired =
+    shop &&
+    (state.error === "unauthorized" ||
+      state.error === "reauthentication_required");
+  const pendingShopCheckout = shop && state.checkoutStatus === "pending";
+  const frozen = cart?.phase === "ready_for_staff" || pendingShopCheckout;
+  const disabled =
+    state.busy ||
+    !!state.needsRefresh ||
+    frozen ||
+    (props.kind === "shop" && props.presenting);
+  const refreshLabel = shop ? "Refresh cart" : "Refresh shopping list";
   const run = (operation: Promise<unknown>) => {
     void operation.catch(() => {});
   };
@@ -23,15 +57,17 @@ export function CartView({ onScan }: { onScan: () => void }) {
       )}
       {state.error && (
         <Text accessibilityRole="alert" style={ui.copy}>
-          {shoppingMessage(state.error)}
+          {pendingShopCheckout && state.error === "quantity_unavailable"
+            ? "An item is sold out. Check order status before reopening checkout."
+            : (shop ? shopCartMessage : shoppingMessage)(state.error)}
         </Text>
       )}
       {state.busy && (
         <Text accessibilityLiveRegion="polite" style={ui.copy}>
-          Checking your shopping list…
+          {shop ? "Checking your cart…" : "Checking your shopping list…"}
         </Text>
       )}
-      {!cart && !state.busy && (
+      {empty && !state.busy && (!shop || !state.error) && (
         <StatePanel
           appearance="storefront"
           icon="shop"
@@ -44,29 +80,44 @@ export function CartView({ onScan }: { onScan: () => void }) {
               state.status === "unconfigured"
                 ? "Store connection unavailable"
                 : state.needsRefresh
-                  ? "Refresh your shopping list"
+                  ? shop
+                    ? "Refresh your cart"
+                    : "Refresh your shopping list"
                   : "No items yet",
             message:
               state.status === "unconfigured"
-                ? "Ask an associate for help at the counter."
+                ? shop
+                  ? "Shop checkout is unavailable in this session."
+                  : "Ask an associate for help at the counter."
                 : state.needsRefresh
-                  ? "Reconnect to reload the store’s saved list."
-                  : "Scan an item to review it before adding.",
+                  ? shop
+                    ? "Reconnect to reload your saved cart."
+                    : "Reconnect to reload the store’s saved list."
+                  : shop
+                    ? "Browse Shop to add an item."
+                    : "Scan an item to review it before adding.",
           }}
         />
       )}
-      {state.needsRefresh && (
+      {signInRequired && (
+        <ActionLink
+          appearance="storefront"
+          href="/account"
+          label="Open Account"
+        />
+      )}
+      {state.needsRefresh && !pendingShopCheckout && (
         <Button
           appearance="storefront"
-          label="Refresh shopping list"
+          label={refreshLabel}
           disabled={state.busy}
           onPress={() => run(controller.read())}
         />
       )}
-      {state.status === "error" && !state.needsRefresh && (
+      {state.status === "error" && !state.needsRefresh && !signInRequired && (
         <Button
           appearance="storefront"
-          label="Start a new list"
+          label={shop ? "Start a new cart" : "Start a new list"}
           disabled={state.busy}
           onPress={() => run(controller.newCart())}
         />
@@ -89,7 +140,9 @@ export function CartView({ onScan }: { onScan: () => void }) {
           {line.sku && <Text style={ui.copy}>SKU: {line.sku}</Text>}
           {line.availability === "unavailable" && (
             <Text accessibilityRole="alert" style={ui.copy}>
-              Current quantity unavailable. Reduce or remove this item.
+              {pendingShopCheckout
+                ? "This item is no longer available for this checkout."
+                : "Current quantity unavailable. Reduce or remove this item."}
             </Text>
           )}
           <Text style={ui.label}>
@@ -157,7 +210,7 @@ export function CartView({ onScan }: { onScan: () => void }) {
           </Pressable>
         </Card>
       ))}
-      {cart && (
+      {cart && !empty && (
         <Card appearance="storefront">
           <Text style={ui.label}>Reviewed subtotal</Text>
           <Text style={styles.subtotal}>{money(cart.subtotalCents)}</Text>
@@ -168,12 +221,15 @@ export function CartView({ onScan }: { onScan: () => void }) {
             </Text>
           )}
           <Text style={ui.copy}>
-            Final price and tax are confirmed at the counter. Your items are
-            unpaid and stock is not reserved.
+            {shop
+              ? "Shopify checkout shows available shipping and pickup options, final rates, taxes and pickup instructions. Adding items does not reserve stock."
+              : "Final price and tax are confirmed at the counter. Your items are unpaid and stock is not reserved."}
           </Text>
         </Card>
       )}
-      {cart?.handoff ? (
+      {props.kind === "shop" ? (
+        props.checkout
+      ) : cart?.handoff ? (
         <Card appearance="storefront">
           <Text style={styles.sample}>UNPAID · COUNTER HANDOFF</Text>
           <Text accessibilityRole="header" style={ui.heading}>
@@ -217,37 +273,33 @@ export function CartView({ onScan }: { onScan: () => void }) {
             secondary
             label="Cancel handoff and keep shopping"
             disabled={state.busy}
-            onPress={() => run(controller.cancel())}
+            onPress={() => run(props.controller.cancel())}
           />
         </Card>
       ) : (
         <Button
           appearance="storefront"
-          label={
-            cart?.source === "shopify_cart"
-              ? "Checkout unavailable"
-              : "Ready to Purchase"
-          }
+          label="Ready to pay at the counter"
           disabled={
             cart?.source === "shopify_cart" ||
             !cart?.lines.length ||
             state.busy ||
             !!state.needsRefresh
           }
-          onPress={() => run(controller.ready())}
+          onPress={() => run(props.controller.ready())}
         />
       )}
-      {cart?.source === "shopify_cart" && (
+      {!shop && cart?.source === "shopify_cart" && (
         <Text style={ui.copy}>
-          Checkout and POS handoff are not enabled. This cart is unpaid and does
-          not reserve stock.
+          Counter handoff is unavailable. Your items are unpaid and stock is
+          not reserved.
         </Text>
       )}
-      {cart && (
+      {cart && !pendingShopCheckout && !state.needsRefresh && (
         <Button
           appearance="storefront"
           secondary
-          label="Refresh shopping list"
+          label={refreshLabel}
           disabled={state.busy}
           onPress={() => run(controller.read())}
         />
@@ -255,8 +307,8 @@ export function CartView({ onScan }: { onScan: () => void }) {
       <Button
         appearance="storefront"
         secondary
-        label="Back to scanner"
-        onPress={onScan}
+        label={shop ? "Back to Shop" : "Back to scanner"}
+        onPress={props.onBack}
       />
     </View>
   );

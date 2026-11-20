@@ -655,7 +655,10 @@ export default function ScanScreen() {
       )}
       {view === "cart" ? (
         <CartView
-          onScan={() => {
+          kind="scan"
+          controller={shopping}
+          state={cart}
+          onBack={() => {
             viewRef.current = "scan";
             setView("scan");
             nextItem();

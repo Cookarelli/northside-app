@@ -30,11 +30,18 @@ import {
   shoppingCartSchema,
   shoppingResponseSchema,
   shoppingErrorCodeSchema,
+  shopCartActionSchema,
 } from "../../../../../packages/customer-contracts/src/shopping";
 import type { ScanResult } from "../../store";
 import type { ShoppingCart } from "../../shopping";
 import type { MobileProduct } from "../../../../../packages/customer-contracts/src/mvp";
 import type { ShoppingCart as ContractCart } from "../../../../../packages/customer-contracts/src/shopping";
+import {
+  nativeRetailShopCheckoutSelected,
+  nativeShopCheckoutSelected,
+  nativeShopProvider,
+  shopCheckoutPorts,
+} from "./shop-cart";
 
 export type ShoppingScanDependencies = {
   approval: () => string;
@@ -337,6 +344,93 @@ export async function mobileShoppingHandler(
     if (!result.success) throw new AccessError(503, "invalid_provider_data");
     return Response.json(result.data, { headers });
   } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function mobileShopCartHandler(
+  request: Request,
+  raw: unknown,
+  contextForRequest = async (request: Request, access: string | undefined) => {
+    const retail = nativeRetailShopCheckoutSelected();
+    if (!retail && !nativeShopCheckoutSelected())
+      throw new AccessError(503, "checkout_disabled");
+    // Isolated QA never resolves, refreshes or forwards live OAuth credentials.
+    if (retail !== !!access) throw new AccessError(401, "unauthorized");
+    const session = access ? await nativeParent(access) : undefined;
+    const ports = shopCheckoutPorts(await nativeShopProvider(request, session));
+    return {
+      owner: {
+        tenant: TENANT,
+        customerId: session?.actor.customer_id ?? null,
+      },
+      service: new NativeStorefrontCartService(
+        getStore(),
+        ports.cart,
+        Date.now,
+        ports.checkout,
+      ),
+    };
+  },
+) {
+  try {
+    if (request.method !== "POST" || new URL(request.url).search)
+      throw new AccessError(400, "invalid_request");
+    const input = shopCartActionSchema.safeParse(raw);
+    if (!input.success) throw new AccessError(400, "invalid_request");
+    const token = sessionToken(request);
+    const { owner, service } = await contextForRequest(
+      request,
+      accessToken(request),
+    );
+    const { data: action } = input;
+    const respond = (result: object) =>
+      Response.json(
+        shoppingResponseSchema.parse({
+          contractVersion: MOBILE_CONTRACT_VERSION,
+          kind: "shopping",
+          ...result,
+        }),
+        { headers },
+      );
+    if (action.action === "start" && !token) {
+      const started = await service.start(owner);
+      return respond({ sessionToken: started.token, cart: started.cart });
+    }
+    if (!token) throw new AccessError(401, "shopping_session_expired");
+    switch (action.action) {
+      case "start":
+      case "read":
+        return respond(await service.shopRead(token, owner));
+      case "add_product":
+        return respond({
+          cart: await service.addProduct(
+            token,
+            owner,
+            action.version,
+            action.variantId,
+            action.reviewedPriceCents,
+          ),
+        });
+      case "set":
+        return respond({
+          cart: await service.set(
+            token,
+            owner,
+            action.version,
+            action.variantId,
+            action.quantity,
+          ),
+        });
+      case "checkout":
+        return respond(await service.checkout(token, owner, action.version));
+    }
+  } catch (error) {
+    if (
+      error instanceof AccessError &&
+      error.code === "cart_changed_review_required"
+    )
+      return failure(new AccessError(409, "cart_changed_reload"));
     return failure(error);
   }
 }

@@ -1,5 +1,6 @@
 import {
   shoppingResponseSchema,
+  type ShopCartAction,
   type ShoppingAction,
   type ShoppingCart,
   type ShoppingResponse,
@@ -14,11 +15,20 @@ export type CartHandleStore = {
   remove(): Promise<void>;
 };
 
-export type ShoppingPort = (
-  action: ShoppingAction,
+type SharedAction = Extract<
+  ShoppingAction,
+  { action: "start" | "read" | "set" }
+>;
+type ScanAction = Exclude<ShoppingAction, SharedAction>;
+type RemoteAction = Exclude<ShopCartAction, SharedAction>;
+type CartPort<Action> = (
+  action: Action,
   token: string | undefined,
   signal: AbortSignal,
 ) => Promise<ShoppingResponse>;
+export type ShoppingPort = CartPort<ShoppingAction>;
+export type ShopCartPort = CartPort<ShopCartAction>;
+
 export type ShoppingSnapshot = {
   status: "unconfigured" | "idle" | "ready" | "paused" | "error";
   busy: boolean;
@@ -27,10 +37,12 @@ export type ShoppingSnapshot = {
   error?: string;
   needsRefresh?: boolean;
   handoffExpired?: boolean;
+  checkoutStatus?: ShoppingResponse["checkoutStatus"];
+  order?: ShoppingResponse["order"];
 };
 
-/** Ephemeral native view of the existing server-owned unpaid shopping list. */
-export class ShoppingController {
+/** View of a server-owned cart. Only the opaque handle persists on the device. */
+class CartController<Action extends ScanAction | RemoteAction> {
   private state: ShoppingSnapshot;
   private listeners = new Set<() => void>();
   private token?: string;
@@ -40,7 +52,7 @@ export class ShoppingController {
   private expiry?: ReturnType<typeof setTimeout>;
   private restored = false;
   constructor(
-    private port: ShoppingPort | null,
+    private port: CartPort<SharedAction | Action> | null,
     private now = Date.now,
     active = true,
     private storage?: CartHandleStore,
@@ -87,6 +99,10 @@ export class ShoppingController {
       cart: response.cart,
       qr: expired ? undefined : response.qr,
       handoffExpired: expired,
+      ...(response.checkoutStatus
+        ? { checkoutStatus: response.checkoutStatus }
+        : {}),
+      ...(response.order ? { order: response.order } : {}),
     });
     if (handoff && !expired) {
       const reference = handoff.reference;
@@ -100,7 +116,7 @@ export class ShoppingController {
       );
       (this.expiry as unknown as { unref?: () => void }).unref?.();
     }
-    if (response.cart.source === "shopify_cart") {
+    if (response.cart.source === "shopify_cart" && !response.order) {
       this.expiry = setTimeout(
         () =>
           this.update({
@@ -116,7 +132,7 @@ export class ShoppingController {
     }
   }
   private async request(
-    action: ShoppingAction,
+    action: SharedAction | Action,
     g: number,
   ): Promise<ShoppingResponse> {
     this.current(g);
@@ -161,8 +177,8 @@ export class ShoppingController {
         : new MobileFailure("storage_unavailable");
     }
   }
-  private async perform(
-    make: (cart: ShoppingCart) => ShoppingAction | undefined,
+  protected async perform(
+    make: (cart: ShoppingCart) => SharedAction | Action | undefined,
     start = false,
     refresh = false,
   ) {
@@ -193,16 +209,16 @@ export class ShoppingController {
       }
       if (!cart) throw new MobileFailure("invalid_response");
       const action = make(cart);
-      if (action) response = await this.request(action, g);
+      if (action && response?.checkoutStatus !== "confirmed")
+        response = await this.request(action, g);
       this.current(g);
-      this.publish(
-        response ?? {
-          contractVersion: MOBILE_CONTRACT_VERSION,
-          kind: "shopping",
-          cart,
-        },
-      );
-      return this.state.cart;
+      const result: ShoppingResponse = response ?? {
+        contractVersion: MOBILE_CONTRACT_VERSION,
+        kind: "shopping" as const,
+        cart,
+      };
+      this.publish(result);
+      return result;
     } catch (error) {
       if (g !== this.generation || !this.active) return;
       const code =
@@ -227,12 +243,15 @@ export class ShoppingController {
         busy: false,
         error: code,
         needsRefresh: !!this.token,
+        ...(this.token && this.state.checkoutStatus
+          ? { checkoutStatus: this.state.checkoutStatus }
+          : {}),
       });
       throw new MobileFailure(code);
     }
   }
-  read = () => this.perform(() => undefined, false, true);
-  restore = () => this.perform(() => undefined, false, true);
+  read = async () => (await this.perform(() => undefined, false, true))?.cart;
+  restore = this.read;
   newCart = async () => {
     if (this.state.busy) return;
     if (this.storage) {
@@ -240,6 +259,7 @@ export class ShoppingController {
         await this.storage.remove();
       } catch {
         this.update({
+          ...this.state,
           status: "error",
           busy: false,
           error: "storage_unavailable",
@@ -249,35 +269,16 @@ export class ShoppingController {
     }
     this.reset();
   };
-  start = () => this.perform(() => undefined, true, true);
-  add = (
-    code: string,
-    variantId: string,
-    reviewedPriceCents: number,
-    format?: Extract<ShoppingAction, { action: "add" }>["format"],
-  ) =>
-    this.perform(
-      (cart) => ({
-        action: "add",
+  start = async () => (await this.perform(() => undefined, true, true))?.cart;
+  set = async (variantId: string, quantity: number) =>
+    (
+      await this.perform((cart) => ({
+        action: "set",
         version: cart.version,
-        code,
         variantId,
-        reviewedPriceCents,
-        ...(format ? { format } : {}),
-      }),
-      true,
-    );
-  set = (variantId: string, quantity: number) =>
-    this.perform((cart) => ({
-      action: "set",
-      version: cart.version,
-      variantId,
-      quantity,
-    }));
-  ready = () =>
-    this.perform((cart) => ({ action: "ready", version: cart.version }));
-  cancel = () =>
-    this.perform((cart) => ({ action: "cancel", version: cart.version }));
+        quantity,
+      }))
+    )?.cart;
   setActive(active: boolean) {
     if (this.active === active) return;
     this.active = active;
@@ -289,8 +290,12 @@ export class ShoppingController {
         status: this.port ? "paused" : "unconfigured",
         busy: false,
         needsRefresh: !!this.token,
+        ...(this.state.checkoutStatus
+          ? { checkoutStatus: this.state.checkoutStatus }
+          : {}),
       });
-    } else if (this.token) void this.read().catch(() => {});
+    } else if (this.token || (this.storage && !this.restored))
+      void this.read().catch(() => {});
     else
       this.update({ status: this.port ? "idle" : "unconfigured", busy: false });
   }
@@ -307,4 +312,59 @@ export class ShoppingController {
     this.active = false;
     this.listeners.clear();
   }
+}
+
+export class ShoppingController extends CartController<ScanAction> {
+  add = async (
+    code: string,
+    variantId: string,
+    reviewedPriceCents: number,
+    format?: Extract<ShoppingAction, { action: "add" }>["format"],
+  ) =>
+    (
+      await this.perform(
+        (cart) => ({
+          action: "add",
+          version: cart.version,
+          code,
+          variantId,
+          reviewedPriceCents,
+          ...(format ? { format } : {}),
+        }),
+        true,
+      )
+    )?.cart;
+  ready = async () =>
+    (await this.perform((cart) => ({ action: "ready", version: cart.version })))
+      ?.cart;
+  cancel = async () =>
+    (
+      await this.perform((cart) => ({
+        action: "cancel",
+        version: cart.version,
+      }))
+    )?.cart;
+}
+
+export class ShopCartController extends CartController<RemoteAction> {
+  addProduct = async (variantId: string, reviewedPriceCents: number) =>
+    (
+      await this.perform(
+        (cart) => ({
+          action: "add_product",
+          version: cart.version,
+          variantId,
+          reviewedPriceCents,
+        }),
+        true,
+      )
+    )?.cart;
+
+  beginCheckout = async () =>
+    (
+      await this.perform((cart) => ({
+        action: "checkout",
+        version: cart.version,
+      }))
+    )?.checkoutUrl;
 }

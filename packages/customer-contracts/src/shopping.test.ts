@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MOBILE_CONTRACT_VERSION } from "./mobile";
 import {
   shoppingActionSchema,
+  shopCartActionSchema,
   shoppingCartSchema,
   shoppingResponseSchema,
   shoppingErrorSchema,
@@ -32,6 +33,37 @@ const response = {
   cart,
 };
 describe("portable unpaid shopping contract", () => {
+  it("isolates Shop product and checkout actions from in-store handoff", () => {
+    const add = { action: "add_product", version: 2, variantId: line.variantId, reviewedPriceCents: 1200 };
+    expect(shopCartActionSchema.parse(add)).toEqual(add);
+    expect(shoppingActionSchema.safeParse(add).success).toBe(false);
+    expect(shoppingActionSchema.safeParse({ action: "checkout", version: 2 }).success).toBe(false);
+    expect(shopCartActionSchema.safeParse({ action: "ready", version: 2 }).success).toBe(false);
+    expect(shopCartActionSchema.safeParse({ ...add, shop: "foreign.invalid" }).success).toBe(false);
+  });
+
+  it("requires a checkout-capable provider cart for a URL and a receipt for confirmation", () => {
+    const shop = {
+      ...response,
+      cart: {
+        ...cart,
+        source: "shopify_cart",
+        lines: [{ ...line, lineTotalCents: 2400 }],
+        cost: { subtotalCents: 2400, totalCents: 2400, estimated: true, checkoutEnabled: true },
+        observedAt: "2026-11-20T18:30:00.000Z",
+        expiresAt: "2026-11-20T18:31:00.000Z",
+      },
+      checkoutStatus: "pending",
+      checkoutUrl: "https://test-shop.myshopify.com/checkouts/c/example",
+    };
+    expect(shoppingResponseSchema.parse(shop)).toEqual(shop);
+    for (const checkoutUrl of ["http://test-shop.myshopify.com", "https://user:password@test-shop.myshopify.com"]) {
+      expect(shoppingResponseSchema.safeParse({ ...shop, checkoutUrl }).success).toBe(false);
+    }
+    expect(shoppingResponseSchema.safeParse({ ...shop, checkoutStatus: "confirmed" }).success).toBe(false);
+    expect(shoppingResponseSchema.safeParse({ ...shop, order: { name: "#1001" } }).success).toBe(false);
+    expect(shoppingResponseSchema.safeParse({ ...shop, checkoutUrl: undefined, checkoutStatus: "confirmed", order: { name: "#1001" } }).success).toBe(true);
+  });
   it("accepts known actions and compares reviewed cents without accepting price authority", () => {
     for (const action of [
       { action: "start" },

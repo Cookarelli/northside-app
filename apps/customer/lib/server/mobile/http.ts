@@ -5,7 +5,11 @@ import {
   readScannedProduct,
 } from "./catalog";
 import { requestPhotoAction } from "../service-request-photo-http";
-import { mobileShoppingHandler } from "./shopping";
+import { mobileShopCartHandler, mobileShoppingHandler } from "./shopping";
+import {
+  nativeShopCheckoutSelected,
+  nativeShopTestProvider,
+} from "./shop-cart";
 import {
   readNativeCatalog,
   readNativeProduct,
@@ -311,6 +315,12 @@ export async function mobileHandler(request: Request) {
         catalogInputSchema,
         Object.fromEntries(url.searchParams),
       );
+      if (nativeShopCheckoutSelected()) {
+        const provider = nativeShopTestProvider(request);
+        return successMvp(
+          await readNativeCatalog(catalogInput, provider.storefront),
+        );
+      }
       if (nativeScanCartSelected()) {
         nativeScanCartGate();
         return successMvp(await readNativeCatalog(catalogInput));
@@ -328,6 +338,16 @@ export async function mobileHandler(request: Request) {
         catalogInputSchema,
         Object.fromEntries(url.searchParams),
       );
+      if (nativeShopCheckoutSelected()) {
+        const provider = nativeShopTestProvider(request);
+        return successMvp(
+          await readNativeProduct(
+            productHandle[1],
+            query.after,
+            provider.storefront,
+          ),
+        );
+      }
       if (nativeScanCartSelected()) {
         nativeScanCartGate();
         return successMvp(
@@ -361,6 +381,7 @@ export async function mobileHandler(request: Request) {
         );
       }
       if (path === "shopping") return mobileShoppingHandler(request, body);
+      if (path === "shop-cart") return mobileShopCartHandler(request, body);
       if (path === "me/tracking/terms")
         return successMvp(await acceptNativeTerms(bearer(request), body));
       if (path === "scan") {

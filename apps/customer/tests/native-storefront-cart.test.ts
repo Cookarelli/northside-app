@@ -7,8 +7,13 @@ import { join } from "node:path";
 import {
   NativeStorefrontCartService,
   type NativeCartPorts,
+  type ShopCheckoutPorts,
 } from "../lib/server/mobile/storefront-cart";
-import { mobileShoppingHandler } from "../lib/server/mobile/shopping";
+import {
+  mobileShopCartHandler,
+  mobileShoppingHandler,
+} from "../lib/server/mobile/shopping";
+import { shopCheckoutOrder } from "../lib/server/mobile/shop-cart";
 import { hashToken, AccessError } from "../lib/server/security";
 import { shoppingResponseSchema } from "../../../packages/customer-contracts/src/shopping";
 import { NORTHSIDE_NATIVE_SELECTION } from "../../../packages/customer-contracts/src/native-scan";
@@ -164,8 +169,8 @@ function setup(injected?: Store, selectedIdentity = identity) {
       return quantity(q);
     },
   };
-  const service = () =>
-    new NativeStorefrontCartService(store, ports, () => now);
+  const service = (shop?: ShopCheckoutPorts) =>
+    new NativeStorefrontCartService(store, ports, () => now, shop);
   return {
     service,
     store,
@@ -196,6 +201,307 @@ function setup(injected?: Store, selectedIdentity = identity) {
     },
   };
 }
+
+test("disabled and development Shop requests never resolve a live bearer session", async () => {
+  const previous = process.env.NORTHSIDE_MOBILE_SHOP_CHECKOUT_MODE;
+  const request = new Request("https://app.test/api/mobile/v1/shop-cart", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${"a".repeat(43)}` },
+  });
+  try {
+    process.env.NORTHSIDE_MOBILE_SHOP_CHECKOUT_MODE = "disabled";
+    const disabled = await mobileShopCartHandler(request, { action: "start" });
+    assert.equal(disabled.status, 503);
+    assert.equal((await disabled.json()).error.code, "checkout_disabled");
+    process.env.NORTHSIDE_MOBILE_SHOP_CHECKOUT_MODE = "development-store";
+    const dev = await mobileShopCartHandler(request, { action: "start" });
+    assert.equal(dev.status, 401);
+    assert.equal((await dev.json()).error.code, "unauthorized");
+  } finally {
+    if (previous === undefined)
+      delete process.env.NORTHSIDE_MOBILE_SHOP_CHECKOUT_MODE;
+    else process.env.NORTHSIDE_MOBILE_SHOP_CHECKOUT_MODE = previous;
+  }
+});
+
+test("Shop cart capacity cannot exhaust Scan or create a provider cart after its cap", async () => {
+  const h = setup();
+  const scope = "shop-test:isolated.myshopify.com";
+  const expiresAt = Date.now() + 60_000;
+  await h.store.transact<
+    {
+      nativeStorefrontCarts?: {
+        carts: Record<
+          string,
+          { encrypted: string; expiresAt: number; scope: string }
+        >;
+      };
+    },
+    null
+  >(
+    "commerce",
+    () => ({}),
+    (state) => {
+      state.nativeStorefrontCarts = {
+        carts: Object.fromEntries(
+          Array.from({ length: 500 }, (_, index) => [
+            String(index),
+            { encrypted: "not-a-loaded-row", expiresAt, scope },
+          ]),
+        ),
+      };
+      return null;
+    },
+  );
+  const create = h.ports.create;
+  let creates = 0;
+  h.ports.create = async () => {
+    creates++;
+    return create();
+  };
+  const shop = h.service({
+    scope,
+    open: async () => {
+      throw Error("Checkout should not open.");
+    },
+    order: async () => undefined,
+  });
+  await assert.rejects(shop.start(owner), /shopping_capacity_reached/);
+  assert.equal(creates, 0);
+  await h.service().start(owner);
+  assert.equal(creates, 1);
+});
+
+test("Shop checkout holds the same cart on dismissal and records one provider receipt across service restart", async () => {
+  const h = setup();
+  let paid = false;
+  const order = "#TEST-1001";
+  let checks = 0;
+  let presentations = 0;
+  const checkout: ShopCheckoutPorts = {
+    scope: "shop-test:isolated.myshopify.com",
+    open: async (_cart, beforeMutation) => {
+      await beforeMutation();
+      presentations++;
+      return "https://isolated.myshopify.com/checkouts/BROWSER";
+    },
+    order: async (cartId, lines) => {
+      checks++;
+      assert.match(cartId, /SYNTHETIC/);
+      assert.equal(lines[0].variantId, identity.variantId);
+      return paid ? { name: order } : undefined;
+    },
+  };
+  const request = (token?: string) =>
+    new Request("https://app.test/api/mobile/v1/shop-cart", {
+      method: "POST",
+      ...(token ? { headers: { "X-Northside-Shopping-Session": token } } : {}),
+    });
+  const act = async (body: unknown, token?: string) =>
+    (
+      await mobileShopCartHandler(request(token), body, async () => ({
+        owner,
+        service: h.service(checkout),
+      }))
+    ).json();
+  const started = shoppingResponseSchema.parse(await act({ action: "start" }));
+  const token = started.sessionToken!;
+  const add = shoppingResponseSchema.parse(
+    await act(
+      {
+        action: "add_product",
+        version: started.cart.version,
+        variantId: identity.variantId,
+        reviewedPriceCents: 6995,
+      },
+      token,
+    ),
+  );
+  await assert.rejects(h.service().read(token, owner), /cart_mode_mismatch/);
+  assert.equal(add.cart.lines[0].quantity, 1);
+  const opened = shoppingResponseSchema.parse(
+    await act({ action: "checkout", version: add.cart.version }, token),
+  );
+  assert.equal(opened.checkoutStatus, "pending");
+  assert.equal(
+    opened.checkoutUrl,
+    "https://isolated.myshopify.com/checkouts/BROWSER",
+  );
+  h.advance(); // Beyond the original 60-second cart observation, even on relaunch.
+  const dismissed = shoppingResponseSchema.parse(
+    await act({ action: "read" }, token),
+  );
+  assert.equal(dismissed.checkoutStatus, "pending");
+  assert.equal(dismissed.checkoutUrl, undefined);
+  assert.ok(
+    Date.parse(dismissed.cart.observedAt!) >
+      Date.parse(opened.cart.observedAt!),
+  );
+  assert.equal(dismissed.cart.lines[0].quantity, 1);
+  const reopened = shoppingResponseSchema.parse(
+    await act({ action: "checkout", version: dismissed.cart.version }, token),
+  );
+  assert.equal(reopened.checkoutUrl, opened.checkoutUrl);
+  assert.equal(presentations, 2);
+  paid = true;
+  const done = shoppingResponseSchema.parse(
+    await act({ action: "read" }, token),
+  );
+  assert.equal(done.checkoutStatus, "confirmed");
+  assert.deepEqual(done.order, { name: order });
+  assert.deepEqual(done.cart.lines, []);
+  const checksAtConfirmation = checks;
+  h.advance();
+  const replay = shoppingResponseSchema.parse(
+    await act({ action: "checkout", version: done.cart.version }, token),
+  );
+  assert.deepEqual(replay.order, done.order);
+  assert.equal(replay.checkoutUrl, undefined);
+  assert.equal(checks, checksAtConfirmation);
+  assert.equal(presentations, 2);
+  assert.equal(h.calls(), 1);
+  assert.doesNotMatch(JSON.stringify([opened, done, replay]), /KEY_CANARY/);
+});
+
+test("Shop cart rejects a one-copy item sold at Retail between add and checkout without opening another checkout", async () => {
+  const h = setup();
+  let presentations = 0;
+  h.stock(1);
+  const service = h.service({
+    scope: "shop-test:isolated.myshopify.com",
+    open: async () => {
+      presentations++;
+      return "https://isolated.myshopify.com/checkouts/BROWSER";
+    },
+    order: async () => undefined,
+  });
+  const started = await service.start(owner);
+  const added = await service.addProduct(
+    started.token,
+    owner,
+    started.cart.version,
+    identity.variantId,
+    6995,
+  );
+  h.stock(0); // Simulated intervening POS stock change at the same Retail location.
+  await assert.rejects(
+    service.checkout(started.token, owner, added.version),
+    /quantity_unavailable/,
+  );
+  const current = await service.shopRead(started.token, owner);
+  assert.equal(current.cart.lines[0].availability, "unavailable");
+  assert.equal(current.checkoutStatus, undefined);
+  assert.equal(presentations, 0);
+  assert.equal(h.calls(), 1);
+});
+
+test("Shop Admin confirmation uses the exact non-secret cart token and rejects duplicates, real orders and line mismatches", async () => {
+  const h = setup();
+  const start = await h.service().start(owner);
+  const added = await h
+    .service()
+    .add(
+      start.token,
+      owner,
+      start.cart.version,
+      identity.barcode,
+      identity.variantId,
+      6995,
+    );
+  const order = {
+    cartToken: "CART_TOKEN",
+    name: "#TEST-1001",
+    fullyPaid: true,
+    test: true,
+    cancelledAt: null,
+    displayFinancialStatus: "PAID",
+    lineItems: {
+      pageInfo: { hasNextPage: false },
+      nodes: [{ quantity: 1, variant: { id: identity.variantId } }],
+    },
+  };
+  let rows = [order];
+  const find = shopCheckoutOrder(
+    async <T>(_query: string, variables: object) => {
+      assert.deepEqual(variables, {
+        filter: 'cart_token:"CART_TOKEN"',
+        verifyBuyer: false,
+      });
+      return { orders: { pageInfo: { hasNextPage: false }, nodes: rows } } as T;
+    },
+  );
+  const read = () =>
+    find("gid://shopify/Cart/CART_TOKEN?key=PRIVATE_KEY", added.lines);
+  assert.deepEqual(await read(), { name: order.name });
+  rows = [];
+  assert.equal(await read(), undefined);
+  rows = [{ ...order, displayFinancialStatus: "PENDING" }];
+  assert.equal(await read(), undefined);
+  rows = [order, order];
+  await assert.rejects(read, /invalid_provider_data/);
+  rows = [{ ...order, cartToken: "OTHER" }];
+  await assert.rejects(read, /invalid_provider_data/);
+  rows = [{ ...order, test: false }];
+  await assert.rejects(read, /invalid_provider_data/);
+  rows = [
+    {
+      ...order,
+      lineItems: {
+        ...order.lineItems,
+        nodes: [{ quantity: 2, variant: { id: identity.variantId } }],
+      },
+    },
+  ];
+  await assert.rejects(read, /invalid_provider_data/);
+});
+
+test("retail confirmation requires the current verified Shopify buyer as well as the cart", async () => {
+  const h = setup();
+  const started = await h.service().start(owner);
+  const added = await h
+    .service()
+    .add(
+      started.token,
+      owner,
+      started.cart.version,
+      identity.barcode,
+      identity.variantId,
+      6995,
+    );
+  const buyerId = "gid://shopify/Customer/123";
+  const paid = {
+    cartToken: "CART_TOKEN",
+    name: "#1001",
+    fullyPaid: true,
+    test: false,
+    cancelledAt: null,
+    displayFinancialStatus: "PAID",
+    lineItems: {
+      pageInfo: { hasNextPage: false },
+      nodes: [{ quantity: 1, variant: { id: identity.variantId } }],
+    },
+  };
+  let current = { ...paid, customer: { id: buyerId } };
+  const find = shopCheckoutOrder(
+    async <T>(_query: string, variables: object) => {
+      assert.deepEqual(variables, {
+        filter: 'cart_token:"CART_TOKEN"',
+        verifyBuyer: true,
+      });
+      return {
+        orders: { pageInfo: { hasNextPage: false }, nodes: [current] },
+      } as T;
+    },
+    buyerId,
+  );
+  const read = () =>
+    find("gid://shopify/Cart/CART_TOKEN?key=PRIVATE_KEY", added.lines);
+  assert.deepEqual(await read(), { name: paid.name });
+  current = { ...current, test: true };
+  await assert.rejects(read, /invalid_provider_data/);
+  current = { ...paid, customer: { id: "gid://shopify/Customer/999" } };
+  await assert.rejects(read, /invalid_provider_data/);
+});
 test("native Shopify cart uses canonical totals, exact variants, edits/removal and no exposed provider keys", async () => {
   const h = setup(),
     service = h.service(),

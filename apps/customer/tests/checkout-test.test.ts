@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   checkoutTestConfig,
+  checkoutTestProvider,
   startTestCheckout,
 } from "../lib/server/checkout-test";
 import { publicFlags } from "../lib/policy.mjs";
@@ -143,9 +144,58 @@ test("test checkout defaults closed; live shop, expired grants, fixtures and pro
     { ...env, SHOPIFY_TEST_ADMIN_TOKEN_EXPIRES_AT: "2020-01-01" },
     { ...env, NORTHSIDE_FIXTURES: "1" },
     { ...env, VERCEL_ENV: "production" },
+    { ...env, SHOPIFY_TEST_STOREFRONT_PUBLIC_TOKEN: "SECOND_TOKEN" },
   ])
     assert.throws(() => checkoutTestConfig(bad));
   assert.equal(publicFlags.purchases, false);
+});
+
+test("development checkout accepts the public Storefront access-token header as an exclusive alternative", async () => {
+  const requested: string[] = [];
+  const run: typeof fetch = async (url, init) => {
+    assert.ok(String(url).startsWith(`https://${shop}/`));
+    const headers = new Headers(init?.headers);
+    if (String(url).includes("/admin/api/")) {
+      requested.push("attestation");
+      assert.equal(headers.get("x-shopify-access-token"), "SYNTHETIC_ADMIN");
+      assert.equal(headers.get("x-shopify-storefront-access-token"), null);
+      return Response.json(
+        {
+          data: {
+            shop: { myshopifyDomain: shop, plan: { partnerDevelopment: true } },
+          },
+        },
+        {
+          headers: { "x-shopify-api-version": "2026-07" },
+        },
+      );
+    }
+    requested.push("storefront");
+    assert.equal(
+      headers.get("x-shopify-storefront-access-token"),
+      "SYNTHETIC_PUBLIC",
+    );
+    assert.equal(headers.get("shopify-storefront-private-token"), null);
+    assert.equal(headers.get("x-shopify-access-token"), null);
+    assert.equal(headers.get("shopify-storefront-buyer-ip"), "192.0.2.1");
+    return Response.json(
+      { data: { shop: { name: "Development" } } },
+      {
+        headers: { "x-shopify-api-version": "2026-07" },
+      },
+    );
+  };
+  const transport = checkoutTestProvider(
+    "192.0.2.1",
+    {
+      ...env,
+      SHOPIFY_TEST_STOREFRONT_PRIVATE_TOKEN: "",
+      SHOPIFY_TEST_STOREFRONT_PUBLIC_TOKEN: "SYNTHETIC_PUBLIC",
+    },
+    run,
+  );
+  await transport.storefront("query { shop { name } }", {});
+  assert.deepEqual(requested, ["attestation", "storefront"]);
 });
 
 test("only current Northside owners/admins may prepare a test cart, before any provider call", async () => {
@@ -275,7 +325,9 @@ test("production limited-sales cart rejects forged test requests and unapproved 
         }),
       );
       assert.equal(response.status, 400);
-      assert.deepEqual(await response.json(), { error: "unexpected_cart_input" });
+      assert.deepEqual(await response.json(), {
+        error: "unexpected_cart_input",
+      });
     }
     const unapproved = await livePost(
       new Request("https://app.example.test/api/commerce/cart", {

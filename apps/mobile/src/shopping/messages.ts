@@ -8,7 +8,7 @@ const messages: Record<string, string> = {
   cart_reconciliation_pending:
     "A previous cart change is still being checked. Wait 90 seconds, then refresh. Do not add it again yet.",
   checkout_disabled:
-    "Checkout and POS handoff are not enabled. Your cart is unpaid and stock is not reserved.",
+    "Counter handoff is unavailable. Your items are unpaid and stock is not reserved.",
   not_configured: "In-store shopping is not connected yet. Ask an associate.",
   not_found:
     "We couldn’t find an approved item for this code. Try again or ask an associate.",
@@ -54,3 +54,28 @@ const messages: Record<string, string> = {
 export const shoppingMessage = (code?: string) =>
   messages[code ?? ""] ??
   "This change could not be confirmed. Refresh your list or ask an associate.";
+
+const shopMessages: Record<string, string> = {
+  unauthorized: "Sign in to use Shop checkout.",
+  reauthentication_required: "Finish signing in to change your cart.",
+  storage_unavailable:
+    "Secure cart storage is unavailable. Unlock your device and refresh your cart.",
+  checkout_disabled: "Shop checkout is unavailable for this cart.",
+  not_configured: "Shop checkout is unavailable in this session.",
+  quantity_unavailable:
+    "An item or quantity is no longer available. Refresh your cart, then adjust or remove it.",
+  missing_or_unverified_variant:
+    "This item is no longer available to buy in Shop.",
+  scan_price_changed_review_required:
+    "The price changed. Refresh to review the current price.",
+  cart_changed_reload:
+    "Your cart changed. Refresh it before making another change.",
+  refresh_required: "Refresh your cart for current prices and availability.",
+  cart_reconciliation_pending:
+    "Your cart is still being checked. Refresh before making another change.",
+  cart_empty: "Add an item to your cart before checkout.",
+  shopping_session_expired: "This cart session ended. Start a new cart.",
+};
+export const shopCartMessage = (code?: string) =>
+  shopMessages[code ?? ""] ??
+  "We couldn’t confirm the change. Refresh your cart before trying again.";

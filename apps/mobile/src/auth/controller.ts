@@ -12,7 +12,11 @@ import {
   type MobileVariant,
 } from "@northside/customer-contracts/mobile";
 import { MobileApi, MobileFailure } from "../api/client";
-import type { ShoppingAction } from "@northside/customer-contracts/shopping";
+import type {
+  ShopCartAction,
+  ShoppingAction,
+  ShoppingResponse,
+} from "@northside/customer-contracts/shopping";
 import type {
   TrackingService,
   TermsAcceptance,
@@ -446,6 +450,15 @@ export class AuthController {
   shoppingIdentity() {
     return this.shoppingPrincipal ?? this.state.status;
   }
+  shopStoragePrincipal() {
+    if (
+      this.state.status === "signed_out" ||
+      this.state.status === "unconfigured"
+    ) return "guest";
+    if (this.state.status === "authenticated" && this.session)
+      return `customer:${this.session.customerId}`;
+    return null;
+  }
   /** Private tracking uses the existing renewal, cancellation and identity fence.
    * Credentials never enter a view, URL, persistent image cache or client log. */
   private async trackingRequest<T>(
@@ -599,10 +612,33 @@ export class AuthController {
     );
   }
   /** Use existing renewal/identity fencing without exposing credentials to views. */
-  async shoppingOn(
+  shoppingOn(
     api: MobileApi,
     action: ShoppingAction,
     sessionToken?: string,
+    signal?: AbortSignal,
+  ) {
+    return this.requestShopping(
+      api,
+      (access, combined) => api.shopping(action, sessionToken, access, combined),
+      signal,
+    );
+  }
+  shopCartOn(
+    api: MobileApi,
+    action: ShopCartAction,
+    sessionToken?: string,
+    signal?: AbortSignal,
+  ) {
+    return this.requestShopping(
+      api,
+      (access, combined) => api.shopCart(action, sessionToken, access, combined),
+      signal,
+    );
+  }
+  private async requestShopping(
+    api: MobileApi,
+    request: (access: string | undefined, signal: AbortSignal) => Promise<ShoppingResponse>,
     signal?: AbortSignal,
   ) {
     if (!this.visible || signal?.aborted) throw new MobileFailure("cancelled");
@@ -629,12 +665,7 @@ export class AuthController {
           ? await this.access(g)
           : undefined;
       this.current(g);
-      const result = await api.shopping(
-        action,
-        sessionToken,
-        access,
-        combined.signal,
-      );
+      const result = await request(access, combined.signal);
       this.current(g);
       if (!this.visible || combined.signal.aborted)
         throw new MobileFailure("cancelled");

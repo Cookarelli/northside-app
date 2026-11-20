@@ -13,7 +13,7 @@ import {
   type CatalogInput,
 } from "@northside/customer-contracts/mvp";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
-import { Button } from "../../components/Controls";
+import { ActionLink, Button } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { useResource } from "../../mvp/Provider";
 import {
@@ -30,6 +30,7 @@ import {
 } from "../../mvp/catalog-filters";
 import { catalogSearchQuery } from "../../mvp/product-title";
 import { usePrivatePreview } from "../../private-preview/context";
+import { useShopCheckoutEnabled } from "../../shopping/Provider";
 import { storefront } from "../../theme";
 
 const arrivals = "singles-new-arrivals";
@@ -46,6 +47,7 @@ export default function ShopScreen() {
   }>();
   const router = useRouter();
   const privatePreview = usePrivatePreview();
+  const shopCheckout = useShopCheckoutEnabled();
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [category, setCategory] = useState<CategoryFilter>();
@@ -161,6 +163,14 @@ export default function ShopScreen() {
       introSize="minimal"
       contentStyle={styles.content}
     >
+      {shopCheckout && (
+        <ActionLink
+          appearance="storefront"
+          href="/shop-cart"
+          label="View cart"
+          secondary
+        />
+      )}
       <View style={styles.controls}>
         <View style={styles.searchField}>
           <Icon name="search" color={storefront.colors.accent} size={21} />

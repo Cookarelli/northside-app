@@ -57,13 +57,19 @@ function assertScope(cart: Cart) {
 
 type Saved = {
   owner: ShoppingOwner;
+  scope?: string;
   expiresAt: number;
   cartId: string;
   version: number;
+  reviewed?: string;
+  checkout?: { cart: ShoppingCart; order?: ShopOrder };
   pending?: { nonce: string; until: number };
 };
 type State = {
-  carts: Record<string, { encrypted: string; expiresAt: number }>;
+  carts: Record<
+    string,
+    { encrypted: string; expiresAt: number; scope?: string }
+  >;
 };
 export type NativeCartPorts = {
   create(): Promise<Cart>;
@@ -85,6 +91,26 @@ export type NativeCartPorts = {
   scan: typeof lookupCartScan;
   retail: typeof nativeRetailQuantity;
 };
+export type ShopOrder = { name: string };
+export type ShopCartResult = {
+  cart: ShoppingCart;
+  checkoutStatus?: "pending" | "confirmed";
+  checkoutUrl?: string;
+  order?: ShopOrder;
+};
+export type ShopCheckoutPorts = {
+  scope: string;
+  open(cart: Cart, beforeMutation: () => Promise<void>): Promise<string>;
+  order(
+    cartId: string,
+    lines: ShoppingCart["lines"],
+  ): Promise<ShopOrder | undefined>;
+};
+function reviewFingerprint(cart: Cart) {
+  return hashToken(
+    JSON.stringify([cart.cost, cart.discountCodes, cart.lines.nodes]),
+  );
+}
 export function nativeCartPorts(query: Query = storefront()): NativeCartPorts {
   const policy = {
     assertCart: assertScope,
@@ -121,6 +147,7 @@ export class NativeStorefrontCartService {
     private store: Store,
     private ports: NativeCartPorts,
     private now = Date.now,
+    private shop?: ShopCheckoutPorts,
   ) {}
   private tx<T>(fn: (state: State) => T) {
     type Aggregate = CommerceState & { nativeStorefrontCarts?: State };
@@ -136,6 +163,8 @@ export class NativeStorefrontCartService {
       row = state.carts[key];
     if (!row || row.expiresAt <= this.now()) fail("shopping_session_expired");
     const saved = unseal<Saved>(row.encrypted, key);
+    if ((saved.scope ?? "scan") !== (this.shop?.scope ?? "scan"))
+      fail("cart_mode_mismatch");
     if (
       saved.owner.tenant !== owner.tenant ||
       (saved.owner.customerId && saved.owner.customerId !== owner.customerId)
@@ -148,20 +177,32 @@ export class NativeStorefrontCartService {
     state.carts[key] = {
       encrypted: seal(saved, key),
       expiresAt: saved.expiresAt,
+      ...(saved.scope ? { scope: saved.scope } : {}),
     };
   }
+  private requireCapacity(state: State) {
+    const now = this.now();
+    const scope = this.shop?.scope ?? "scan";
+    let active = 0;
+    for (const [key, row] of Object.entries(state.carts)) {
+      if (row.expiresAt <= now) delete state.carts[key];
+      else if ((row.scope ?? "scan") === scope) active++;
+    }
+    if (active >= 500) fail("shopping_capacity_reached");
+  }
   async start(owner: ShoppingOwner) {
+    await this.tx((state) => this.requireCapacity(state));
     // Empty anonymous carts do not reserve stock, create orders or start checkout.
     const cart = await this.ports.create(),
       token = opaqueToken(),
       key = hashToken(token);
     await this.tx((state) => {
-      for (const [k, row] of Object.entries(state.carts))
-        if (row.expiresAt <= this.now()) delete state.carts[k];
-      if (Object.keys(state.carts).length >= 500)
-        fail("shopping_capacity_reached");
+      this.requireCapacity(state);
       this.save(state, key, {
         owner,
+        ...(this.shop
+          ? { scope: this.shop.scope, reviewed: reviewFingerprint(cart) }
+          : {}),
         expiresAt: this.now() + 7 * 86400000,
         cartId: cart.id,
         version: 1,
@@ -171,7 +212,8 @@ export class NativeStorefrontCartService {
   }
   private async project(cart: Cart, version: number): Promise<ShoppingCart> {
     assertScope(cart);
-    const products = await this.ports.products();
+    const products =
+      this.shop && !cart.lines.nodes.length ? [] : await this.ports.products();
     const lines = await Promise.all(
       cart.lines.nodes.map(async (line) => {
         const product = products.find((p) =>
@@ -243,7 +285,7 @@ export class NativeStorefrontCartService {
         subtotalCents: cents(cart.cost.subtotalAmount),
         totalCents: cents(cart.cost.totalAmount),
         estimated: cart.cost.totalAmountEstimated,
-        checkoutEnabled: false,
+        checkoutEnabled: !!this.shop,
       },
       observedAt: new Date(now).toISOString(),
       expiresAt: new Date(now + 60000).toISOString(),
@@ -259,13 +301,18 @@ export class NativeStorefrontCartService {
       cart: Cart,
       beforeMutation: () => Promise<void>,
     ) => Promise<Cart>,
-  ) {
+    issue = false,
+  ): Promise<ShopCartResult> {
     const nonce = randomUUID();
     const prepared = await this.tx((state) => {
       const { key, saved } = this.load(state, token, owner);
       // Reads reconcile uncertain writes only after their lease; mutations can never clear the fence.
-      if (saved.pending && (operation || saved.pending.until > this.now()))
+      if (
+        saved.pending &&
+        (operation || issue || saved.pending.until > this.now())
+      )
         fail("cart_reconciliation_pending");
+      if (operation && saved.checkout) fail("cart_changed_reload");
       if (version !== undefined && saved.version !== version)
         fail("cart_changed_reload");
       saved.pending = { nonce, until: this.now() + 90000 };
@@ -274,31 +321,124 @@ export class NativeStorefrontCartService {
     });
     let sent = false;
     try {
-      let cart = await this.ports.read(prepared.saved.cartId);
-      assertScope(cart);
-      if (operation)
-        cart = await operation(cart, async () => {
+      const savedCheckout = prepared.saved.checkout;
+      if (this.shop && savedCheckout) {
+        const order =
+          savedCheckout.order ??
+          (await this.shop.order(
+            prepared.saved.cartId,
+            savedCheckout.cart.lines,
+          ));
+        if (order || !issue) {
+          let cart = savedCheckout.cart;
+          let reviewed: string | undefined;
+          const now = this.now();
+          const observation = {
+            observedAt: new Date(now).toISOString(),
+            expiresAt: new Date(now + 60000).toISOString(),
+          };
+          if (order) {
+            cart = {
+              ...cart,
+              ...observation,
+              version: prepared.saved.version,
+              lines: [],
+              subtotalCents: 0,
+              cost: {
+                subtotalCents: 0,
+                totalCents: 0,
+                estimated: false,
+                checkoutEnabled: false,
+              },
+            };
+          } else {
+            try {
+              const current = await this.ports.read(prepared.saved.cartId);
+              cart = await this.project(current, prepared.saved.version + 1);
+              reviewed = reviewFingerprint(current);
+            } catch (error) {
+              if (
+                !(error instanceof AccessError) ||
+                error.code !== "cart_expired"
+              )
+                throw error;
+              // A missing provider cart can precede an indexed order. Keep the
+              // existing attempt and avoid presenting stale stock as available.
+              cart = {
+                ...cart,
+                ...observation,
+                version: prepared.saved.version,
+                lines: cart.lines.map((line) => ({
+                  ...line,
+                  availability: "unknown",
+                })),
+                ...(cart.cost
+                  ? { cost: { ...cart.cost, checkoutEnabled: false } }
+                  : {}),
+              };
+            }
+          }
           await this.tx((state) => {
             const { key, saved } = this.load(state, token, owner);
-            if (
-              saved.pending?.nonce !== nonce ||
-              saved.pending.until <= this.now()
-            )
+            if (saved.pending?.nonce !== nonce || !saved.checkout)
               fail("cart_changed_reload");
-            saved.pending.until = this.now() + 90000;
+            if (order) saved.checkout.order = order;
+            if (reviewed) {
+              saved.version++;
+              saved.reviewed = reviewed;
+            }
+            delete saved.pending;
             this.save(state, key, saved);
           });
-          sent = true;
+          return {
+            cart,
+            checkoutStatus: order ? "confirmed" : "pending",
+            ...(order ? { order } : {}),
+          };
+        }
+      }
+      let cart = await this.ports.read(prepared.saved.cartId);
+      assertScope(cart);
+      const beforeMutation = async () => {
+        await this.tx((state) => {
+          const { key, saved } = this.load(state, token, owner);
+          if (
+            saved.pending?.nonce !== nonce ||
+            saved.pending.until <= this.now()
+          )
+            fail("cart_changed_reload");
+          saved.pending.until = this.now() + 90000;
+          this.save(state, key, saved);
         });
+        sent = true;
+      };
+      if (operation) cart = await operation(cart, beforeMutation);
       const result = await this.project(cart, prepared.saved.version + 1);
+      let checkoutUrl: string | undefined;
+      if (issue) {
+        if (!this.shop) fail("checkout_disabled");
+        if (!result.lines.length) fail("cart_empty");
+        if (result.lines.some((line) => line.availability !== "available"))
+          fail("quantity_unavailable");
+        if (prepared.saved.reviewed !== reviewFingerprint(cart))
+          fail("cart_changed_reload");
+        checkoutUrl = await this.shop.open(cart, beforeMutation);
+      }
       await this.tx((state) => {
         const { key, saved } = this.load(state, token, owner);
         if (saved.pending?.nonce !== nonce) fail("cart_changed_reload");
         saved.version++;
+        if (this.shop) saved.reviewed = reviewFingerprint(cart);
+        if (checkoutUrl) saved.checkout = { cart: result };
         delete saved.pending;
         this.save(state, key, saved);
       });
-      return result;
+      return {
+        cart: result,
+        ...(checkoutUrl
+          ? { checkoutUrl, checkoutStatus: "pending" as const }
+          : {}),
+      };
     } catch (error) {
       // A possibly applied mutation stays fenced across server/client restart. Never replay Add.
       if (!sent)
@@ -309,13 +449,58 @@ export class NativeStorefrontCartService {
             this.save(state, key, saved);
           }
         });
-      if (error instanceof AccessError && error.code === "cart_expired")
+      if (error instanceof AccessError && error.code === "cart_expired") {
+        if (prepared.saved.checkout) fail("cart_reconciliation_pending");
         fail("shopping_session_expired");
+      }
       throw error;
     }
   }
   read(token: string, owner: ShoppingOwner) {
+    return this.operate(token, owner, undefined).then((result) => result.cart);
+  }
+  shopRead(token: string, owner: ShoppingOwner) {
+    if (!this.shop) fail("checkout_disabled");
     return this.operate(token, owner, undefined);
+  }
+  checkout(token: string, owner: ShoppingOwner, version: number) {
+    if (!this.shop) fail("checkout_disabled");
+    return this.operate(token, owner, version, undefined, true);
+  }
+  addProduct(
+    token: string,
+    owner: ShoppingOwner,
+    version: number,
+    variantId: string,
+    price: number,
+  ) {
+    if (!this.shop) fail("checkout_disabled");
+    return this.operate(token, owner, version, async (cart, sent) => {
+      const products = await this.ports.products();
+      const product = products.find((p) =>
+        p.variants.nodes.some((variant) => variant.id === variantId),
+      );
+      const variant = product?.variants.nodes.find(
+        (entry) => entry.id === variantId,
+      );
+      if (!product || !variant) fail("missing_or_unverified_variant");
+      if (variant.price.amountCents !== price) fail("cart_changed_reload");
+      const quantity =
+        (cart.lines.nodes.find((line) => line.merchandise.id === variantId)
+          ?.quantity ?? 0) + 1;
+      if (
+        !product.availableForSale ||
+        !variant.availability.availableForSale ||
+        variant.availability.currentlyNotInStock ||
+        (await this.ports.retail(
+          variant.id,
+          variant.identifiers.sku,
+          product.id,
+        )) < quantity
+      )
+        fail("quantity_unavailable");
+      return this.ports.add(cart.id, variantId, 1, price, sent);
+    }).then((result) => result.cart);
   }
   async bind(token: string, owner: ShoppingOwner) {
     await this.tx((state) => {
@@ -366,7 +551,7 @@ export class NativeStorefrontCartService {
       )
         fail("quantity_unavailable");
       return this.ports.add(cart.id, variantId, 1, price, sent);
-    });
+    }).then((result) => result.cart);
   }
   set(
     token: string,
@@ -403,7 +588,7 @@ export class NativeStorefrontCartService {
           fail("quantity_unavailable");
       }
       return this.ports.set(cart.id, hashToken(lines[0].id), quantity, sent);
-    });
+    }).then((result) => result.cart);
   }
   async ready(): Promise<ShoppingCart> {
     return fail("checkout_disabled");

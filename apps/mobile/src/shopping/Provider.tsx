@@ -7,14 +7,19 @@ import {
   type PropsWithChildren,
 } from "react";
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 import { MobileApi } from "../api/client";
 import { useCustomerAuth } from "../auth/Provider";
 import { useMvp } from "../mvp/Provider";
 import { usePrivatePreview } from "../private-preview/context";
-import { ShoppingController } from "./controller";
+import { ShopCartController, ShoppingController } from "./controller";
 import { configuredCommerceApi, nativeCartStorage } from "./native";
 
 const Context = createContext<ShoppingController | null>(null);
+const ShopContext = createContext<{
+  enabled: boolean;
+  controller: ShopCartController;
+} | null>(null);
 export function ShoppingProvider({ children }: PropsWithChildren) {
   const { api, active } = useMvp();
   const { controller: auth, state: authState } = useCustomerAuth();
@@ -67,6 +72,30 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
       storageIdentity,
     ],
   );
+  const shopEnabled =
+    Constants.expoConfig?.extra?.mobile?.shopCheckout === true &&
+    Platform.OS !== "web" &&
+    !privatePreview;
+  const shopPrincipal = shopEnabled ? auth.shopStoragePrincipal() : null;
+  const shopApi =
+    shopEnabled && shopPrincipal && api instanceof MobileApi ? api : null;
+  const shopController = useMemo(
+    () =>
+      new ShopCartController(
+        shopApi
+          ? (action, token, signal) =>
+              auth.shopCartOn(shopApi, action, token, signal)
+          : null,
+        Date.now,
+        active,
+        shopApi && shopPrincipal
+          ? nativeCartStorage(shopApi.origin, shopPrincipal, "shop")
+          : undefined,
+      ),
+    // Activity changes must not replace the saved cart's controller.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [auth, identity, shopApi, shopPrincipal],
+  );
   useEffect(() => () => controller.dispose(), [controller]);
   useEffect(() => {
     if (storageApi) void controller.restore().catch(() => {});
@@ -74,11 +103,40 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     controller.setActive(active);
   }, [controller, active]);
-  return <Context.Provider value={controller}>{children}</Context.Provider>;
+  useEffect(() => () => shopController.dispose(), [shopController]);
+  useEffect(() => {
+    shopController.setActive(active);
+    if (shopApi && active && shopController.snapshot().status === "idle")
+      void shopController.restore().catch(() => {});
+  }, [shopController, shopApi, active]);
+  const shopContext = useMemo(
+    () => ({ enabled: shopEnabled, controller: shopController }),
+    [shopController, shopEnabled],
+  );
+  return (
+    <Context.Provider value={controller}>
+      <ShopContext.Provider value={shopContext}>
+        {children}
+      </ShopContext.Provider>
+    </Context.Provider>
+  );
+}
+export const useShopCheckoutEnabled = () =>
+  useContext(ShopContext)?.enabled === true;
+
+export function useShopCart() {
+  const shop = useContext(ShopContext);
+  if (!shop) throw new Error("Shop cart context unavailable");
+  return useShoppingSnapshot(shop.controller);
 }
 export function useShopping() {
   const controller = useContext(Context);
   if (!controller) throw new Error("Shopping context unavailable");
+  return useShoppingSnapshot(controller);
+}
+function useShoppingSnapshot<T extends ShopCartController | ShoppingController>(
+  controller: T,
+) {
   return {
     controller,
     state: useSyncExternalStore(

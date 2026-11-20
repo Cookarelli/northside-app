@@ -27,15 +27,23 @@ export function configuredCommerceApi() {
 export function nativeCartStorage(
   origin: string,
   principal: string,
+  cart: "scan" | "shop" = "scan",
 ): CartHandleStore | undefined {
   if (Platform.OS === "web") return undefined;
-  const scope = JSON.stringify(["preview", origin, principal]);
+  const scope = JSON.stringify([
+    cart === "shop" ? "shop" : "preview",
+    origin,
+    principal,
+  ]);
   const name = Crypto.digestStringAsync(
     Crypto.CryptoDigestAlgorithm.SHA256,
     scope,
   ).then((hash) => "northside.cart." + hash);
   const options: SecureStore.SecureStoreOptions = {
-    keychainService: "northside.mobile.cart.v1",
+    keychainService:
+      cart === "shop"
+        ? "northside.mobile.shop-cart.v1"
+        : "northside.mobile.cart.v1",
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   };
   async function available() {

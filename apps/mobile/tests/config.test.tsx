@@ -2,6 +2,15 @@ import { describe, expect, it } from "@jest/globals";
 import { apiOrigin, createAppConfig } from "../config/app";
 
 describe("public native configuration boundary", () => {
+  it("enables Shop checkout only for the configured connected app variant", () => {
+    const settings = {
+      MOBILE_DEVELOPMENT_SHOP_CHECKOUT: "true",
+      MOBILE_DEVELOPMENT_API_ORIGIN: "http://127.0.0.1:3100",
+    };
+    expect(createAppConfig(settings).extra?.mobile.shopCheckout).toBe(true);
+    expect(createAppConfig({ ...settings, MOBILE_APP_VARIANT: "preview" }).extra?.mobile.shopCheckout).toBeUndefined();
+    expect(() => createAppConfig({ MOBILE_PREVIEW_SHOP_CHECKOUT: "true", MOBILE_APP_VARIANT: "preview" })).toThrow(/connected customer API/);
+  });
   it("keeps sample scan rehearsal confined to local development and out of EAS builds", () => {
     const local = { MOBILE_SCAN_REHEARSAL: "true", MOBILE_DEVELOPMENT_API_ORIGIN: "http://127.0.0.1:8098" };
     expect(createAppConfig(local).extra?.mobile.scanRehearsal).toBe(true);

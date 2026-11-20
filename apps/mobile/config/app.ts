@@ -51,6 +51,9 @@ export function createAppConfig(env: Environment): ExpoConfig {
     throw new Error("Invalid build identity.");
   const prefix = `MOBILE_${selected.toUpperCase()}`;
   const origin = apiOrigin(env[`${prefix}_API_ORIGIN`], selected);
+  const shopCheckout = env[`${prefix}_SHOP_CHECKOUT`] === "true";
+  if (shopCheckout && !origin)
+    throw new Error("Shop checkout requires a connected customer API.");
   const breaksUrl = env[`${prefix}_BREAKS_URL`];
   if (breaksUrl) {
     const url = new URL(breaksUrl);
@@ -315,6 +318,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
           easBuildId: easBuildId ?? null,
         },
         ...(origin ? { apiOrigin: origin } : {}),
+        ...(shopCheckout ? { shopCheckout: true } : {}),
         ...(breaksUrl ? { breaksUrl } : {}),
         ...(scheme ? { authReturnUri: `${scheme}://auth/return` } : {}),
         apiBasePath: "/api/mobile/v1",

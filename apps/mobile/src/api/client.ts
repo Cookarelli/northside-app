@@ -21,9 +21,11 @@ import {
 } from "@northside/customer-contracts/mobile";
 import {
   SHOPPING_SESSION_HEADER,
+  shopCartActionSchema,
   shoppingActionSchema,
   shoppingErrorSchema,
   shoppingResponseSchema,
+  type ShopCartAction,
   type ShoppingAction,
 } from "@northside/customer-contracts/shopping";
 import {
@@ -549,18 +551,48 @@ export class MobileApi {
     signal?: AbortSignal,
   ) {
     const parsed = shoppingActionSchema.safeParse(action);
+    return this.cartCommand(
+      "/shopping", parsed.data, sessionToken, accessToken, signal,
+    );
+  }
+  shopCart(
+    action: ShopCartAction,
+    sessionToken?: string,
+    accessToken?: string,
+    signal?: AbortSignal,
+  ) {
+    const parsed = shopCartActionSchema.safeParse(action);
+    return this.cartCommand(
+      "/shop-cart", parsed.data, sessionToken, accessToken, signal,
+    );
+  }
+  private cartCommand(
+    path: "/shopping" | "/shop-cart",
+    action: ShoppingAction | ShopCartAction | undefined,
+    sessionToken?: string,
+    accessToken?: string,
+    signal?: AbortSignal,
+  ) {
     if (
-      !parsed.success ||
+      !action ||
       (sessionToken !== undefined && !/^[A-Za-z0-9_-]{43}$/.test(sessionToken))
     )
       throw new MobileFailure("invalid_request");
     // Every list command is POST and receives zero automatic transport retries.
-    return this.send("/shopping", shoppingResponseSchema, {
-      body: parsed.data,
+    return this.send(path, shoppingResponseSchema, {
+      body: action,
       shoppingToken: sessionToken,
       token: accessToken,
       signal,
       errorSchema: shoppingErrorSchema,
+    }).then((result) => {
+      if (
+        (path === "/shopping" &&
+          (result.checkoutUrl || result.checkoutStatus || result.order ||
+            result.cart.cost?.checkoutEnabled)) ||
+        (path === "/shop-cart" && result.checkoutUrl && action.action !== "checkout")
+      ) throw new MobileFailure("invalid_response");
+      return result;
     });
   }
   info(signal?: AbortSignal) {

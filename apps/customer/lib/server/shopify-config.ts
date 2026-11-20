@@ -22,9 +22,14 @@ export function required(name: string) {
   if (!value?.trim()) throw new AccessError(503, "shopify_not_configured");
   return value;
 }
-export function buyerIP(headers: Headers) {
+export function buyerIP(
+  headers: Headers,
+  env: Record<string, string | undefined> = process.env,
+) {
   // Only read a header overwritten by the configured, trusted ingress. Never blindly trust X-Forwarded-For.
-  const name = required("SHOPIFY_TRUSTED_BUYER_IP_HEADER").toLowerCase();
+  const configured = env.SHOPIFY_TRUSTED_BUYER_IP_HEADER;
+  if (!configured?.trim()) throw new AccessError(503, "shopify_not_configured");
+  const name = configured.toLowerCase();
   if (!/^[a-z0-9-]+$/.test(name))
     throw new AccessError(503, "buyer_ip_header_invalid");
   const value = headers.get(name)?.trim();

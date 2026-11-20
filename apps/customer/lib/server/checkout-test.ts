@@ -25,9 +25,13 @@ export function checkoutTestConfig(env: Environment = process.env) {
   if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop) || shop === SHOP)
     throw new AccessError(503, "separate_development_store_required");
   const expires = Date.parse(env.SHOPIFY_TEST_ADMIN_TOKEN_EXPIRES_AT || "");
+  const privateToken = env.SHOPIFY_TEST_STOREFRONT_PRIVATE_TOKEN?.trim();
+  const publicToken = env.SHOPIFY_TEST_STOREFRONT_PUBLIC_TOKEN?.trim();
+  const storefrontToken = privateToken || publicToken;
   if (
     !env.SHOPIFY_TEST_ADMIN_ACCESS_TOKEN?.trim() ||
-    !env.SHOPIFY_TEST_STOREFRONT_PRIVATE_TOKEN?.trim() ||
+    !storefrontToken ||
+    (privateToken && publicToken) ||
     !Number.isFinite(expires) ||
     expires <= Date.now() + 60000
   )
@@ -35,7 +39,10 @@ export function checkoutTestConfig(env: Environment = process.env) {
   return {
     shop,
     adminToken: env.SHOPIFY_TEST_ADMIN_ACCESS_TOKEN,
-    storefrontToken: env.SHOPIFY_TEST_STOREFRONT_PRIVATE_TOKEN,
+    storefrontToken,
+    storefrontHeader: privateToken
+      ? "Shopify-Storefront-Private-Token"
+      : "X-Shopify-Storefront-Access-Token",
   };
 }
 
@@ -54,8 +61,7 @@ export async function startTestCheckout(
   run: typeof fetch = fetch,
 ) {
   requireCheckoutTester(actor);
-  const config = checkoutTestConfig(env);
-  if (!isIP(ip)) throw new AccessError(503, "verified_buyer_ip_required");
+  const provider = checkoutTestProvider(ip, env, run);
   if (
     !input ||
     typeof input !== "object" ||
@@ -67,6 +73,29 @@ export async function startTestCheckout(
   const variantId = gid(body.variantId, "ProductVariant"),
     n = quantity(body.quantity);
   if (n > 5) throw new AccessError(400, "test_quantity_limit");
+
+  const cart = await createCart(provider.storefront);
+  const updated = await addLine(provider.storefront, cart.id, variantId, n);
+  const url = await checkout(provider.storefront, cart.id, undefined, [
+    provider.shop,
+  ]);
+  await provider.attest();
+  return {
+    mode: "development-store" as const,
+    shop: provider.shop,
+    checkoutUrl: url,
+    cart: cartView(updated),
+    livePurchasesEnabled: false as const,
+  };
+}
+
+export function checkoutTestProvider(
+  ip: string,
+  env: Environment = process.env,
+  run: typeof fetch = fetch,
+) {
+  const config = checkoutTestConfig(env);
+  if (!isIP(ip)) throw new AccessError(503, "verified_buyer_ip_required");
 
   async function query<T>(
     admin: boolean,
@@ -87,7 +116,7 @@ export async function startTestCheckout(
           ...(admin
             ? { "X-Shopify-Access-Token": config.adminToken }
             : {
-                "Shopify-Storefront-Private-Token": config.storefrontToken,
+                [config.storefrontHeader]: config.storefrontToken,
                 "Shopify-Storefront-Buyer-IP": ip,
               }),
         },
@@ -122,15 +151,14 @@ export async function startTestCheckout(
     await attest();
     return query<T>(false, document, variables);
   };
-  const cart = await createCart(catalog);
-  const updated = await addLine(catalog, cart.id, variantId, n);
-  const url = await checkout(catalog, cart.id, undefined, [config.shop]);
-  await attest();
+  const admin: Query = async <T>(document: string, variables: object) => {
+    await attest();
+    return query<T>(true, document, variables);
+  };
   return {
-    mode: "development-store" as const,
     shop: config.shop,
-    checkoutUrl: url,
-    cart: cartView(updated),
-    livePurchasesEnabled: false as const,
+    storefront: catalog,
+    admin,
+    attest,
   };
 }

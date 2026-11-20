@@ -1356,7 +1356,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     );
     await waitFor(() => expect(screen.getByText("Quantity 1")).toBeVisible());
     await fireEvent.press(
-      screen.getByRole("button", { name: "Ready to Purchase" }),
+      screen.getByRole("button", { name: "Ready to pay at the counter" }),
     );
     await waitFor(() =>
       expect(screen.getByText("Take your items to the counter")).toBeVisible(),
@@ -1376,7 +1376,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     );
     await waitFor(() => expect(h.shoppingCart().lines).toHaveLength(0));
     expect(
-      screen.getByRole("button", { name: "Ready to Purchase" }),
+      screen.getByRole("button", { name: "Ready to pay at the counter" }),
     ).toBeDisabled();
     await fireEvent.press(
       screen.getByRole("button", { name: "Back to scanner" }),
@@ -1468,7 +1468,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     );
     expect(screen.queryByText("Quantity 1")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Ready to Purchase" }),
+      screen.getByRole("button", { name: "Ready to pay at the counter" }),
     ).toBeDisabled();
     h.shoppingOffline(false);
     await fireEvent.press(

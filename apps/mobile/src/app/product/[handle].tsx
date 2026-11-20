@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { View, Text, Pressable } from "react-native";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
 import { ActionLink, Button, Card } from "../../components/Controls";
@@ -7,12 +7,88 @@ import { useResource } from "../../mvp/Provider";
 import { ResourceState, storefrontUi as ui, money } from "../../mvp/Components";
 import { CatalogPhoto } from "../../mvp/CatalogPhoto";
 import { displayProductTitle } from "../../mvp/product-title";
+import { useShopCart, useShopCheckoutEnabled } from "../../shopping/Provider";
+import { shopCartMessage } from "../../shopping/messages";
+
+function ShopProductAction({
+  variantId,
+  price,
+}: {
+  variantId: string;
+  price: number;
+}) {
+  const { controller, state } = useShopCart();
+  const router = useRouter();
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+      };
+    }, []),
+  );
+  const signInRequired =
+    state.error === "unauthorized" ||
+    state.error === "reauthentication_required";
+
+  if (
+    state.checkoutStatus === "confirmed" ||
+    state.checkoutStatus === "pending"
+  )
+    return (
+      <ActionLink appearance="storefront" href="/shop-cart" label="View cart" />
+    );
+
+  return (
+    <>
+      {state.error && (
+        <Text accessibilityRole="alert" style={ui.copy}>
+          {shopCartMessage(state.error)}
+        </Text>
+      )}
+      {signInRequired ? (
+        <ActionLink
+          appearance="storefront"
+          href="/account"
+          label="Open Account"
+        />
+      ) : state.needsRefresh ? (
+        <ActionLink
+          appearance="storefront"
+          href="/shop-cart"
+          label="Review cart"
+        />
+      ) : (
+        <Button
+          appearance="storefront"
+          label={state.busy ? "Checking cart…" : "Add to cart"}
+          disabled={
+            state.busy ||
+            state.status === "unconfigured" ||
+            state.status === "paused"
+          }
+          onPress={() => {
+            void controller
+              .addProduct(variantId, price)
+              .then((cart) => {
+                if (cart && focused.current) router.push("/shop-cart");
+              })
+              .catch(() => {});
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export default function ProductScreen() {
   const params = useLocalSearchParams<{ handle: string; variant?: string }>(),
     handle = typeof params.handle === "string" ? params.handle : "";
   const [selected, setSelected] = useState<string>(),
     [after, setAfter] = useState<string>(),
     [imageAttempt, setImageAttempt] = useState(0);
+  const shopCheckout = useShopCheckoutEnabled();
   const resource = useResource(
     (api, signal) => api.product(handle, after, signal),
     handle + ":" + (after ?? ""),
@@ -32,7 +108,9 @@ export default function ProductScreen() {
       description={
         product?.publication === "draft"
           ? "Private selection. Catalog prices are shown for review."
-          : "Current published merchandise. No purchase or reservation."
+          : shopCheckout
+            ? undefined
+            : "Current published merchandise. No purchase or reservation."
       }
     >
       <ActionLink
@@ -91,7 +169,8 @@ export default function ProductScreen() {
                 >
                   {product.publication === "draft"
                     ? "Browsing only"
-                    : !v.availability.availableForSale ||
+                    : !product.availableForSale ||
+                        !v.availability.availableForSale ||
                         v.availability.currentlyNotInStock
                       ? "Unavailable"
                       : "Available online"}
@@ -105,7 +184,8 @@ export default function ProductScreen() {
               <Text style={ui.copy}>
                 {product.publication === "draft"
                   ? "Not offered for purchase in this private selection."
-                  : !variant.availability.availableForSale ||
+                  : !product.availableForSale ||
+                      !variant.availability.availableForSale ||
                       variant.availability.currentlyNotInStock
                     ? "This variant is currently unavailable."
                     : "Available online. Shelf stock and quantities are not confirmed."}
@@ -118,6 +198,16 @@ export default function ProductScreen() {
                   Barcode: {variant.identifiers.barcode}
                 </Text>
               )}
+              {shopCheckout &&
+                product.publication !== "draft" &&
+                product.availableForSale &&
+                variant.availability.availableForSale &&
+                !variant.availability.currentlyNotInStock && (
+                  <ShopProductAction
+                    variantId={variant.id}
+                    price={variant.price.amountCents}
+                  />
+                )}
             </Card>
           ) : (
             <Text style={ui.copy}>
@@ -165,7 +255,11 @@ export default function ProductScreen() {
               resource.reload();
             }}
           />
-          <Text style={ui.copy}>Checkout is not enabled in this version.</Text>
+          {!shopCheckout && (
+            <Text style={ui.copy}>
+              Checkout is not enabled in this version.
+            </Text>
+          )}
         </>
       )}
     </Screen>

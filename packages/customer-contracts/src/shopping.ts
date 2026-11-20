@@ -40,6 +40,23 @@ export const shoppingActionSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("ready"), version }),
   z.strictObject({ action: z.literal("cancel"), version }),
 ]);
+export const shopCartActionSchema = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("start") }),
+  z.strictObject({ action: z.literal("read") }),
+  z.strictObject({
+    action: z.literal("add_product"),
+    version,
+    variantId,
+    reviewedPriceCents: cents,
+  }),
+  z.strictObject({
+    action: z.literal("set"),
+    version,
+    variantId,
+    quantity: z.number().int().min(0).max(99),
+  }),
+  z.strictObject({ action: z.literal("checkout"), version }),
+]);
 export const shoppingLineSchema = z.strictObject({
   variantId,
   productId,
@@ -73,7 +90,7 @@ export const shoppingCartSchema = z
         subtotalCents: cents,
         totalCents: cents,
         estimated: z.boolean(),
-        checkoutEnabled: z.literal(false),
+        checkoutEnabled: z.boolean(),
       })
       .optional(),
     observedAt: z.iso.datetime({ precision: 3 }).optional(),
@@ -150,6 +167,12 @@ export const shoppingResponseSchema = z
     kind: z.literal("shopping"),
     cart: shoppingCartSchema,
     sessionToken: token.optional(),
+    checkoutUrl: z.url({ protocol: /^https$/ }).max(4096).refine((value) => {
+      const url = new URL(value);
+      return !url.username && !url.password;
+    }).optional(),
+    checkoutStatus: z.enum(["pending", "confirmed"]).optional(),
+    order: z.strictObject({ name: label }).optional(),
     qr: z
       .string()
       .max(100000)
@@ -163,6 +186,15 @@ export const shoppingResponseSchema = z
         path: ["qr"],
         message: "qr_requires_handoff",
       });
+    if (
+      (response.checkoutUrl &&
+        (response.checkoutStatus !== "pending" ||
+          !response.cart.cost?.checkoutEnabled ||
+          !response.cart.lines.length)) ||
+      (Boolean(response.order) !== (response.checkoutStatus === "confirmed")) ||
+      (response.checkoutStatus && response.cart.source !== "shopify_cart")
+    )
+      ctx.addIssue({ code: "custom", message: "invalid_checkout_projection" });
   });
 export const shoppingErrorCodeSchema = z.enum([
   ...mobileErrorCodeSchema.options,
@@ -192,6 +224,7 @@ export const shoppingErrorSchema = z.strictObject({
   requestId: z.uuid(),
 });
 export type ShoppingAction = z.infer<typeof shoppingActionSchema>;
+export type ShopCartAction = z.infer<typeof shopCartActionSchema>;
 export type ShoppingLine = z.infer<typeof shoppingLineSchema>;
 export type ShoppingCart = z.infer<typeof shoppingCartSchema>;
 export type ShoppingResponse = z.infer<typeof shoppingResponseSchema>;
