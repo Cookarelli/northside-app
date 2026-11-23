@@ -11,7 +11,7 @@
     "dev:customer": "pnpm --filter @northside/customer dev",
     "dev:control": "pnpm --filter @northside/control dev",
     "worker": "node --import tsx apps/worker/src/main.ts",
-    "test": "node --test scripts/pilot-acceptance.test.mjs integrations/shopify-catalog/prepare-import.test.mjs && vitest run && pnpm --filter @northside/customer test",
+    "test": "node --test scripts/pilot-acceptance.test.mjs integrations/shopify-catalog/prepare-import.test.mjs integrations/shopify-events/stage-theme.test.mjs && vitest run && pnpm --filter @northside/customer test",
     "acceptance:pilot": "node scripts/pilot-acceptance.mjs",
     "typecheck": "tsc --noEmit && pnpm --filter @northside/customer typecheck",
     "build": "pnpm --filter @northside/customer build && pnpm --filter @northside/control build && pnpm --filter @northside/webhooks build",

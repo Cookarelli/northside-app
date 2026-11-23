@@ -1,4 +1,5 @@
 import { fixturesAllowed } from "@/lib/policy.mjs";
+import { tradeNightMarkup } from "../../../../../integrations/shopify-events/trade-night.mjs";
 
 // Renders the candidate Shopify section's web component without a theme upload.
 export function GET(request: Request) {
@@ -32,9 +33,11 @@ export function GET(request: Request) {
     ${home ? `<northside-events id="northside-opening" data-mode="opening" data-feed="${feed}" hidden></northside-events>` : ""}
     <northside-events data-mode="${home ? "home" : "page"}" data-feed="${feed}">
       <div class="ns-events-wrap">
-        <${home ? "h2" : "h1"}>${home ? "Store Events" : "Events"}</${home ? "h2" : "h1"}>
-        <p>Loading upcoming events…</p>
-        <noscript>Enable JavaScript to view upcoming events.</noscript>
+        ${home ? "<h2>Store Events</h2>" : '<h1 id="northside-card-show">Events</h1><h2 class="ns-events-upcoming">Upcoming</h2>'}
+        <div data-event-schedule>
+          <noscript><p class="ns-events-status">Enable JavaScript to view upcoming events.</p></noscript>
+        </div>
+        ${home ? '<a class="ns-events-link" href="/pages/contact?view=northside-events">See upcoming events</a>' : tradeNightMarkup()}
       </div>
     </northside-events>
   </main>

@@ -1488,6 +1488,22 @@ regression suite. The storefront overlay procedure is in
 [integrations/shopify-events](../../../integrations/shopify-events/README.md).
 The review data and Shopify overlay are local to the candidate.
 
+On November 23, the full local Shopify theme replay exposed an old November 20
+ribbon-cutting announcement in the global header. Staging now removes that
+announcement and preserves unrelated header settings. The Events template
+renders the shared Trade Night guide even if the schedule request fails or
+JavaScript is disabled. The website and Expo web app both kept the guide visible
+when the event feed was blocked.
+
+One staff edit renamed a temporary published fixture to “P05 QA Sample Event
+(Updated).” The Shopify adapter and Expo web Events screen both displayed that
+title. After its unchanged Chicago start time passed, fresh loads of the two
+previews excluded the still-published fixture. Both displayed the December 12
+opening at 2:00 PM CT and the January 30 show without a time. All five drafts
+stayed private. The fixture was removed and all seven original records matched
+their initial values. Opening and show artwork remain blank pending approval.
+No hosted theme or production changes were made.
+
 ## November 20, 2026 — P06 account access and service terms (A15–A16)
 
 The meeting showed Shopify sign-in, a planned combined review, and My Cards

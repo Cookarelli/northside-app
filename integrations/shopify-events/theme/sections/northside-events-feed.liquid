@@ -7,9 +7,20 @@
 >
   {% unless section.settings.mode == 'opening' %}
     <div class="ns-events-wrap">
-      {% if section.settings.mode == 'page' %}<h1>Events</h1>{% else %}<h2>Store Events</h2>{% endif %}
-      <p>Loading upcoming events…</p>
-      <noscript>Enable JavaScript to view upcoming events.</noscript>
+      {% if section.settings.mode == 'page' %}
+        <h1 id="northside-card-show">Events</h1>
+        <h2 class="ns-events-upcoming">Upcoming</h2>
+      {% else %}
+        <h2>Store Events</h2>
+      {% endif %}
+      <div data-event-schedule>
+        <noscript><p class="ns-events-status">Enable JavaScript to view upcoming events.</p></noscript>
+      </div>
+      {% if section.settings.mode == 'page' %}
+        {% render 'northside-trade-night' %}
+      {% else %}
+        <a class="ns-events-link" href="/pages/contact?view=northside-events">See upcoming events</a>
+      {% endif %}
     </div>
   {% endunless %}
 </northside-events>

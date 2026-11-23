@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tradeNightMarkup } from "./trade-night.mjs";
 
 const [target, feed] = process.argv.slice(2);
 if (!target || !feed || process.argv.length !== 4) {
@@ -28,9 +29,10 @@ const assets = fileURLToPath(
   new URL("../../apps/customer/public/shopify-events/", import.meta.url),
 );
 const indexPath = join(root, "templates/index.json");
-const rawIndex = await readFile(indexPath, "utf8");
-const header = rawIndex.match(/^\s*\/\*[\s\S]*?\*\/\s*/)?.[0] ?? "";
-const index = JSON.parse(rawIndex.slice(header.length));
+const announcementPath = join(root, "sections/header-group.json");
+const { prefix: indexPrefix, contents: index } = parseThemeJson(
+  await readFile(indexPath, "utf8"),
+);
 const { northside_events: events, northside_opening: opening } =
   index.sections ?? {};
 if (
@@ -43,6 +45,11 @@ if (
   throw new Error(
     "Expected the Northside storefront theme with existing Events and Grand Opening sections.",
   );
+}
+
+function parseThemeJson(raw) {
+  const prefix = raw.match(/^\s*\/\*[\s\S]*?\*\/\s*/)?.[0] ?? "";
+  return { prefix, contents: JSON.parse(raw.slice(prefix.length)) };
 }
 
 function feedSection(mode) {
@@ -65,12 +72,53 @@ if (visitSettings?.note_label === "Grand Opening") {
   delete visitSettings.note;
 }
 
+const rawHeader = await readFile(announcementPath, "utf8").catch((error) => {
+  if (error.code !== "ENOENT") throw error;
+  return null;
+});
+const headerGroup = rawHeader === null ? null : parseThemeJson(rawHeader);
+let announcementRemoved = false;
+const staleOpeningAnnouncement =
+  "GRAND OPENING · NOVEMBER 20 · RIBBON CUTTING AT 3 PM";
+for (const [id, section] of Object.entries(
+  headerGroup?.contents.sections ?? {},
+)) {
+  if (section.type !== "header-announcements") continue;
+  const staleBlocks = Object.entries(section.blocks ?? {})
+    .filter(
+      ([, block]) =>
+        block.type === "_announcement" &&
+        block.settings?.text === staleOpeningAnnouncement,
+    )
+    .map(([blockId]) => blockId);
+  if (staleBlocks.length === 0) continue;
+
+  announcementRemoved = true;
+  for (const blockId of staleBlocks) delete section.blocks[blockId];
+  if (section.block_order) {
+    section.block_order = section.block_order.filter(
+      (blockId) => !staleBlocks.includes(blockId),
+    );
+  }
+  if (Object.keys(section.blocks).length === 0) {
+    delete headerGroup.contents.sections[id];
+    headerGroup.contents.order = headerGroup.contents.order.filter(
+      (sectionId) => sectionId !== id,
+    );
+  }
+}
+
 const eventsPage = {
   sections: { northside_events: feedSection("page") },
   order: ["northside_events"],
 };
 await mkdir(join(root, "sections"), { recursive: true });
 await mkdir(join(root, "assets"), { recursive: true });
+await mkdir(join(root, "snippets"), { recursive: true });
+await writeFile(
+  join(root, "snippets/northside-trade-night.liquid"),
+  `{% doc %}Displays the permanent Northside Trade Night guide.{% enddoc %}\n${tradeNightMarkup()}\n`,
+);
 await copyFile(
   join(source, "sections/northside-events-feed.liquid"),
   join(root, "sections/northside-events-feed.liquid"),
@@ -82,7 +130,13 @@ await writeFile(
   join(root, "templates/page.northside-events.json"),
   `${JSON.stringify(eventsPage, null, 2)}\n`,
 );
-await writeFile(indexPath, `${header}${JSON.stringify(index, null, 2)}\n`);
+await writeFile(indexPath, `${indexPrefix}${JSON.stringify(index, null, 2)}\n`);
+if (announcementRemoved) {
+  await writeFile(
+    announcementPath,
+    `${headerGroup.prefix}${JSON.stringify(headerGroup.contents, null, 2)}\n`,
+  );
+}
 console.log(
   "Staged the Events page and homepage sections in the local Shopify theme copy.",
 );

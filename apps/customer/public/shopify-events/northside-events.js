@@ -1,4 +1,3 @@
-const eventsPath = "/pages/contact?view=northside-events";
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function node(tag, className, text) {
@@ -61,23 +60,6 @@ function publicEvents(data) {
   );
 }
 
-function tradeNightSection(tradeNight) {
-  if (
-    typeof tradeNight?.title !== "string" ||
-    typeof tradeNight.description !== "string" ||
-    typeof tradeNight.scheduleNote !== "string"
-  )
-    return null;
-  const section = node("section", "ns-events-trade");
-  section.append(
-    node("h2", "", tradeNight.title),
-    node("p", "", tradeNight.description),
-  );
-  if (tradeNight.scheduleNote)
-    section.append(node("p", "ns-events-location", tradeNight.scheduleNote));
-  return section;
-}
-
 class NorthsideEvents extends HTMLElement {
   connectedCallback() {
     if (this.controller) return;
@@ -91,7 +73,17 @@ class NorthsideEvents extends HTMLElement {
   }
 
   async load(signal) {
-    this.setAttribute("aria-busy", "true");
+    const schedule =
+      this.dataset.mode === "opening"
+        ? this
+        : this.querySelector("[data-event-schedule]");
+    if (!schedule) return;
+    schedule.setAttribute("aria-busy", "true");
+    if (schedule !== this) {
+      schedule.replaceChildren(
+        node("p", "ns-events-status", "Loading upcoming events…"),
+      );
+    }
     let data;
     try {
       const source = this.dataset.feed;
@@ -112,14 +104,13 @@ class NorthsideEvents extends HTMLElement {
       if (signal.aborted) return;
     }
     if (signal.aborted) return;
-    this.removeAttribute("aria-busy");
-    this.render(data);
+    this.render(data, schedule);
+    schedule.removeAttribute("aria-busy");
   }
 
-  render(data) {
+  render(data, schedule) {
     const mode = this.dataset.mode;
     const events = publicEvents(data);
-    const region = node("div", "ns-events-wrap");
     if (mode === "opening") {
       const opening = events?.find((event) => event.slug === "grand-opening");
       this.replaceChildren(...(opening ? [eventCard(opening, mode)] : []));
@@ -129,38 +120,24 @@ class NorthsideEvents extends HTMLElement {
       return;
     }
 
-    const heading = node(
-      mode === "page" ? "h1" : "h2",
-      "",
-      mode === "page" ? "Events" : "Store Events",
-    );
-    region.append(heading);
-    if (mode === "page")
-      region.append(node("h2", "ns-events-upcoming", "Upcoming"));
+    const heading = this.querySelector("h1");
+    if (heading) {
+      if (events?.some(({ slug }) => slug === "northside-card-show")) {
+        heading.removeAttribute("id");
+      } else {
+        heading.id = "northside-card-show";
+      }
+    }
     if (events?.length) {
       const cards = node("div", "ns-events-grid");
       for (const event of events) cards.append(eventCard(event, mode));
-      region.append(cards);
+      schedule.replaceChildren(cards);
     } else {
       const message = events
         ? "Check back for upcoming events."
         : "Upcoming events are temporarily unavailable.";
-      region.append(node("p", "ns-events-status", message));
+      schedule.replaceChildren(node("p", "ns-events-status", message));
     }
-    if (mode === "home") {
-      const details = node("a", "ns-events-link", "See upcoming events");
-      details.href = eventsPath;
-      region.append(details);
-    }
-    if (mode === "page") {
-      const tradeNight = tradeNightSection(
-        data?.kind === "public-events" ? data.tradeNight : null,
-      );
-      if (tradeNight) region.append(tradeNight);
-      if (!events?.some(({ slug }) => slug === "northside-card-show"))
-        heading.id = "northside-card-show";
-    }
-    this.replaceChildren(region);
     if (mode === "page" && window.location.hash === "#northside-card-show") {
       this.querySelector("#northside-card-show")?.scrollIntoView();
     }
