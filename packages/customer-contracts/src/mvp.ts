@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { MOBILE_CONTRACT_VERSION } from "./mobile";
 export { formatEventDate, tradeNight } from "./event-display";
+export {
+  entertainmentCollection,
+  entertainmentFranchises,
+} from "./merchandising";
 import {
   catalogProductV1Schema,
   catalogPageInfoV1Schema,

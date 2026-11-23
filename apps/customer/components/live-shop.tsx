@@ -1,3 +1,7 @@
+import {
+  entertainmentCollection,
+  entertainmentFranchises,
+} from "../../../packages/customer-contracts/src/merchandising";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CatalogPhoto } from "./catalog-photo";
@@ -21,6 +25,7 @@ export async function LiveShop({
   input: Browse;
   campaign?: string;
 }) {
+  const entertainment = input.group === entertainmentCollection;
   const data = await Promise.resolve()
     .then(() => browse(storefront(), input))
     .catch(() => null);
@@ -68,16 +73,30 @@ export async function LiveShop({
           />
         </label>
         <label>
-          Category
+          {entertainment ? "Entertainment category" : "Category"}
           <select name="category" defaultValue={input.category || ""}>
-            {["", "Baseball", "Basketball", "Football", "Supplies"].map((c) => (
-              <option key={c} value={c}>
-                {c || "All categories"}
-              </option>
-            ))}
+            <option value="">All categories</option>
+            {!entertainment &&
+              ["Baseball", "Basketball", "Football", "Supplies"].map(
+                (category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ),
+              )}
+            <optgroup label="Entertainment">
+              {entertainmentFranchises.map((franchise) => (
+                <option key={franchise} value={franchise}>
+                  {franchise}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </label>
-        {input.collection && !input.q && (
+        {entertainment && (
+          <input type="hidden" name="group" value={entertainmentCollection} />
+        )}
+        {input.collection && !input.q && !entertainment && (
           <input type="hidden" name="collection" value={input.collection} />
         )}
         <button className="button">Apply</button>
@@ -94,20 +113,30 @@ export async function LiveShop({
             <Link href={shopLink({ category: input.category })}>
               All collections
             </Link>
-            {data.collections.nodes.map((c) => (
-              <Link
-                aria-current={
-                  c.handle === input.collection && !input.q ? "page" : undefined
-                }
-                key={c.handle}
-                href={shopLink({
-                  collection: c.handle,
-                  category: input.category,
-                })}
-              >
-                {c.title}
-              </Link>
-            ))}
+            <Link
+              href={shopLink({ group: entertainmentCollection })}
+              aria-current={entertainment ? "page" : undefined}
+            >
+              Entertainment
+            </Link>
+            {data.collections.nodes
+              .filter((c) => c.handle !== entertainmentCollection)
+              .map((c) => (
+                <Link
+                  aria-current={
+                    c.handle === input.collection && !input.q
+                      ? "page"
+                      : undefined
+                  }
+                  key={c.handle}
+                  href={shopLink({
+                    collection: c.handle,
+                    category: input.category,
+                  })}
+                >
+                  {c.title}
+                </Link>
+              ))}
           </nav>
           {data.collections.pageInfo.hasNextPage && (
             <Link

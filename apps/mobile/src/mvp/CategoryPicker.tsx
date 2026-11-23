@@ -24,9 +24,9 @@ export function CategoryPicker({
   onSelect: (option?: CategoryFilter) => void;
   onClose: () => void;
 }) {
-  const [sport, setSport] = useState<string>();
+  const [groupLabel, setGroupLabel] = useState<string>();
   const { groups, options } = categoryGroups(values);
-  const group = groups.find((entry) => entry.label === sport);
+  const group = groups.find((entry) => entry.label === groupLabel);
 
   return (
     <Modal transparent visible animationType="slide" onRequestClose={onClose}>
@@ -44,7 +44,7 @@ export function CategoryPicker({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Back to all categories"
-                  onPress={() => setSport(undefined)}
+                  onPress={() => setGroupLabel(undefined)}
                   style={styles.headerButton}
                 >
                   <View style={styles.backIcon}>
@@ -93,7 +93,7 @@ export function CategoryPicker({
                     key={entry.label}
                     accessibilityRole="button"
                     style={styles.row}
-                    onPress={() => setSport(entry.label)}
+                    onPress={() => setGroupLabel(entry.label)}
                   >
                     <Text style={[ui.label, styles.option]}>{entry.label}</Text>
                     <Icon

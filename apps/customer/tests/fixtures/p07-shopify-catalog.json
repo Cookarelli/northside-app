@@ -1,0 +1,377 @@
+{
+  "observedOn": "2026-11-23",
+  "disney": {
+    "id": "gid://shopify/ProductVariant/64522017407345",
+    "sku": "410816P",
+    "price": "49.95",
+    "inventoryQuantity": 0,
+    "inventoryPolicy": "DENY",
+    "compareAtPrice": null,
+    "inventoryItem": {
+      "id": "gid://shopify/InventoryItem/66537786769777",
+      "tracked": true,
+      "unitCost": {
+        "amount": "26.0",
+        "currencyCode": "USD"
+      },
+      "inventoryLevels": {
+        "nodes": [
+          {
+            "location": {
+              "id": "gid://shopify/Location/121087263089",
+              "name": "Northside Retail Floor"
+            },
+            "quantities": [
+              {
+                "name": "available",
+                "quantity": 0
+              },
+              {
+                "name": "on_hand",
+                "quantity": 0
+              },
+              {
+                "name": "committed",
+                "quantity": 0
+              }
+            ]
+          }
+        ],
+        "pageInfo": {
+          "hasNextPage": false
+        }
+      }
+    },
+    "product": {
+      "id": "gid://shopify/Product/15993258180977",
+      "title": "2025 Topps Chrome Disney Value Box",
+      "handle": "2025-topps-chrome-disney-value-box-regular",
+      "status": "ACTIVE",
+      "productType": "Star Wars, UFC, Other..",
+      "tags": [
+        "ns:group:entertainment",
+        "ns:year:2025",
+        "Other..",
+        "Square Migration",
+        "Star Wars",
+        "UFC"
+      ],
+      "totalInventory": 0,
+      "onlineStoreUrl": null,
+      "category": null,
+      "collections": {
+        "nodes": [
+          {
+            "id": "gid://shopify/Collection/712386281841",
+            "title": "Entertainment",
+            "handle": "entertainment"
+          },
+          {
+            "id": "gid://shopify/Collection/715414765937",
+            "title": "Northside App Catalog",
+            "handle": "northside-app-catalog"
+          }
+        ],
+        "pageInfo": {
+          "hasNextPage": false
+        }
+      },
+      "resourcePublicationsV2": {
+        "nodes": [
+          {
+            "isPublished": true,
+            "publication": {
+              "id": "gid://shopify/Publication/365847052657",
+              "catalog": {
+                "title": "Channel Catalog 365847052657 for Point of Sale"
+              },
+              "channels": {
+                "nodes": [
+                  {
+                    "name": "Point of Sale"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "isPublished": true,
+            "publication": {
+              "id": "gid://shopify/Publication/365847019889",
+              "catalog": {
+                "title": "Channel Catalog 365847019889 for Shop"
+              },
+              "channels": {
+                "nodes": [
+                  {
+                    "name": "Shop"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "isPublished": true,
+            "publication": {
+              "id": "gid://shopify/Publication/370678989169",
+              "catalog": {
+                "title": "Channel Catalog 370678989169 for Northside Collectibles   Loves Park Headless"
+              },
+              "channels": {
+                "nodes": [
+                  {
+                    "name": "Northside Collectibles   Loves Park Headless"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "pageInfo": {
+          "hasNextPage": false
+        }
+      },
+      "unpublishedPublications": {
+        "nodes": [
+          {
+            "id": "gid://shopify/Publication/365846987121",
+            "catalog": {
+              "title": "Channel Catalog 365846987121 for Online Store"
+            },
+            "channels": {
+              "nodes": [
+                {
+                  "name": "Online Store"
+                }
+              ]
+            }
+          },
+          {
+            "id": "gid://shopify/Publication/368154509681",
+            "catalog": {
+              "title": "Channel Catalog 368154509681 for Fanatics Collect Storefront"
+            },
+            "channels": {
+              "nodes": [
+                {
+                  "name": "Fanatics Collect Storefront"
+                }
+              ]
+            }
+          }
+        ],
+        "pageInfo": {
+          "hasNextPage": false
+        }
+      },
+      "media": {
+        "nodes": [
+          {
+            "id": "gid://shopify/MediaImage/71321948586353",
+            "image": {
+              "url": "https://cdn.shopify.com/s/files/1/1039/6739/2113/files/a20954cadd031d9fbee852443e5c2b9101e09c81-1800x1800.png?v=1795193766",
+              "altText": "2025 Topps Chrome Disney Value Box featuring Mirabel, Sulley and Stitch"
+            }
+          }
+        ],
+        "pageInfo": {
+          "hasNextPage": false
+        }
+      }
+    },
+    "barcodes": {
+      "nodes": [
+        {
+          "value": "887521146345",
+          "type": null
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false
+      }
+    }
+  },
+  "controls": [
+    {
+      "id": "gid://shopify/ProductVariant/64522024911217",
+      "sku": "887521151479",
+      "product": {
+        "id": "gid://shopify/Product/15993261162865",
+        "title": "2025 Topps Marvel Studios Chrome Value Box",
+        "status": "ACTIVE",
+        "productType": "Star Wars, UFC, Other..",
+        "tags": [
+          "Marvel",
+          "ns:group:entertainment",
+          "ns:year:2025",
+          "Other..",
+          "Square Migration",
+          "Star Wars",
+          "UFC"
+        ],
+        "collections": {
+          "nodes": [
+            {
+              "handle": "entertainment",
+              "title": "Entertainment"
+            },
+            {
+              "handle": "shelf-tags-top-100-in-stock-boxes",
+              "title": "Shelf Tags – Top 100 In-Stock Boxes"
+            },
+            {
+              "handle": "northside-app-catalog",
+              "title": "Northside App Catalog"
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false
+          }
+        },
+        "resourcePublicationsV2": {
+          "nodes": [
+            {
+              "isPublished": true,
+              "publication": {
+                "id": "gid://shopify/Publication/365847052657",
+                "catalog": {
+                  "title": "Channel Catalog 365847052657 for Point of Sale"
+                }
+              }
+            },
+            {
+              "isPublished": true,
+              "publication": {
+                "id": "gid://shopify/Publication/365847019889",
+                "catalog": {
+                  "title": "Channel Catalog 365847019889 for Shop"
+                }
+              }
+            },
+            {
+              "isPublished": true,
+              "publication": {
+                "id": "gid://shopify/Publication/370678989169",
+                "catalog": {
+                  "title": "Channel Catalog 370678989169 for Northside Collectibles   Loves Park Headless"
+                }
+              }
+            },
+            {
+              "isPublished": true,
+              "publication": {
+                "id": "gid://shopify/Publication/365846987121",
+                "catalog": {
+                  "title": "Channel Catalog 365846987121 for Online Store"
+                }
+              }
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false
+          }
+        }
+      }
+    },
+    {
+      "id": "gid://shopify/ProductVariant/64522019963249",
+      "sku": "3835916",
+      "product": {
+        "id": "gid://shopify/Product/15993258934641",
+        "title": "2025 Topps Chrome Star Wars Hobby Box",
+        "status": "ACTIVE",
+        "productType": "Star Wars, UFC, Other..",
+        "tags": [
+          "ns:group:entertainment",
+          "ns:year:2025",
+          "Other..",
+          "Square Migration",
+          "Star Wars",
+          "UFC"
+        ],
+        "collections": {
+          "nodes": [
+            {
+              "handle": "entertainment",
+              "title": "Entertainment"
+            },
+            {
+              "handle": "shelf-tags-top-100-in-stock-boxes",
+              "title": "Shelf Tags – Top 100 In-Stock Boxes"
+            },
+            {
+              "handle": "northside-app-catalog",
+              "title": "Northside App Catalog"
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false
+          }
+        },
+        "resourcePublicationsV2": {
+          "nodes": [
+            {
+              "isPublished": true,
+              "publication": {
+                "id": "gid://shopify/Publication/365847052657",
+                "catalog": {
+                  "title": "Channel Catalog 365847052657 for Point of Sale"
+                }
+              }
+            },
+            {
+              "isPublished": true,
+              "publication": {
+                "id": "gid://shopify/Publication/365847019889",
+                "catalog": {
+                  "title": "Channel Catalog 365847019889 for Shop"
+                }
+              }
+            },
+            {
+              "isPublished": true,
+              "publication": {
+                "id": "gid://shopify/Publication/370678989169",
+                "catalog": {
+                  "title": "Channel Catalog 370678989169 for Northside Collectibles   Loves Park Headless"
+                }
+              }
+            },
+            {
+              "isPublished": true,
+              "publication": {
+                "id": "gid://shopify/Publication/365846987121",
+                "catalog": {
+                  "title": "Channel Catalog 365846987121 for Online Store"
+                }
+              }
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false
+          }
+        }
+      }
+    },
+    {
+      "id": "gid://shopify/ProductVariant/64522039132529",
+      "sku": "887521159109",
+      "product": {
+        "id": "gid://shopify/Product/15993268044145",
+        "title": "2026 Topps Stadium Club UFC Mega Box",
+        "status": "ACTIVE",
+        "productType": "UFC / Wrestling",
+        "tags": [
+          "ns:group:ufc",
+          "ns:year:2026",
+          "Square Migration",
+          "UFC / Wrestling"
+        ],
+        "category": {
+          "id": "gid://shopify/TaxonomyCategory/ae-2-2-3-4",
+          "fullName": "Arts & Entertainment > Hobbies & Creative Arts > Collectibles > Collectible Trading Cards > Sports Trading Cards"
+        }
+      }
+    }
+  ]
+}

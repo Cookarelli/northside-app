@@ -10,6 +10,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   catalogInputSchema,
+  entertainmentCollection,
   type CatalogInput,
 } from "@northside/customer-contracts/mvp";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
@@ -24,6 +25,7 @@ import {
 import { CategoryPicker } from "../../mvp/CategoryPicker";
 import {
   catalogCategoryLabel,
+  entertainmentFilter,
   readShopPage,
   type CategoryFilter,
   type CategoryPage,
@@ -40,10 +42,12 @@ export default function ShopScreen() {
     q,
     category: linkedCategory,
     feed: linkedFeed,
+    group: linkedGroup,
   } = useLocalSearchParams<{
     q?: string | string[];
     category?: string | string[];
     feed?: string | string[];
+    group?: string | string[];
   }>();
   const router = useRouter();
   const privatePreview = usePrivatePreview();
@@ -58,7 +62,12 @@ export default function ShopScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
 
   // Consume a navigation input once so manual edits and repeated links still work.
-  const navigationKey = JSON.stringify([q, linkedCategory, linkedFeed]);
+  const navigationKey = JSON.stringify([
+    q,
+    linkedCategory,
+    linkedFeed,
+    linkedGroup,
+  ]);
   const [previousNavigation, setPreviousNavigation] = useState<string>();
   if (navigationKey !== previousNavigation) {
     setPreviousNavigation(navigationKey);
@@ -69,7 +78,8 @@ export default function ShopScreen() {
     });
     if (
       parsed.success &&
-      (q !== undefined ||
+      (linkedGroup === entertainmentCollection ||
+        q !== undefined ||
         linkedCategory !== undefined ||
         linkedFeed !== undefined)
     ) {
@@ -79,7 +89,9 @@ export default function ShopScreen() {
       setCategory(
         value
           ? { label: catalogCategoryLabel(value), values: [value] }
-          : undefined,
+          : linkedGroup === entertainmentCollection
+            ? entertainmentFilter
+            : undefined,
       );
       setPickerOpen(false);
       updateFeed(parsed.data.feed);
@@ -90,11 +102,17 @@ export default function ShopScreen() {
     if (
       q === undefined &&
       linkedCategory === undefined &&
-      linkedFeed === undefined
+      linkedFeed === undefined &&
+      linkedGroup === undefined
     )
       return;
-    router.setParams({ q: undefined, category: undefined, feed: undefined });
-  }, [q, linkedCategory, linkedFeed, router]);
+    router.setParams({
+      q: undefined,
+      category: undefined,
+      feed: undefined,
+      group: undefined,
+    });
+  }, [q, linkedCategory, linkedFeed, linkedGroup, router]);
 
   const input = { q: catalogSearchQuery(submitted) || undefined, feed };
   const values = category?.values ?? [];

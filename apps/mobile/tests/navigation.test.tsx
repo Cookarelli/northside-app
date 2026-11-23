@@ -131,7 +131,7 @@ describe("actual customer native navigation", () => {
     expect(screen.getByLabelText("Search cards and boxes")).toBeVisible();
   });
 
-  it("Home category search opens Shop, can be cleared, and can be opened again", async () => {
+  it("Home shortcuts apply search or Entertainment categories and can be reopened", async () => {
     const request = jest.spyOn(global, "fetch");
     await renderRouter(routes, { initialUrl: "/" });
     await fireEvent.press(screen.getByRole("link", { name: "Browse Pokémon" }));
@@ -139,8 +139,22 @@ describe("actual customer native navigation", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
     expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue("");
     await fireEvent.press(screen.getByLabelText(/^Home, tab,/));
-    await fireEvent.press(screen.getByRole("link", { name: "Browse Entertainment" }));
-    await waitFor(() => expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue("Entertainment"));
+    await fireEvent.press(
+      screen.getByRole("link", { name: "Browse Entertainment" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Entertainment categories" })).toBeVisible(),
+    );
+    expect(screen.getByLabelText("Search cards and boxes")).toHaveDisplayValue("");
+    await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("button", { name: "All categories" })).toBeVisible();
+    await fireEvent.press(screen.getByLabelText(/^Home, tab,/));
+    await fireEvent.press(
+      screen.getByRole("link", { name: "Browse Entertainment" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Entertainment categories" })).toBeVisible(),
+    );
     expect(screen.queryByRole("button", { name: /Checkout|Buy now|Add to cart/ })).toBeNull();
     expect(request).not.toHaveBeenCalled();
     request.mockRestore();

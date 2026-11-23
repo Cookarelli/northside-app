@@ -4,6 +4,7 @@ import { Link, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { Image } from "expo-image";
 import Constants from "expo-constants";
+import { entertainmentCollection } from "@northside/customer-contracts/mvp";
 import {
   ActionLink,
   Button,
@@ -38,7 +39,7 @@ const categories = [
     label: "Entertainment",
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro bundles static image resources through require.
     image: require("../../../assets/home/entertainment.webp"),
-    query: "Entertainment",
+    group: entertainmentCollection,
   },
 ];
 const categoryKey = (value: string) =>
@@ -146,10 +147,13 @@ export default function HomeScreen() {
                 key={category.label}
                 href={{
                   pathname: "/shop",
-                  params: {
-                    q: match ? "" : category.query,
-                    category: match ?? "",
-                  },
+                  params:
+                    "group" in category
+                      ? { group: category.group }
+                      : {
+                          q: match ? "" : category.query,
+                          category: match ?? "",
+                        },
                 }}
                 asChild
               >

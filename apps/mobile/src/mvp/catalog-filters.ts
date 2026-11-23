@@ -1,6 +1,7 @@
-import type {
-  CatalogInput,
-  MobileCatalog,
+import {
+  entertainmentFranchises,
+  type CatalogInput,
+  type MobileCatalog,
 } from "@northside/customer-contracts/mvp";
 import { MobileFailure } from "../api/client";
 import type { BrowseApi, BrowseProduct } from "../private-preview/catalog";
@@ -23,6 +24,11 @@ const sportCategories = [
   "Soccer",
 ];
 const formats = ["Hobby", "Retail"];
+const entertainment = "Entertainment";
+export const entertainmentFilter: CategoryFilter = {
+  label: "Entertainment categories",
+  values: [entertainment, ...entertainmentFranchises],
+};
 
 export function catalogCategoryLabel(value: string) {
   if (/^NASCAR \([A-Z0-9]{24}\)$/.test(value)) return "NASCAR";
@@ -48,6 +54,24 @@ export function categoryGroups(values: string[]) {
       options: [
         { label: `All ${sport}`, values: all },
         ...formatsInCatalog.map((value) => ({ label: value, values: [value] })),
+      ],
+    });
+  }
+
+  const franchises = entertainmentFranchises.filter((value) =>
+    remaining.delete(value),
+  );
+  if (franchises.length) {
+    groups.push({
+      label: entertainment,
+      options: [
+        {
+          label: entertainmentFilter.label,
+          values: remaining.delete(entertainment)
+            ? [entertainment, ...franchises]
+            : franchises,
+        },
+        ...franchises.map((value) => ({ label: value, values: [value] })),
       ],
     });
   }

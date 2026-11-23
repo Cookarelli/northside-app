@@ -1,3 +1,4 @@
+import { entertainmentCollection } from "../../../packages/customer-contracts/src/merchandising";
 export type Money = { amount: string; currencyCode: string };
 export type PageInfo = { hasNextPage: boolean; endCursor: string | null };
 export type Connection<T> = { nodes: T[]; pageInfo: PageInfo };
@@ -44,6 +45,7 @@ export type Browse = {
   q?: string;
   category?: string;
   collection?: string;
+  group?: typeof entertainmentCollection;
   after?: string;
   collectionsAfter?: string;
 };
@@ -74,6 +76,7 @@ export function safeShopBack(value: unknown) {
       "q",
       "category",
       "collection",
+      "group",
       "after",
       "collectionsAfter",
       "page",

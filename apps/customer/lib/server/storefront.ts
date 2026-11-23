@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  entertainmentCollection,
+  entertainmentTag,
+} from "../../../../packages/customer-contracts/src/merchandising";
 import type {
   Browse,
   Cart,
@@ -59,7 +63,8 @@ export async function browse(query: Query, input: Browse) {
     { after: cursor(input.collectionsAfter) },
   );
   let products: Connection<Merchandise>;
-  if (input.collection && !input.q) {
+  const entertainment = input.group === entertainmentCollection;
+  if (input.collection && !input.q && !entertainment) {
     const result = await query<{
       collection: { products: Connection<Merchandise> } | null;
     }>(
@@ -76,6 +81,7 @@ export async function browse(query: Query, input: Browse) {
   } else {
     const filter = [
       input.q ? textFilter(input.q) : "",
+      entertainment ? `tag:${textFilter(entertainmentTag)}` : "",
       input.category ? `product_type:${textFilter(input.category)}` : "",
     ]
       .filter(Boolean)

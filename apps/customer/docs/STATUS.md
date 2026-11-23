@@ -1544,3 +1544,37 @@ current role and bucket settings, and current Shopify native OAuth on physical
 devices remain unverified. The earlier native callback probe reported
 `redirect_uri mismatch`. The existing approved staging customer-service
 window has expired.
+
+## November 23, 2026 — P07 Disney merchandising (A17)
+
+The Square export puts literal `Star Wars\, UFC\, Other..` in both category
+columns for token `75LL2SBL2WN37LJQWPG57WH2`. The Shopify import carried that
+combined type and its loose labels onto the existing Disney box. The October
+cleanup added `ns:group:entertainment` and `ns:year:2025`, and the October 29
+draft generator carried Shopify Type and Tags forward. The app and web then
+used the exact Product Type as a browse facet.
+
+The candidate import preparation checks the existing product
+`15993258180977`, variant `64522017407345`, SKU `410816P`, UPC
+`887521146345`, and handle. It routes the existing variant away from the
+full CSV and produces a product-level Type and Tags plan for review. The
+new type and franchise tag are `Disney`. The approved Entertainment
+tag, year, migration and other operational tags are retained. The web shop
+queries the Entertainment tag within its Headless publication and the app's
+Entertainment picker uses the exact Disney facet. Shopify's own Entertainment
+collection is available on Online Store. The Disney product's separate
+publication exclusion still applies there.
+
+The November 23 live readback shows an active product with $49.95 price,
+$26.00 unit cost, zero tracked Retail Floor stock, one image, and existing
+POS, Shop and Headless publications. Online Store and Fanatics Collect
+Storefront are excluded. The candidate fixture exercises channel-scoped
+listing and detail with the metadata change. Live Shopify was read only.
+
+The Marvel Studios Chrome Value Box and Chrome Star Wars Hobby Box controls
+belong to Entertainment. Both carry the old compound type and loose labels
+in Shopify. The genuine Stadium Club UFC Mega Box meets the UFC rule
+(`ns:group:ufc` and Sports Trading Cards taxonomy). The candidate operation
+scopes the metadata correction to one existing Disney product. Brody still
+owns the wider assignment of legacy mixed records, the wrestling versus UFC
+split, and any standard-taxonomy update beyond this browse fix.

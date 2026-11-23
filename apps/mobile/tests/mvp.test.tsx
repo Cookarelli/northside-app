@@ -29,6 +29,7 @@ import Product from "../src/app/product/[handle]";
 import Privacy from "../src/app/privacy";
 import Events from "../src/app/events";
 import { MvpProvider } from "../src/mvp/Provider";
+import { categoryGroups } from "../src/mvp/catalog-filters";
 import { MobileApi } from "../src/api/client";
 import { MobileFailure } from "../src/api/client";
 import { AuthController, type AuthPorts } from "../src/auth/controller";
@@ -1740,6 +1741,102 @@ describe("customer mobile MVP with simulated services", () => {
       expect(screen.getByText(/No matches on this page/)).toBeVisible(),
     );
     expect(screen.getByRole("button", { name: "Next products" })).toBeVisible();
+  });
+  it("browses Entertainment and filters Disney by its exact Shopify product type", async () => {
+    const h = harness();
+    const other = "Star Wars, UFC, Other..";
+    const legacyOnly = categoryGroups(["Entertainment", "UFC", other]);
+    expect(legacyOnly.groups).toEqual([]);
+    expect(legacyOnly.options).toEqual([
+      { label: "Entertainment", values: ["Entertainment"] },
+      { label: "Star Wars, UFC, Other", values: [other] },
+      { label: "UFC", values: ["UFC"] },
+    ]);
+    const fixtureProducts = [
+      ["Disney", "Synthetic Disney value box"],
+      ["Marvel", "Synthetic Marvel box"],
+      ["Star Wars", "Synthetic Star Wars box"],
+      ["UFC", "Synthetic UFC box"],
+      [other, "Synthetic legacy category box"],
+    ].map(([productType, title], index) => {
+      const fixture = product();
+      const id = "gid://shopify/Product/" + (index + 101);
+      const handle = "synthetic-category-" + index;
+      return {
+        ...fixture,
+        id,
+        title,
+        handle,
+        productPath: "/shop/" + handle,
+        productType,
+        variants: {
+          ...fixture.variants,
+          nodes: fixture.variants.nodes.map((variant, number) => ({
+            ...variant,
+            id: "gid://shopify/ProductVariant/" + (index * 2 + number + 1011),
+            productId: id,
+          })),
+        },
+      };
+    });
+    const request = h.request.getMockImplementation()!;
+    h.request.mockImplementation(async (url, init) => {
+      const endpoint = new URL(String(url));
+      if (!endpoint.pathname.endsWith("/catalog")) return request(url, init);
+      const category = endpoint.searchParams.get("category");
+      return new Response(
+        JSON.stringify({
+          contractVersion,
+          kind: "catalog",
+          products: fixtureProducts.filter(
+            (item) => !category || item.productType === category,
+          ),
+          pageInfo: { hasNextPage: false, endCursor: null },
+          categories: fixtureProducts.map((item) => item.productType),
+          observedAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 60000).toISOString(),
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+    });
+
+    await renderApp(h, "/");
+    await fireEvent.press(
+      screen.getByRole("link", { name: "Browse Entertainment" }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Entertainment categories" }),
+      ).toBeVisible();
+      expect(screen.getByText("Synthetic Disney value box")).toBeVisible();
+    });
+    expect(screen.getByText("Synthetic Marvel box")).toBeVisible();
+    expect(screen.getByText("Synthetic Star Wars box")).toBeVisible();
+    expect(screen.queryByText("Synthetic UFC box")).toBeNull();
+    expect(screen.queryByText("Synthetic legacy category box")).toBeNull();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Entertainment categories" }),
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Entertainment" }));
+    expect(screen.getByRole("radio", { name: "Marvel" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Star Wars" })).toBeVisible();
+    expect(screen.queryByRole("radio", { name: "UFC" })).toBeNull();
+    expect(
+      screen.queryByRole("radio", { name: "Star Wars, UFC, Other" }),
+    ).toBeNull();
+    const previousRequests = h.request.mock.calls.length;
+    await fireEvent.press(screen.getByRole("radio", { name: "Disney" }));
+    await waitFor(() => {
+      expect(screen.getByText("Synthetic Disney value box")).toBeVisible();
+      expect(screen.queryByText("Synthetic Marvel box")).toBeNull();
+    });
+    const filters = h.request.mock.calls
+      .slice(previousRequests)
+      .map(([url]) => new URL(String(url)))
+      .filter((url) => url.pathname.endsWith("/catalog"))
+      .map((url) => url.searchParams.get("category"));
+    expect(filters).toEqual(["Disney"]);
   });
   it("combines search with both exact Other category values and keeps their cursors separate", async () => {
     const h = harness();

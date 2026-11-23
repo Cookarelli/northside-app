@@ -1,3 +1,4 @@
+import { entertainmentCollection } from "../../../../packages/customer-contracts/src/merchandising";
 import { ShopPage } from "@/components/preview";
 import { LiveShop } from "@/components/live-shop";
 import { fixturesAllowed } from "@/lib/policy.mjs";
@@ -19,6 +20,10 @@ export default async function Page({
           q: one("q"),
           category: one("category"),
           collection: one("collection"),
+          group:
+            one("group") === entertainmentCollection
+              ? entertainmentCollection
+              : undefined,
           after: one("after"),
           collectionsAfter: one("collectionsAfter"),
         }}

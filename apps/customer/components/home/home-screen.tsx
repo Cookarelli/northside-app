@@ -1,3 +1,4 @@
+import { entertainmentCollection } from "../../../../packages/customer-contracts/src/merchandising";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -28,7 +29,7 @@ const categories = [
     title: "Entertainment",
     detail: "A little more you",
     image: "/home/entertainment.webp",
-    href: "/shop?q=Entertainment",
+    href: `/shop?group=${entertainmentCollection}`,
   },
 ] as const;
 
