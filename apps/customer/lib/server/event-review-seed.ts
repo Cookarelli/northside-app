@@ -35,12 +35,12 @@ const events = [
   },
   {
     slug: "food-drive",
-    title: "Northside Food Drive",
+    title: "Cans for Cards",
     local_date: "2026-11-27",
     description:
       "Northside Collectibles is planning a food drive for the holiday season.",
     editor_notes:
-      "Working names heard: Cans for Cards and Cans for Cardboard. Confirm the final name, charity partner, who provides the bin and where it goes, accepted items, the intended November 27 start and the end date, and any card exchange terms, limits and eligibility. No exchange is approved.",
+      "Name confirmed November 23. Confirm the charity partner, who provides the bin and where it goes, accepted items, the intended November 27 start and the end date, and any card exchange terms, limits and eligibility. No exchange is approved.",
   },
   {
     slug: "trade-night",
