@@ -292,7 +292,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
       favicon: "./assets/icon.png",
     },
     plugins: [
-      "./plugins/withNorthsideBarcodeCamera.cjs",
+      ...(internalGuest ? [] : ["./plugins/withNorthsideBarcodeCamera.cjs"]),
       "expo-router",
       [
         "expo-camera",

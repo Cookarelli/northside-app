@@ -27,6 +27,7 @@ describe("public native configuration boundary", () => {
     expect(config.extra?.mobile.authReturnUri).toBeUndefined();
     expect(config.extra?.mobile.shopCheckout).toBeUndefined();
     expect(config.scheme).toBe("northside-collectibles");
+    expect(config.plugins).toContain("./plugins/withNorthsideBarcodeCamera.cjs");
     for (const override of [
       { MOBILE_APP_VARIANT: "preview" },
       { MOBILE_PRODUCTION_API_ORIGIN: "" },
@@ -62,6 +63,14 @@ describe("public native configuration boundary", () => {
       bundleIdentifier: "com.northsidecollectibles.customer.preview",
       buildNumber: "16",
     });
+    expect(config.plugins).not.toContain("./plugins/withNorthsideBarcodeCamera.cjs");
+    const connectedPreview = createAppConfig({
+      ...settings,
+      MOBILE_INTERNAL_IOS_GUEST_ONLY: "false",
+      MOBILE_RELEASE_CANDIDATE: "true",
+      MOBILE_PREVIEW_API_ORIGIN: "https://preview.example.test",
+    });
+    expect(connectedPreview.plugins).toContain("./plugins/withNorthsideBarcodeCamera.cjs");
     expect(config.extra?.mobile.authReturnUri).toBeUndefined();
     expect(config.extra?.mobile.shopCheckout).toBeUndefined();
     for (const override of [
