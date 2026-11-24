@@ -9,6 +9,8 @@ import { CatalogPhoto } from "../../mvp/CatalogPhoto";
 import { displayProductTitle } from "../../mvp/product-title";
 import { useShopCart, useShopCheckoutEnabled } from "../../shopping/Provider";
 import { shopCartMessage } from "../../shopping/messages";
+import { ExternalAction } from "../../mvp/ExternalAction";
+import { isGuestRelease } from "../../guest-release";
 
 function ShopProductAction({
   variantId,
@@ -89,6 +91,7 @@ export default function ProductScreen() {
     [after, setAfter] = useState<string>(),
     [imageAttempt, setImageAttempt] = useState(0);
   const shopCheckout = useShopCheckoutEnabled();
+  const guestRelease = isGuestRelease();
   const resource = useResource(
     (api, signal) => api.product(handle, after, signal),
     handle + ":" + (after ?? ""),
@@ -108,7 +111,7 @@ export default function ProductScreen() {
       description={
         product?.publication === "draft"
           ? "Private selection. Catalog prices are shown for review."
-          : shopCheckout
+          : shopCheckout || guestRelease
             ? undefined
             : "Current published merchandise. No purchase or reservation."
       }
@@ -255,7 +258,13 @@ export default function ProductScreen() {
               resource.reload();
             }}
           />
-          {!shopCheckout && (
+          {guestRelease ? (
+            <ExternalAction
+              appearance="storefront"
+              label="View product on our website"
+              url={`https://northsidecollectibles.com/products/${encodeURIComponent(product.handle)}`}
+            />
+          ) : !shopCheckout && (
             <Text style={ui.copy}>
               Checkout is not enabled in this version.
             </Text>

@@ -20,6 +20,7 @@ import { ProductTile, ResourceState, ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
 import { EventsSection } from "../../mvp/EventsSection";
 import { storefront } from "../../theme";
+import { isGuestRelease } from "../../guest-release";
 
 // Approved website category artwork is navigation imagery, not stock evidence.
 const categories = [
@@ -79,6 +80,7 @@ export default function HomeScreen() {
   );
   const info = useResource((api, signal) => api.info(signal), "home-info");
   const breaksUrl = Constants.expoConfig?.extra?.mobile?.breaksUrl;
+  const guestRelease = isGuestRelease();
   return (
     <Screen
       appearance="storefront"
@@ -130,6 +132,19 @@ export default function HomeScreen() {
         <Text style={styles.caption}>FOR THE LOVE OF THE COLLECTION</Text>
       }
     >
+      {guestRelease && (
+        <Card appearance="storefront">
+          <Text style={styles.copy}>
+            Browse products and events in the app. Visit our website to shop
+            online or access your account.
+          </Text>
+          <ExternalAction
+            appearance="storefront"
+            label="Visit Northside’s website"
+            url="https://northsidecollectibles.com"
+          />
+        </Card>
+      )}
       <View style={styles.section}>
         <SectionHeading eyebrow="Find your thing" title="Shop by category" />
         <ScrollView
@@ -352,42 +367,46 @@ export default function HomeScreen() {
           onPress={() => scrollToSection(events.current)}
         />
       </View>
-      <View style={styles.section}>
-        <SectionHeading
-          eyebrow="Northside Rewards"
-          title="Your hobby has its perks."
-        />
-        <Text style={styles.copy}>
-          Keep your collection moving. Keep your rewards close.
-        </Text>
-        <FeatureLink
-          appearance="storefront"
-          href="/wallet"
-          icon="wallet"
-          title="Your Northside wallet"
-          detail="View your rewards and balances."
-        />
-      </View>
-      <View style={styles.section}>
-        <SectionHeading
-          eyebrow="For the love of the collection"
-          title="Your Northside"
-        />
-        <FeatureLink
-          appearance="storefront"
-          href="/scan"
-          icon="scan"
-          title="Find a card"
-          detail="Scan a barcode or enter a code."
-        />
-        <FeatureLink
-          appearance="storefront"
-          href="/account"
-          icon="account"
-          title="Your collecting journey"
-          detail="Orders, grading and services."
-        />
-      </View>
+      {!guestRelease && (
+        <>
+          <View style={styles.section}>
+            <SectionHeading
+              eyebrow="Northside Rewards"
+              title="Your hobby has its perks."
+            />
+            <Text style={styles.copy}>
+              Keep your collection moving. Keep your rewards close.
+            </Text>
+            <FeatureLink
+              appearance="storefront"
+              href="/wallet"
+              icon="wallet"
+              title="Your Northside wallet"
+              detail="View your rewards and balances."
+            />
+          </View>
+          <View style={styles.section}>
+            <SectionHeading
+              eyebrow="For the love of the collection"
+              title="Your Northside"
+            />
+            <FeatureLink
+              appearance="storefront"
+              href="/scan"
+              icon="scan"
+              title="Find a card"
+              detail="Scan a barcode or enter a code."
+            />
+            <FeatureLink
+              appearance="storefront"
+              href="/account"
+              icon="account"
+              title="Your collecting journey"
+              detail="Orders, grading and services."
+            />
+          </View>
+        </>
+      )}
     </Screen>
   );
 }

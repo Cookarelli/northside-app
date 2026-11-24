@@ -9,6 +9,7 @@ import {
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { MobileApi } from "../api/client";
+import { isGuestRelease } from "../guest-release";
 import { useCustomerAuth } from "../auth/Provider";
 import { useMvp } from "../mvp/Provider";
 import { usePrivatePreview } from "../private-preview/context";
@@ -24,15 +25,17 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
   const { api, active } = useMvp();
   const { controller: auth, state: authState } = useCustomerAuth();
   const privatePreview = usePrivatePreview();
+  const guestRelease = isGuestRelease();
   const identity = auth.shoppingIdentity();
   const commerce = useMemo(
-    () => (privatePreview ? null : configuredCommerceApi()),
-    [privatePreview],
+    () => (privatePreview || guestRelease ? null : configuredCommerceApi()),
+    [privatePreview, guestRelease],
   );
   const connectedRc =
     Constants.expoConfig?.extra?.mobile?.releaseCandidate === true &&
     api instanceof MobileApi &&
-    !privatePreview;
+    !privatePreview &&
+    !guestRelease;
   const storageApi =
     commerce ??
     (connectedRc && ["signed_out", "authenticated"].includes(authState.status)
@@ -45,7 +48,7 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
   const controller = useMemo(
     () =>
       new ShoppingController(
-        !privatePreview && (commerce || api instanceof MobileApi)
+        !privatePreview && !guestRelease && (commerce || api instanceof MobileApi)
           ? (action, token, signal) =>
               auth.shoppingOn(
                 commerce ?? (api as MobileApi),
@@ -67,6 +70,7 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
       auth,
       identity,
       privatePreview,
+      guestRelease,
       commerce,
       storageApi,
       storageIdentity,
@@ -75,7 +79,8 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
   const shopEnabled =
     Constants.expoConfig?.extra?.mobile?.shopCheckout === true &&
     Platform.OS !== "web" &&
-    !privatePreview;
+    !privatePreview &&
+    !guestRelease;
   const shopPrincipal = shopEnabled ? auth.shopStoragePrincipal() : null;
   const shopApi =
     shopEnabled && shopPrincipal && api instanceof MobileApi ? api : null;

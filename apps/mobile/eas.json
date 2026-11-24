@@ -70,7 +70,9 @@
           "MOBILE_PRODUCTION_SCHEME": "northside-collectibles",
           "MOBILE_EXPO_OWNER": "northside-collectibles",
           "MOBILE_EAS_PROJECT_ID": "ecfde92e-a01e-4158-b0ce-13908afa39ab",
-          "MOBILE_IDENTIFIERS_APPROVED": "true"
+          "MOBILE_IDENTIFIERS_APPROVED": "true",
+          "MOBILE_PRODUCTION_GUEST_ONLY": "true",
+          "MOBILE_IOS_BUILD_NUMBER": "16"
         }
       },
       "android": {

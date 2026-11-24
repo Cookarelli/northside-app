@@ -52,6 +52,15 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const prefix = `MOBILE_${selected.toUpperCase()}`;
   const origin = apiOrigin(env[`${prefix}_API_ORIGIN`], selected);
   const shopCheckout = env[`${prefix}_SHOP_CHECKOUT`] === "true";
+  const guestRelease = env.MOBILE_PRODUCTION_GUEST_ONLY === "true";
+  if (
+    guestRelease &&
+    (selected !== "production" ||
+      !origin ||
+      shopCheckout ||
+      (env.EAS_BUILD === "true" && env.EAS_BUILD_PLATFORM !== "ios"))
+  )
+    throw new Error("Guest release requires a production iOS API and checkout disabled.");
   if (shopCheckout && !origin)
     throw new Error("Shop checkout requires a connected customer API.");
   const breaksUrl = env[`${prefix}_BREAKS_URL`];
@@ -320,7 +329,10 @@ export function createAppConfig(env: Environment): ExpoConfig {
         ...(origin ? { apiOrigin: origin } : {}),
         ...(shopCheckout ? { shopCheckout: true } : {}),
         ...(breaksUrl ? { breaksUrl } : {}),
-        ...(scheme ? { authReturnUri: `${scheme}://auth/return` } : {}),
+        ...(guestRelease ? { guestRelease: true } : {}),
+        ...(scheme && !guestRelease
+          ? { authReturnUri: `${scheme}://auth/return` }
+          : {}),
         apiBasePath: "/api/mobile/v1",
         catalogContractVersion: "northside.catalog.v1",
         servicesConnected: false,

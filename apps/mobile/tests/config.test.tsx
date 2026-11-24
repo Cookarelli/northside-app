@@ -11,6 +11,32 @@ describe("public native configuration boundary", () => {
     expect(createAppConfig({ ...settings, MOBILE_APP_VARIANT: "preview" }).extra?.mobile.shopCheckout).toBeUndefined();
     expect(() => createAppConfig({ MOBILE_PREVIEW_SHOP_CHECKOUT: "true", MOBILE_APP_VARIANT: "preview" })).toThrow(/connected customer API/);
   });
+  it("configures production iOS guest browsing with no login or checkout", () => {
+    const settings = {
+      MOBILE_APP_VARIANT: "production",
+      MOBILE_PRODUCTION_API_ORIGIN: "https://api.northsidecollectibles.com",
+      MOBILE_PRODUCTION_SCHEME: "northside-collectibles",
+      MOBILE_PRODUCTION_GUEST_ONLY: "true",
+    };
+    const config = createAppConfig(settings);
+    expect(config.extra?.mobile).toMatchObject({
+      variant: "production",
+      guestRelease: true,
+      apiOrigin: "https://api.northsidecollectibles.com",
+    });
+    expect(config.extra?.mobile.authReturnUri).toBeUndefined();
+    expect(config.extra?.mobile.shopCheckout).toBeUndefined();
+    expect(config.scheme).toBe("northside-collectibles");
+    for (const override of [
+      { MOBILE_APP_VARIANT: "preview" },
+      { MOBILE_PRODUCTION_API_ORIGIN: "" },
+      { MOBILE_PRODUCTION_SHOP_CHECKOUT: "true" },
+      { EAS_BUILD: "true", EAS_BUILD_PLATFORM: "android" },
+    ]) {
+      expect(() => createAppConfig({ ...settings, ...override })).toThrow(/Guest release/);
+    }
+  });
+
   it("keeps sample scan rehearsal confined to local development and out of EAS builds", () => {
     const local = { MOBILE_SCAN_REHEARSAL: "true", MOBILE_DEVELOPMENT_API_ORIGIN: "http://127.0.0.1:8098" };
     expect(createAppConfig(local).extra?.mobile.scanRehearsal).toBe(true);
