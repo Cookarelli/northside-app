@@ -6,7 +6,29 @@ import { useCustomerAuth } from "../auth/Provider";
 import { useResource } from "../mvp/Provider";
 import { ExternalAction } from "../mvp/ExternalAction";
 import { ResourceState, storefrontUi as ui } from "../mvp/Components";
+import { isGuestRelease } from "../guest-release";
+
 export default function PrivacyScreen() {
+  if (!isGuestRelease()) return <CustomerPrivacyScreen />;
+
+  return (
+    <Screen eyebrow="Your information" title="Privacy">
+      <ExternalAction
+        appearance="storefront"
+        url="https://northsidecollectibles.com/policies/privacy-policy"
+        label="Read Northside privacy policy"
+      />
+      <ActionLink
+        appearance="storefront"
+        href="/"
+        label="Back to Home"
+        secondary
+      />
+    </Screen>
+  );
+}
+
+function CustomerPrivacyScreen() {
   const { state, controller } = useCustomerAuth(),
     [typed, setTyped] = useState({ key: "", value: "" });
   const principal = controller.accountPrincipal();

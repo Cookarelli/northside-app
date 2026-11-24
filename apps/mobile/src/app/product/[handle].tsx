@@ -261,8 +261,14 @@ export default function ProductScreen() {
           {guestRelease ? (
             <ExternalAction
               appearance="storefront"
-              label="View product on our website"
-              url={`https://northsidecollectibles.com/products/${encodeURIComponent(product.handle)}`}
+              label={
+                product.onlineStoreUrl
+                  ? "View product on our website"
+                  : "Shop on Northside’s website"
+              }
+              url={
+                product.onlineStoreUrl ?? "https://northsidecollectibles.com/collections/all"
+              }
             />
           ) : !shopCheckout && (
             <Text style={ui.copy}>
