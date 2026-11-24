@@ -3,7 +3,6 @@ import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "../../components/Icon";
 import { colors, storefront } from "../../theme";
-import { isGuestRelease } from "../../guest-release";
 
 const icons: Record<string, IconName> = {
   index: "home",
@@ -40,11 +39,9 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="shop" options={{ title: "Shop" }} />
-      <Tabs.Protected guard={!isGuestRelease()}>
-        <Tabs.Screen name="scan" options={{ title: "Scan" }} />
-        <Tabs.Screen name="wallet" options={{ title: "Wallet" }} />
-        <Tabs.Screen name="account" options={{ title: "Account" }} />
-      </Tabs.Protected>
+      <Tabs.Screen name="scan" options={{ title: "Scan" }} />
+      <Tabs.Screen name="wallet" options={{ title: "Wallet" }} />
+      <Tabs.Screen name="account" options={{ title: "Account" }} />
     </Tabs>
   );
 }

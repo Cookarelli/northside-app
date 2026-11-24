@@ -7,6 +7,9 @@ import { MobileApi } from "../src/api/client";
 import RootLayout from "../src/app/_layout";
 import TabLayout from "../src/app/(tabs)/_layout";
 import Home from "../src/app/(tabs)/index";
+import Scan from "../src/app/(tabs)/scan";
+import Wallet from "../src/app/(tabs)/wallet";
+import Account from "../src/app/(tabs)/account";
 import Privacy from "../src/app/privacy";
 import Product from "../src/app/product/[handle]";
 import { MvpProvider } from "../src/mvp/Provider";
@@ -32,9 +35,9 @@ const routes = {
   "(tabs)/_layout": TabLayout,
   "(tabs)/index": Home,
   "(tabs)/shop": () => <Text>Public shop opened</Text>,
-  "(tabs)/scan": PrivateScreen,
-  "(tabs)/wallet": PrivateScreen,
-  "(tabs)/account": PrivateScreen,
+  "(tabs)/scan": Scan,
+  "(tabs)/wallet": Wallet,
+  "(tabs)/account": Account,
   "account/my-cards": PrivateScreen,
   "my-cards/index": PrivateScreen,
   "auth/return": PrivateScreen,
@@ -45,7 +48,7 @@ const routes = {
   "product/[handle]": Product,
 };
 
-it("shows guest Home with Shop, Events, and the website action", async () => {
+it("shows all five tabs and the public guest Home actions", async () => {
   await renderRouter(routes, { initialUrl: "/" });
   expect(
     screen.getByText(/Browse products and events in the app/),
@@ -53,18 +56,36 @@ it("shows guest Home with Shop, Events, and the website action", async () => {
   expect(
     screen.getByRole("button", { name: "Visit Northside’s website" }),
   ).toBeVisible();
-  expect(screen.getByText("Shop")).toBeVisible();
+  for (const label of ["Home", "Shop", "Scan", "Wallet", "Account"]) {
+    expect(screen.getByText(label)).toBeVisible();
+  }
   expect(screen.getByText("Open events")).toBeVisible();
   for (const privateLabel of [
-    "Scan",
-    "Wallet",
-    "Account",
     "Find a card",
     "Your Northside wallet",
     "Your collecting journey",
   ]) {
     expect(screen.queryByText(privateLabel)).toBeNull();
   }
+});
+
+it.each([
+  ["/account", "Contact Northside support"],
+  ["/wallet", "Ask about Northside Cash"],
+])("opens %s and performs its public action signed out", async (initialUrl, label) => {
+  await renderRouter(routes, { initialUrl });
+  await fireEvent.press(screen.getByRole("button", { name: label }));
+  expect(mockOpenBrowser).toHaveBeenCalledWith(
+    "https://northsidecollectibles.com/pages/contact",
+  );
+  expect(screen.queryByText("Private screen opened")).toBeNull();
+});
+
+it("opens the Scan tab with catalog and support actions when lookup is unavailable", async () => {
+  await renderRouter(routes, { initialUrl: "/scan" });
+  expect(await screen.findByText("Barcode lookup unavailable")).toBeVisible();
+  expect(screen.getByText("Search products")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Contact Northside support" })).toBeVisible();
 });
 
 it.each([
@@ -169,9 +190,6 @@ it.each([
 );
 
 it.each([
-  "/scan",
-  "/wallet",
-  "/account",
   "/account/my-cards",
   "/my-cards",
   "/auth/return",

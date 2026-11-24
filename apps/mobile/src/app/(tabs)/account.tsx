@@ -11,6 +11,7 @@ import { AccountTermsPanel } from "../../auth/AccountTermsPanel";
 import { useResource } from "../../mvp/Provider";
 import { ExternalAction } from "../../mvp/ExternalAction";
 import { storefront } from "../../theme";
+import { isGuestRelease } from "../../guest-release";
 
 const messages: Record<string, string> = {
   cancelled: "Sign-in was cancelled. You can try again.",
@@ -30,6 +31,32 @@ const messages: Record<string, string> = {
     "The account terms changed before your acceptance was saved.",
 };
 export default function AccountScreen() {
+  return isGuestRelease() ? <StoreAccountScreen /> : <ConnectedAccountScreen />;
+}
+
+function StoreAccountScreen() {
+  return (
+    <Screen
+      eyebrow="Your Northside"
+      title="Account"
+      description="Get help with your Northside account and online orders."
+    >
+      <ExternalAction
+        appearance="storefront"
+        url="https://northsidecollectibles.com/pages/contact"
+        label="Contact Northside support"
+      />
+      <ActionLink
+        appearance="storefront"
+        href="/privacy"
+        label="Privacy policy"
+        secondary
+      />
+    </Screen>
+  );
+}
+
+function ConnectedAccountScreen() {
   const { controller, state } = useCustomerAuth();
   const router = useRouter(),
     [reviewIdentity, setReviewIdentity] = useState("");

@@ -31,10 +31,13 @@ import type { ShoppingAction } from "@northside/customer-contracts/shopping";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
 import { ActionLink, Button, Card } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
+import { StatePanel } from "../../components/StatePanel";
 import { useMvp } from "../../mvp/Provider";
 import { money, storefrontUi as ui } from "../../mvp/Components";
+import { ExternalAction } from "../../mvp/ExternalAction";
 import { useCustomerAuth } from "../../auth/Provider";
 import { MobileFailure } from "../../api/client";
+import { isGuestRelease } from "../../guest-release";
 import { useShopping } from "../../shopping/Provider";
 import { CartView } from "../../shopping/CartView";
 import {
@@ -88,10 +91,95 @@ const missTtlMs = 30_000;
 const queuedFrameTtlMs = 2_000;
 
 export default function ScanScreen() {
+  return isGuestRelease() ? <GuestScanScreen /> : <BarcodeLookupScreen />;
+}
+
+function GuestScanScreen() {
+  const { api, active } = useMvp();
+  const [capability, setCapability] = useState<
+    "checking" | "enabled" | "disabled" | "error"
+  >("checking");
+  const [attempt, setAttempt] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!api || !active) return;
+      const request = new AbortController();
+      setCapability("checking");
+      void api.info(request.signal).then(
+        (info) => {
+          if (!request.signal.aborted)
+            setCapability(info.scanLookupConfigured ? "enabled" : "disabled");
+        },
+        () => {
+          if (!request.signal.aborted) setCapability("error");
+        },
+      );
+      return () => {
+        request.abort();
+        setCapability("checking");
+      };
+    }, [api, active, attempt]),
+  );
+
+  if (api && active && capability === "enabled")
+    return <BarcodeLookupScreen readOnly />;
+
+  const checking = Boolean(api && active && capability === "checking");
+  return (
+    <Screen
+      eyebrow="In-store shopping"
+      title="Scan a barcode"
+      introSize="minimal"
+    >
+      <StatePanel
+        appearance="storefront"
+        icon="scan"
+        state={
+          checking
+            ? {
+                status: "loading",
+                title: "Checking barcode lookup",
+                message: "Checking whether the store can look up barcodes.",
+              }
+            : {
+                status: "unavailable",
+                title: "Barcode lookup unavailable",
+                message:
+                  "Search by product name or contact Northside for help identifying an item.",
+              }
+        }
+      />
+      {capability === "error" && (
+        <Button
+          appearance="storefront"
+          secondary
+          label="Check again"
+          onPress={() => setAttempt((value) => value + 1)}
+        />
+      )}
+      <ActionLink
+        appearance="storefront"
+        href="/shop"
+        label="Search products"
+      />
+      <ExternalAction
+        appearance="storefront"
+        url="https://northsidecollectibles.com/pages/contact"
+        label="Contact Northside support"
+      />
+    </Screen>
+  );
+}
+
+function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
   const { api, active } = useMvp();
   const { controller: auth } = useCustomerAuth();
   const { controller: shopping, state: cart } = useShopping();
   const identity = auth.shoppingIdentity();
+  const enhancedCamera =
+    !readOnly ||
+    Constants.expoConfig?.extra?.mobile?.guestScanStockCamera !== true;
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const navigation = useNavigation<ScanNavigation>();
   const { height } = useWindowDimensions();
@@ -530,6 +618,7 @@ export default function ScanScreen() {
     void startRef.current(false);
   }
   function openCart() {
+    if (readOnly) return;
     resumeOnActive.current = false;
     pause();
     viewRef.current = "cart";
@@ -538,6 +627,7 @@ export default function ScanScreen() {
   }
   async function add() {
     if (
+      readOnly ||
       !focusRef.current ||
       !activeRef.current ||
       viewRef.current !== "scan" ||
@@ -607,10 +697,29 @@ export default function ScanScreen() {
   const count =
     cart.cart?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
   const canAdd =
+    !readOnly &&
     cart.status !== "unconfigured" &&
     cart.status !== "paused" &&
     !cart.needsRefresh &&
     !cart.cart?.handoff;
+  const activeItem =
+    result?.data.kind === "active-item" ? result.data.product : null;
+  const detail =
+    readOnly && result?.data.kind === "product-detail"
+      ? result.data.product
+      : null;
+  const detailVariant = detail?.variants.nodes.find(
+    (variant) => variant.id === selected,
+  );
+  const counterItem =
+    activeItem ??
+    (detail && detailVariant
+      ? {
+          title: detail.title,
+          variantTitle: detailVariant.title,
+          price: detailVariant.price,
+        }
+      : null);
   return (
     <Screen
       scrollRef={scrollRef}
@@ -622,38 +731,40 @@ export default function ScanScreen() {
         setViewportHeight(event.nativeEvent.layout.height)
       }
     >
-      <View accessibilityRole="tablist" style={styles.tabs}>
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityState={{ selected: view === "scan" }}
-          style={[ui.chip, styles.tab, view === "scan" && ui.selected]}
-          onPress={() => {
-            viewRef.current = "scan";
-            setView("scan");
-            nextItem();
-          }}
-        >
-          <Text style={[ui.label, view === "scan" && ui.selectedLabel]}>
-            Scan
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityState={{ selected: view === "cart" }}
-          style={[ui.chip, styles.tab, view === "cart" && ui.selected]}
-          onPress={openCart}
-        >
-          <Text style={[ui.label, view === "cart" && ui.selectedLabel]}>
-            Cart{count ? ` (${count})` : ""}
-          </Text>
-        </Pressable>
-      </View>
+      {!readOnly && (
+        <View accessibilityRole="tablist" style={styles.tabs}>
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: view === "scan" }}
+            style={[ui.chip, styles.tab, view === "scan" && ui.selected]}
+            onPress={() => {
+              viewRef.current = "scan";
+              setView("scan");
+              nextItem();
+            }}
+          >
+            <Text style={[ui.label, view === "scan" && ui.selectedLabel]}>
+              Scan
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: view === "cart" }}
+            style={[ui.chip, styles.tab, view === "cart" && ui.selected]}
+            onPress={openCart}
+          >
+            <Text style={[ui.label, view === "cart" && ui.selectedLabel]}>
+              Cart{count ? ` (${count})` : ""}
+            </Text>
+          </Pressable>
+        </View>
+      )}
       {Constants.expoConfig?.extra?.mobile?.scanRehearsal === true && (
         <Text style={styles.rehearsal}>
           LOCAL REHEARSAL · SYNTHETIC TEST ITEMS
         </Text>
       )}
-      {view === "cart" ? (
+      {!readOnly && view === "cart" ? (
         <CartView
           kind="scan"
           controller={shopping}
@@ -672,7 +783,9 @@ export default function ScanScreen() {
                 Aim the barcode at the shelf tag
               </Text>
               <Text style={styles.guidance}>
-                If it looks blurry, move back and try 2x.
+                {enhancedCamera
+                  ? "If it looks blurry, move back and try 2x."
+                  : "If it looks blurry, move the barcode farther from the camera."}
               </Text>
             </View>
           )}
@@ -683,6 +796,7 @@ export default function ScanScreen() {
             camera === "running" ? (
               <BarcodeCamera
                 key={cameraEpoch}
+                enhancedControls={enhancedCamera}
                 frameStyle={[
                   styles.camera,
                   {
@@ -808,17 +922,17 @@ export default function ScanScreen() {
                 }}
               />
             )}
-          {result?.data.kind === "active-item" && (
+          {counterItem && (
             <Card appearance="storefront">
               <Text accessibilityLiveRegion="polite" style={ui.label}>
                 Product found
               </Text>
-              <Text style={ui.label}>{result.data.product.title}</Text>
-              {result.data.product.variantTitle !== "Default Title" && (
-                <Text style={ui.copy}>{result.data.product.variantTitle}</Text>
+              <Text style={ui.label}>{counterItem.title}</Text>
+              {counterItem.variantTitle !== "Default Title" && (
+                <Text style={ui.copy}>{counterItem.variantTitle}</Text>
               )}
               <Text style={ui.copy}>
-                {money(result.data.product.price.amountCents)}
+                {money(counterItem.price.amountCents)}
               </Text>
               <Text style={ui.copy}>
                 Ask an associate to check availability and ring this up at the
@@ -832,7 +946,7 @@ export default function ScanScreen() {
               />
             </Card>
           )}
-          {result?.data.kind === "product-detail" && (
+          {!readOnly && result?.data.kind === "product-detail" && (
             <ScanProduct
               data={result.data}
               selected={selected}
@@ -858,20 +972,22 @@ export default function ScanScreen() {
               }
             />
           )}
-          {cart.error && !error && (
+          {!readOnly && cart.error && !error && (
             <Text accessibilityRole="alert" style={ui.copy}>
               {shoppingMessage(cart.error)}
             </Text>
           )}
-          <Button
-            appearance="storefront"
-            label={
-              cart.needsRefresh
-                ? "Review items · refresh needed"
-                : `Review items (${count})`
-            }
-            onPress={openCart}
-          />
+          {!readOnly && (
+            <Button
+              appearance="storefront"
+              label={
+                cart.needsRefresh
+                  ? "Review items · refresh needed"
+                  : `Review items (${count})`
+              }
+              onPress={openCart}
+            />
+          )}
           {Platform.OS !== "web" && camera === "running" && (
             <Button
               appearance="storefront"
@@ -937,8 +1053,9 @@ export default function ScanScreen() {
             <Card appearance="storefront">
               <Text style={ui.label}>Ask an associate</Text>
               <Text style={ui.copy}>
-                Show your screen to a Northside associate for help with an item
-                or shopping list. No photos or audio are saved.
+                {readOnly
+                  ? "Show your screen to a Northside associate for help with an item. No photos or audio are saved."
+                  : "Show your screen to a Northside associate for help with an item or shopping list. No photos or audio are saved."}
               </Text>
               <ActionLink
                 appearance="storefront"

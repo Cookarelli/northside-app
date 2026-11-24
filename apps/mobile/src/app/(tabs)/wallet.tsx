@@ -6,8 +6,41 @@ import { ActionLink, Button, Card } from "../../components/Controls";
 import { StatePanel } from "../../components/StatePanel";
 import { useCustomerAuth } from "../../auth/Provider";
 import { storefrontUi as ui } from "../../mvp/Components";
+import { ExternalAction } from "../../mvp/ExternalAction";
+import { isGuestRelease } from "../../guest-release";
+
 const unavailableOnServer = () => false;
 export default function WalletScreen() {
+  return isGuestRelease() ? <StoreWalletScreen /> : <ConnectedWalletScreen />;
+}
+
+function StoreWalletScreen() {
+  return (
+    <Screen eyebrow="Northside Collectibles" title="Wallet">
+      <Card appearance="storefront">
+        <Text accessibilityRole="header" style={ui.heading}>
+          Northside Cash
+        </Text>
+        <Text style={ui.copy}>
+          Northside Cash is store credit at Northside Collectibles. Contact the
+          shop to check your balance or ask how to use it.
+        </Text>
+        <ExternalAction
+          appearance="storefront"
+          url="https://northsidecollectibles.com/pages/contact"
+          label="Ask about Northside Cash"
+        />
+      </Card>
+      <ExternalAction
+        appearance="storefront"
+        url="https://northsidecollectibles.com/pages/northside-consignment"
+        label="Read about Northside Consignment"
+      />
+    </Screen>
+  );
+}
+
+function ConnectedWalletScreen() {
   const { state, controller } = useCustomerAuth();
   const wallet = state.wallet;
   const deadline = wallet?.status === "ready"

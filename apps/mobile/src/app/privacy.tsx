@@ -13,6 +13,10 @@ export default function PrivacyScreen() {
 
   return (
     <Screen eyebrow="Your information" title="Privacy">
+      <Text style={ui.copy}>
+        Scan reads product barcodes on your device and sends the code to Northside
+        for a catalog lookup.
+      </Text>
       <ExternalAction
         appearance="storefront"
         url="https://northsidecollectibles.com/policies/privacy-policy"

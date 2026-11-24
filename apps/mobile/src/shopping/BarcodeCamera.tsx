@@ -40,12 +40,14 @@ async function bounded<T>(operation: Promise<T>): Promise<T> {
 
 /** Inline capture UI. Re-mounting releases the camera and resets zoom. */
 export function BarcodeCamera({
+  enhancedControls = true,
   frameStyle,
   onLayout,
   onReady,
   onError,
   onBarcodeScanned,
 }: {
+  enhancedControls?: boolean;
   frameStyle: StyleProp<ViewStyle>;
   onLayout: (event: LayoutChangeEvent) => void;
   onReady: () => void;
@@ -98,7 +100,7 @@ export function BarcodeCamera({
     const current = () => valid(epoch) && setup.current === operation;
     const view = camera.current;
     if (!view) throw Error("camera_setup_unavailable");
-    if (Platform.OS === "ios") {
+    if (Platform.OS === "ios" && enhancedControls) {
       if (!lensDiscoveryDone.current && !lens) {
         const lenses = await view.getAvailableLensesAsync();
         if (!current()) return;
@@ -143,7 +145,12 @@ export function BarcodeCamera({
     });
   }
   function refresh(epoch: number) {
-    if (!valid(epoch) || nativeReady.current !== epoch || Platform.OS !== "ios")
+    if (
+      !enhancedControls ||
+      !valid(epoch) ||
+      nativeReady.current !== epoch ||
+      Platform.OS !== "ios"
+    )
       return;
     const operation = ++setup.current;
     ready.current = false;
@@ -158,36 +165,38 @@ export function BarcodeCamera({
   const value = nativeZoom(zoom, caps) ?? 0;
   return (
     <>
-      <View
-        style={styles.controls}
-        accessibilityRole="toolbar"
-        accessibilityLabel="Camera controls"
-      >
-        {[1, 1.5, 2].map((level) => (
-          <Pressable
-            key={level}
-            accessibilityRole="button"
-            accessibilityLabel={`Zoom ${level}×`}
-            accessibilityState={{
-              selected: zoom === level,
-              disabled: !caps || nativeZoom(level, caps) === null,
-            }}
-            disabled={!caps || nativeZoom(level, caps) === null}
-            onPress={() => setZoom(level)}
-            style={[
-              styles.control,
-              zoom === level && styles.selected,
-              (!caps || nativeZoom(level, caps) === null) && styles.disabled,
-            ]}
-          >
-            <Text
-              style={[styles.label, zoom === level && styles.selectedLabel]}
+      {enhancedControls && (
+        <View
+          style={styles.controls}
+          accessibilityRole="toolbar"
+          accessibilityLabel="Camera controls"
+        >
+          {[1, 1.5, 2].map((level) => (
+            <Pressable
+              key={level}
+              accessibilityRole="button"
+              accessibilityLabel={`Zoom ${level}×`}
+              accessibilityState={{
+                selected: zoom === level,
+                disabled: !caps || nativeZoom(level, caps) === null,
+              }}
+              disabled={!caps || nativeZoom(level, caps) === null}
+              onPress={() => setZoom(level)}
+              style={[
+                styles.control,
+                zoom === level && styles.selected,
+                (!caps || nativeZoom(level, caps) === null) && styles.disabled,
+              ]}
             >
-              {level}×
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+              <Text
+                style={[styles.label, zoom === level && styles.selectedLabel]}
+              >
+                {level}×
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <Text accessibilityLiveRegion="polite" style={styles.status}>
         {prepared ? "Camera ready" : "Opening camera…"}
       </Text>

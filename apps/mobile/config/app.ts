@@ -297,8 +297,9 @@ export function createAppConfig(env: Environment): ExpoConfig {
       [
         "expo-camera",
         {
-          cameraPermission:
-            "Allow Northside to scan product barcodes and take item photos for your service requests. Audio is not recorded.",
+          cameraPermission: guestRelease
+            ? "Allow Northside to use the camera to scan product barcodes."
+            : "Allow Northside to scan product barcodes and take item photos for your service requests. Audio is not recorded.",
           recordAudioAndroid: false,
           microphonePermission: false,
         },
@@ -340,6 +341,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
         ...(shopCheckout ? { shopCheckout: true } : {}),
         ...(breaksUrl ? { breaksUrl } : {}),
         ...(guestRelease ? { guestRelease: true } : {}),
+        ...(internalGuest ? { guestScanStockCamera: true } : {}),
         ...(scheme && !guestRelease
           ? { authReturnUri: `${scheme}://auth/return` }
           : {}),
