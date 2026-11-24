@@ -5,9 +5,7 @@ const { getDefaultConfig } = require("expo/metro-config");
 const path = require("node:path");
 const config = getDefaultConfig(__dirname);
 const contracts = path.resolve(__dirname, "../../packages/customer-contracts");
-const portableZod = require.resolve("zod", {
-  paths: [path.dirname(require.resolve("@northside/customer-contracts/mvp"))],
-});
+const portableZod = require.resolve("zod");
 // Metro needs the resolved pnpm store directory to hash the contract dependency.
 config.watchFolders = [
   ...config.watchFolders,
