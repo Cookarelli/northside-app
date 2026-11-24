@@ -8,9 +8,13 @@ try {
   const profile = process.argv[4] ?? variant;
   if (
     profile !== variant &&
-    !(profile === "internal-rc" && variant === "preview" && platform === "ios")
+    !(
+      (profile === "internal-rc" || profile === "internal-guest") &&
+      variant === "preview" &&
+      platform === "ios"
+    )
   )
-    throw new Error("The profile must match the variant. Use internal-rc only with preview ios.");
+    throw new Error("The profile must match the variant. Internal iOS profiles require preview ios.");
   const eas = JSON.parse(readFileSync(join(process.cwd(), "eas.json"), "utf8"));
   const profileEnvironment = (
     name: string,

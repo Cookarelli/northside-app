@@ -15,7 +15,7 @@ jest.mock("expo-constants", () => ({
   __esModule: true,
   default: {
     expoConfig: {
-      extra: { mobile: { variant: "production", guestRelease: true } },
+      extra: { mobile: { variant: "preview", guestRelease: true } },
     },
   },
 }));

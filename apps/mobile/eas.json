@@ -79,6 +79,29 @@
         "buildType": "app-bundle"
       }
     },
+    "internal-guest": {
+      "extends": "base",
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "MOBILE_APP_VARIANT": "preview"
+      },
+      "ios": {
+        "simulator": false,
+        "developmentClient": false,
+        "env": {
+          "MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED": "true",
+          "MOBILE_PREVIEW_IOS_BUNDLE_ID": "com.northsidecollectibles.customer.preview",
+          "MOBILE_PREVIEW_APPLE_TEAM_ID": "NF42JBZCBW",
+          "MOBILE_PREVIEW_SCHEME": "northside-collectibles-preview",
+          "MOBILE_EXPO_OWNER": "northside-collectibles",
+          "MOBILE_EAS_PROJECT_ID": "ecfde92e-a01e-4158-b0ce-13908afa39ab",
+          "MOBILE_INTERNAL_IOS_GUEST_ONLY": "true",
+          "MOBILE_PREVIEW_API_ORIGIN": "https://api.northsidecollectibles.com",
+          "MOBILE_IOS_BUILD_NUMBER": "16"
+        }
+      }
+    },
     "internal-rc": {
       "extends": "base",
       "distribution": "internal",

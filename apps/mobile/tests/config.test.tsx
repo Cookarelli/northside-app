@@ -37,6 +37,45 @@ describe("public native configuration boundary", () => {
     }
   });
 
+  it("uses the verified preview identity for internal iOS guest browsing", () => {
+    const settings = {
+      MOBILE_APP_VARIANT: "preview",
+      MOBILE_INTERNAL_IOS_GUEST_ONLY: "true",
+      MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED: "true",
+      MOBILE_PREVIEW_IOS_BUNDLE_ID: "com.northsidecollectibles.customer.preview",
+      MOBILE_PREVIEW_APPLE_TEAM_ID: "NF42JBZCBW",
+      MOBILE_PREVIEW_SCHEME: "northside-collectibles-preview",
+      MOBILE_EXPO_OWNER: "northside-collectibles",
+      MOBILE_EAS_PROJECT_ID: "ecfde92e-a01e-4158-b0ce-13908afa39ab",
+      MOBILE_PREVIEW_API_ORIGIN: "https://api.northsidecollectibles.com",
+      MOBILE_IOS_BUILD_NUMBER: "16",
+      EAS_BUILD: "true",
+      EAS_BUILD_PLATFORM: "ios",
+    };
+    const config = createAppConfig(settings);
+    expect(config.extra?.mobile).toMatchObject({
+      variant: "preview",
+      guestRelease: true,
+      apiOrigin: "https://api.northsidecollectibles.com",
+    });
+    expect(config.ios).toMatchObject({
+      bundleIdentifier: "com.northsidecollectibles.customer.preview",
+      buildNumber: "16",
+    });
+    expect(config.extra?.mobile.authReturnUri).toBeUndefined();
+    expect(config.extra?.mobile.shopCheckout).toBeUndefined();
+    for (const override of [
+      { MOBILE_PREVIEW_API_ORIGIN: "https://elsewhere.example.test" },
+      { MOBILE_PREVIEW_IOS_BUNDLE_ID: "com.northsidecollectibles.customer" },
+      { MOBILE_IOS_BUILD_NUMBER: "" },
+      { MOBILE_RELEASE_CANDIDATE: "true" },
+      { MOBILE_PREVIEW_SHOP_CHECKOUT: "true" },
+      { EAS_BUILD_PLATFORM: "android" },
+    ]) {
+      expect(() => createAppConfig({ ...settings, ...override })).toThrow();
+    }
+  });
+
   it("keeps sample scan rehearsal confined to local development and out of EAS builds", () => {
     const local = { MOBILE_SCAN_REHEARSAL: "true", MOBILE_DEVELOPMENT_API_ORIGIN: "http://127.0.0.1:8098" };
     expect(createAppConfig(local).extra?.mobile.scanRehearsal).toBe(true);

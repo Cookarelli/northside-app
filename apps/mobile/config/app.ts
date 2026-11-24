@@ -52,15 +52,19 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const prefix = `MOBILE_${selected.toUpperCase()}`;
   const origin = apiOrigin(env[`${prefix}_API_ORIGIN`], selected);
   const shopCheckout = env[`${prefix}_SHOP_CHECKOUT`] === "true";
-  const guestRelease = env.MOBILE_PRODUCTION_GUEST_ONLY === "true";
+  const productionGuest = env.MOBILE_PRODUCTION_GUEST_ONLY === "true";
+  const internalGuest = env.MOBILE_INTERNAL_IOS_GUEST_ONLY === "true";
+  const guestRelease = productionGuest || internalGuest;
   if (
     guestRelease &&
-    (selected !== "production" ||
+    (selected !== (internalGuest ? "preview" : "production") ||
       !origin ||
       shopCheckout ||
+      (internalGuest &&
+        (productionGuest || origin !== "https://api.northsidecollectibles.com")) ||
       (env.EAS_BUILD === "true" && env.EAS_BUILD_PLATFORM !== "ios"))
   )
-    throw new Error("Guest release requires a production iOS API and checkout disabled.");
+    throw new Error("Guest release requires the approved iOS API and checkout disabled.");
   if (shopCheckout && !origin)
     throw new Error("Shop checkout requires a connected customer API.");
   const breaksUrl = env[`${prefix}_BREAKS_URL`];
@@ -71,6 +75,8 @@ export function createAppConfig(env: Environment): ExpoConfig {
   }
   const releaseCandidate = env.MOBILE_RELEASE_CANDIDATE === "true";
   const iosBuildNumber = env.MOBILE_IOS_BUILD_NUMBER;
+  if (internalGuest && !iosBuildNumber)
+    throw new Error("Internal iOS guest release requires an explicit build number.");
   if (iosBuildNumber && !/^[1-9][0-9]{0,17}$/.test(iosBuildNumber))
     throw new Error("Invalid iOS build number.");
   const interfacePreview = env.MOBILE_IOS_INTERFACE_PREVIEW === "true";
@@ -147,6 +153,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
       interfacePreview ||
       privateCatalogPreview ||
       scanRehearsal ||
+      guestRelease ||
       !iosBuildNumber)
   )
     throw new Error(
@@ -201,7 +208,10 @@ export function createAppConfig(env: Environment): ExpoConfig {
     throw new Error("Invalid EAS project identifier.");
   if (owner && !/^[a-z0-9][a-z0-9-]{1,38}$/.test(owner))
     throw new Error("Invalid Expo organization name.");
-  if (env.EAS_BUILD === "true" && (publicCatalogPreview || releaseCandidate)) {
+  if (
+    env.EAS_BUILD === "true" &&
+    (publicCatalogPreview || releaseCandidate || internalGuest)
+  ) {
     if (
       iosId !== "com.northsidecollectibles.customer.preview" ||
       appleTeamId !== "NF42JBZCBW" ||
@@ -211,7 +221,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
       env.MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED !== "true"
     )
       throw new Error(
-        "Public catalog preview requires the verified Northside iOS team, identifiers and Expo project.",
+        "Northside iOS preview requires the verified team, identifiers and Expo project.",
       );
   } else if (env.EAS_BUILD === "true" && interfacePreview) {
     if (
