@@ -1,8 +1,83 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nativeIngressAllowed } from "../lib/native-api-ingress";
+import {
+  nativeIngressAllowed,
+  productionIngressAllowed,
+} from "../lib/native-api-ingress";
 const host =
   "northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app";
+
+test("production API permits guest mobile reads and preserves the exact Shopify relay and agreements", () => {
+  const api = "https://api.northsidecollectibles.com";
+  for (const path of [
+    "info",
+    "events",
+    "releases",
+    "catalog?q=topps",
+    "catalog/topps?after=cursor",
+  ])
+    assert.equal(
+      productionIngressAllowed(`${api}/api/mobile/v1/${path}`, "GET"),
+      true,
+    );
+  for (const method of ["GET", "OPTIONS", "POST"])
+    assert.equal(
+      productionIngressAllowed(`${api}/api/shopify/service-email`, method),
+      true,
+    );
+  for (const method of ["GET", "HEAD"])
+    for (const service of ["grading", "consignment"])
+      assert.equal(
+        productionIngressAllowed(
+          `${api}/terms/${service}-site-2026-11-14.pdf`,
+          method,
+        ),
+        true,
+      );
+});
+
+test("production guest ingress keeps write, staff and authenticated feature routes closed", () => {
+  const host = "api.northsidecollectibles.com";
+  for (const path of [
+    "/staff",
+    "/api/private/me",
+    "/preview",
+    "/api/shopify/contact-email",
+    "/api/shopify/service-email?preview=true",
+    "/terms/draft.pdf",
+    "/api/mobile/v1/me",
+    "/api/mobile/v1/me/account-terms",
+    "/api/mobile/v1/auth/start?intent=example",
+    "/api/mobile/v1/scan",
+    "/api/mobile/v1/shopping",
+    "/api/mobile/v1/shop-cart",
+    "/api/mobile/v1/events?draft=true",
+    "/api/mobile/v1/catalog/detail/nested",
+  ]) {
+    for (const method of ["GET", "POST", "OPTIONS"])
+      assert.equal(
+        productionIngressAllowed(`http://localhost:3000${path}`, method, host),
+        false,
+        `${method} ${path}`,
+      );
+  }
+  assert.equal(
+    productionIngressAllowed(`https://${host}/api/mobile/v1/catalog`, "POST"),
+    false,
+  );
+  assert.equal(
+    productionIngressAllowed(`https://${host}/staff`, "GET", "preview.example"),
+    false,
+  );
+  assert.equal(
+    productionIngressAllowed(
+      "https://preview.example/staff",
+      "GET",
+      "preview.example",
+    ),
+    true,
+  );
+});
 test("native API preview default preserves scan/shopping and keeps website, checkout, auth, staff and assets closed", () => {
   for (const path of ["/api/mobile/v1/scan", "/api/mobile/v1/shopping"])
     assert.equal(

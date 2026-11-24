@@ -1,8 +1,7 @@
 import "server-only";
-import { transaction } from "../db";
 import { AccessError, appOrigin } from "../security";
 import { liveOnly } from "../providers";
-import { readUpcomingEvents } from "../events";
+import { readPublicEventItems } from "../events";
 import { wallet } from "../loyalty";
 import { myBreaks } from "../breaks";
 import { withNativeCustomer } from "./service";
@@ -15,9 +14,18 @@ import {
 } from "../../../../../packages/customer-contracts/src/mvp";
 import { approvedCollection } from "./catalog";
 
+const northsideStore = {
+  address: "6800 Forest Hills Road, Suite 3, Loves Park, IL 61111",
+  hours: ["Monday–Saturday, 10 AM–8 PM Central"],
+  phone: "+1 815-904-6093",
+  support: "https://northsidecollectibles.com/pages/contact",
+  privacy: "https://northsidecollectibles.com/policies/privacy-policy",
+};
+
 export async function readCustomerInfo() {
   liveOnly();
   const origin = appOrigin();
+  const production = process.env.NORTHSIDE_MOBILE_ENVIRONMENT === "production";
   const safeLink = (value: unknown) => {
     if (value == null || value === "") return null;
     if (typeof value !== "string") throw new AccessError(503, "not_configured");
@@ -41,9 +49,7 @@ export async function readCustomerInfo() {
     : {};
   let events: unknown = { status: "unavailable" };
   try {
-    const items = await transaction("engagement", (db) =>
-      readUpcomingEvents(db, false),
-    );
+    const items = await readPublicEventItems();
     events = {
       status: "ready",
       items: items
@@ -70,14 +76,20 @@ export async function readCustomerInfo() {
     store: {
       name: "Northside Collectibles",
       website: "https://www.northsidecollectibles.com/",
-      address: raw.address ?? null,
-      hours: raw.hours ?? [],
-      phone: raw.phone ?? null,
+      address: raw.address ?? (production ? northsideStore.address : null),
+      hours: raw.hours ?? (production ? northsideStore.hours : []),
+      phone: raw.phone ?? (production ? northsideStore.phone : null),
     },
     links: {
-      privacy: safeLink(process.env.NORTHSIDE_MOBILE_PRIVACY_URL),
+      privacy: safeLink(
+        process.env.NORTHSIDE_MOBILE_PRIVACY_URL ??
+          (production ? northsideStore.privacy : null),
+      ),
       deletion: safeLink(process.env.NORTHSIDE_MOBILE_DELETION_URL),
-      support: safeLink(process.env.NORTHSIDE_MOBILE_SUPPORT_URL),
+      support: safeLink(
+        process.env.NORTHSIDE_MOBILE_SUPPORT_URL ??
+          (production ? northsideStore.support : null),
+      ),
     },
     events,
     scanLookupConfigured: scan,

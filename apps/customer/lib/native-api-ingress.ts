@@ -6,6 +6,36 @@ import { serviceTermsPdfs } from "../../../packages/customer-contracts/src/servi
 export const NORTHSIDE_NATIVE_API_PREVIEW_HOST =
   "northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app";
 
+const productionApiHost = "api.northsidecollectibles.com";
+const mobilePath = "/api/mobile/v1/";
+
+export function productionIngressAllowed(
+  url: string,
+  method: string,
+  requestHost?: string | null,
+) {
+  const { hostname, pathname, search } = new URL(url);
+  const host = requestHost?.toLowerCase().replace(/:\d+$/, "");
+  if (hostname !== productionApiHost && host !== productionApiHost) return true;
+
+  if (pathname === "/api/shopify/service-email")
+    return !search && ["GET", "OPTIONS", "POST"].includes(method);
+
+  if (
+    [serviceTermsPdfs.grading.path, serviceTermsPdfs.consignment.path].some(
+      (pdf) => pathname === pdf,
+    )
+  )
+    return !search && ["GET", "HEAD"].includes(method);
+
+  if (method !== "GET" || !pathname.startsWith(mobilePath)) return false;
+  const mobileRoute = pathname.slice(mobilePath.length);
+  if (["info", "events", "releases"].includes(mobileRoute)) return !search;
+  return (
+    mobileRoute === "catalog" || /^catalog\/[a-z0-9-]{1,150}$/.test(mobileRoute)
+  );
+}
+
 /** A temporary internal QA grant expires without relying on another deployment. */
 export function nativeCustomerServicesApproved(
   environment: Record<string, string | undefined>,

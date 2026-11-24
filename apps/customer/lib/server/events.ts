@@ -2,6 +2,7 @@ import "server-only";
 import type { Sql } from "./db";
 import { TENANT } from "./providers";
 import { showRead } from "./show-public";
+import { readShopifyPublicEvents } from "./shopify-public-events";
 import type { Show } from "../engagement";
 import {
   formatEventDate,
@@ -52,6 +53,16 @@ export async function readUpcomingEvents(
   });
 }
 
+export async function readPublicEventItems(now = new Date()) {
+  if (
+    process.env.NORTHSIDE_MOBILE_ENVIRONMENT === "production" &&
+    !process.env.ENGAGEMENT_DATABASE_URL
+  )
+    return readShopifyPublicEvents(now);
+
+  return showRead((db, sample) => readUpcomingEvents(db, sample, now));
+}
+
 export async function readPublicEvents() {
   const base = {
     contractVersion: MOBILE_CONTRACT_VERSION,
@@ -59,7 +70,7 @@ export async function readPublicEvents() {
     tradeNight,
   };
   try {
-    const items = await showRead(readUpcomingEvents);
+    const items = await readPublicEventItems();
     return publicEventsFeedSchema.parse({ ...base, status: "ready", items });
   } catch {
     return publicEventsFeedSchema.parse({ ...base, status: "unavailable" });

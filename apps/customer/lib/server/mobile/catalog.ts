@@ -251,7 +251,9 @@ export async function readCatalog(
 }
 export async function readReleases() {
   const approval = approvedCollection(),
-    collection = process.env.NORTHSIDE_MOBILE_RELEASE_COLLECTION;
+    collection =
+      process.env.NORTHSIDE_MOBILE_RELEASE_COLLECTION ??
+      process.env.NORTHSIDE_MOBILE_NEW_ARRIVALS_COLLECTION;
   if (!collection || !/^[a-z0-9-]{1,150}$/.test(collection))
     throw new AccessError(503, "not_configured");
   return readCatalog({}, storefront(), collection, approval);

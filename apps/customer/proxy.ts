@@ -2,10 +2,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   nativeCustomerServicesApproved,
   nativeIngressAllowed,
+  productionIngressAllowed,
 } from "./lib/native-api-ingress";
 
 export function proxy(request: NextRequest) {
   if (
+    !productionIngressAllowed(
+      request.url,
+      request.method,
+      request.headers.get("host"),
+    ) ||
     !nativeIngressAllowed(
       request.url,
       request.method,
