@@ -87,13 +87,6 @@ export function createAppConfig(env: Environment): ExpoConfig {
     throw new Error("Internal iOS guest release requires an explicit build number.");
   if (iosBuildNumber && !/^[1-9][0-9]{0,17}$/.test(iosBuildNumber))
     throw new Error("Invalid iOS build number.");
-  if (
-    selected === "production" &&
-    easBuild &&
-    buildPlatform === "ios" &&
-    !iosBuildNumber
-  )
-    throw new Error("Production iOS requires an explicit App Store build number.");
   const interfacePreview = env.MOBILE_IOS_INTERFACE_PREVIEW === "true";
   const publicCatalogPreview = env.MOBILE_PUBLIC_CATALOG_PREVIEW === "true";
   const scanCart = env.MOBILE_NATIVE_SCAN_CART === "true";
@@ -174,6 +167,13 @@ export function createAppConfig(env: Environment): ExpoConfig {
     throw new Error(
       "Release candidate requires a connected internal preview with an explicit new iOS build number.",
     );
+  if (
+    selected === "production" &&
+    easBuild &&
+    buildPlatform === "ios" &&
+    !iosBuildNumber
+  )
+    throw new Error("Production iOS requires an explicit App Store build number.");
   const iosId = env[`${prefix}_IOS_BUNDLE_ID`];
   const appleTeamId = env[`${prefix}_APPLE_TEAM_ID`];
   const androidId = env[`${prefix}_ANDROID_PACKAGE`];
@@ -265,7 +265,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
       env.MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED !== "true"
     )
       throw new Error(
-        "Northside iOS preview requires the verified team, identifiers and Expo project.",
+        "iOS preview requires the verified Northside team, identifiers and Expo project.",
       );
   } else if (env.EAS_BUILD === "true" && interfacePreview) {
     if (
