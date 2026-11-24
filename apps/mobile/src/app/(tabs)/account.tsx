@@ -11,7 +11,7 @@ import { AccountTermsPanel } from "../../auth/AccountTermsPanel";
 import { useResource } from "../../mvp/Provider";
 import { ExternalAction } from "../../mvp/ExternalAction";
 import { storefront } from "../../theme";
-import { isGuestRelease } from "../../guest-release";
+import { hasGuestAccount, isGuestRelease } from "../../guest-release";
 
 const messages: Record<string, string> = {
   cancelled: "Sign-in was cancelled. You can try again.",
@@ -26,12 +26,13 @@ const messages: Record<string, string> = {
     "This sign-in return could not be verified. Start sign-in again.",
   session_expired: "Your session ended. Please sign in again.",
   reauthentication_required: "Please sign in again to continue.",
+  deletion_requested: "Your account deletion request was recorded. Northside will confirm when processing is complete.",
   account_terms_required: "Review the current terms to continue.",
   account_terms_changed:
     "The account terms changed before your acceptance was saved.",
 };
 export default function AccountScreen() {
-  return isGuestRelease() ? <StoreAccountScreen /> : <ConnectedAccountScreen />;
+  return hasGuestAccount() ? <StoreAccountScreen /> : <ConnectedAccountScreen />;
 }
 
 function StoreAccountScreen() {
@@ -49,7 +50,7 @@ function StoreAccountScreen() {
       <ActionLink
         appearance="storefront"
         href="/privacy"
-        label="Privacy policy"
+        label="Privacy & account deletion"
         secondary
       />
     </Screen>
@@ -58,6 +59,7 @@ function StoreAccountScreen() {
 
 function ConnectedAccountScreen() {
   const { controller, state } = useCustomerAuth();
+  const accountOnly = isGuestRelease();
   const router = useRouter(),
     [reviewIdentity, setReviewIdentity] = useState("");
   const principal = controller.accountPrincipal();
@@ -75,8 +77,14 @@ function ConnectedAccountScreen() {
     <Screen
       eyebrow="Your Northside"
       title="One collecting journey."
-      description="Your account, orders and Northside services."
+      description={accountOnly ? "Your account and orders." : "Your account, orders and Northside services."}
     >
+      <ActionLink
+        appearance="storefront"
+        href="/privacy"
+        label="Privacy & account deletion"
+        secondary
+      />
       {state.status === "unconfigured" ? (
         <>
           <StatePanel
@@ -161,11 +169,9 @@ function ConnectedAccountScreen() {
             cleared; the server session remains bounded by its expiry.
           </Text>
         )}
-      <ActionLink
-        appearance="storefront"
-        href="/account/my-cards"
-        label="My Cards"
-      />
+      {!accountOnly && (
+        <ActionLink appearance="storefront" href="/account/my-cards" label="My Cards" />
+      )}
       {signedIn && termsAccepted && (
         <>
           <Card appearance="storefront">
@@ -291,16 +297,11 @@ function ConnectedAccountScreen() {
       )}
       {state.extraError && signedIn && (
         <Text style={styles.copy}>
-          Some wallet, break or privacy-request information could not be
-          verified. Refresh when connected.
+          {accountOnly
+            ? "Deletion request status could not be verified. Refresh when connected."
+            : "Some wallet, break or privacy-request information could not be verified. Refresh when connected."}
         </Text>
       )}
-      <ActionLink
-        appearance="storefront"
-        href="/privacy"
-        label="Privacy & account deletion"
-        secondary
-      />
       {info.data && (
         <ExternalAction
           appearance="storefront"

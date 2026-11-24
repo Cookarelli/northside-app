@@ -43,6 +43,8 @@ export function createAppConfig(env: Environment): ExpoConfig {
   if (!variants.includes(variant as AppVariant))
     throw new Error("Unknown mobile app variant.");
   const selected = variant as AppVariant;
+  const buildPlatform = env.EAS_BUILD_PLATFORM;
+  const easBuild = env.EAS_BUILD === "true" || env.EAS_BUILD === "1";
   const sourceCommit = env.EAS_BUILD_GIT_COMMIT_HASH;
   const easBuildId = env.EAS_BUILD_ID;
   if (sourceCommit && !/^[a-f0-9]{40}$/.test(sourceCommit))
@@ -53,8 +55,12 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const origin = apiOrigin(env[`${prefix}_API_ORIGIN`], selected);
   const shopCheckout = env[`${prefix}_SHOP_CHECKOUT`] === "true";
   const productionGuest = env.MOBILE_PRODUCTION_GUEST_ONLY === "true";
+  const productionNativeAccount =
+    env.MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED === "true";
   const internalGuest = env.MOBILE_INTERNAL_IOS_GUEST_ONLY === "true";
   const guestRelease = productionGuest || internalGuest;
+  const productionAndroidAccount =
+    productionGuest && productionNativeAccount && buildPlatform === "android";
   if (
     guestRelease &&
     (selected !== (internalGuest ? "preview" : "production") ||
@@ -62,7 +68,9 @@ export function createAppConfig(env: Environment): ExpoConfig {
       shopCheckout ||
       (internalGuest &&
         (productionGuest || origin !== "https://api.northsidecollectibles.com")) ||
-      (env.EAS_BUILD === "true" && env.EAS_BUILD_PLATFORM !== "ios"))
+      ((easBuild || buildPlatform) &&
+        buildPlatform !== "ios" &&
+        !productionAndroidAccount))
   )
     throw new Error("Guest release requires the approved iOS API and checkout disabled.");
   if (shopCheckout && !origin)
@@ -79,6 +87,13 @@ export function createAppConfig(env: Environment): ExpoConfig {
     throw new Error("Internal iOS guest release requires an explicit build number.");
   if (iosBuildNumber && !/^[1-9][0-9]{0,17}$/.test(iosBuildNumber))
     throw new Error("Invalid iOS build number.");
+  if (
+    selected === "production" &&
+    easBuild &&
+    buildPlatform === "ios" &&
+    !iosBuildNumber
+  )
+    throw new Error("Production iOS requires an explicit App Store build number.");
   const interfacePreview = env.MOBILE_IOS_INTERFACE_PREVIEW === "true";
   const publicCatalogPreview = env.MOBILE_PUBLIC_CATALOG_PREVIEW === "true";
   const scanCart = env.MOBILE_NATIVE_SCAN_CART === "true";
@@ -163,6 +178,16 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const appleTeamId = env[`${prefix}_APPLE_TEAM_ID`];
   const androidId = env[`${prefix}_ANDROID_PACKAGE`];
   const scheme = env[`${prefix}_SCHEME`];
+  if (
+    productionNativeAccount &&
+    (selected !== "production" ||
+      !productionGuest ||
+      origin !== "https://api.northsidecollectibles.com" ||
+      scheme !== "northside-collectibles")
+  )
+    throw new Error(
+      "Native Account requires the production guest profile, API origin and return scheme.",
+    );
   if (appleTeamId && !/^[A-Z0-9]{10}$/.test(appleTeamId))
     throw new Error("Invalid Apple Developer team identifier.");
   for (const id of [iosId, androidId]) {
@@ -196,14 +221,33 @@ export function createAppConfig(env: Environment): ExpoConfig {
   }
   const projectId = env.MOBILE_EAS_PROJECT_ID;
   const owner = env.MOBILE_EXPO_OWNER;
-  const buildPlatform = env.EAS_BUILD_PLATFORM;
   if (
-    env.EAS_BUILD === "true" &&
+    easBuild &&
     buildPlatform &&
     buildPlatform !== "ios" &&
     buildPlatform !== "android"
   )
     throw new Error("Unsupported EAS build platform.");
+  const androidBuildNumber =
+    selected === "production" ? env.MOBILE_ANDROID_VERSION_CODE : undefined;
+  if (
+    androidBuildNumber !== undefined &&
+    (!/^[1-9][0-9]{0,9}$/.test(androidBuildNumber) ||
+      Number(androidBuildNumber) > 2_100_000_000)
+  ) {
+    throw new Error("Invalid production Android version code.");
+  }
+  if (
+    selected === "production" &&
+    buildPlatform === "android" &&
+    !androidBuildNumber
+  )
+    throw new Error("Production Android requires an explicit Play version code.");
+  const androidVersion = androidBuildNumber
+    ? Number(androidBuildNumber)
+    : selected === "production"
+      ? undefined
+      : 1;
   if (projectId && !uuid.test(projectId))
     throw new Error("Invalid EAS project identifier.");
   if (owner && !/^[a-z0-9][a-z0-9-]{1,38}$/.test(owner))
@@ -235,7 +279,8 @@ export function createAppConfig(env: Environment): ExpoConfig {
         "iOS interface preview requires approved iOS identifiers, company Expo owner and project ID.",
       );
   } else if (
-    env.EAS_BUILD === "true" &&
+    (env.EAS_BUILD === "true" ||
+      (selected === "production" && (easBuild || buildPlatform === "android"))) &&
     ((buildPlatform !== "android" && !iosId) ||
       (buildPlatform !== "ios" && !androidId) ||
       !scheme ||
@@ -269,7 +314,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
     },
     android: {
       ...(androidId ? { package: androidId } : {}),
-      versionCode: 1,
+      ...(androidVersion !== undefined ? { versionCode: androidVersion } : {}),
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
         backgroundColor: "#FFFFFF",
@@ -342,7 +387,8 @@ export function createAppConfig(env: Environment): ExpoConfig {
         ...(breaksUrl ? { breaksUrl } : {}),
         ...(guestRelease ? { guestRelease: true } : {}),
         ...(internalGuest ? { guestScanStockCamera: true } : {}),
-        ...(scheme && !guestRelease
+        ...(scheme &&
+        (productionNativeAccount || (selected !== "production" && !guestRelease))
           ? { authReturnUri: `${scheme}://auth/return` }
           : {}),
         apiBasePath: "/api/mobile/v1",

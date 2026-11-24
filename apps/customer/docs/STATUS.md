@@ -1,3 +1,15 @@
+## November 24, 2026 — Local staff account-deletion queue
+
+The isolated candidate based on mobile API source `9cb2583` adds an owner/admin
+queue for customer deletion requests and staff evidence for starting review and
+recording completion. Tenant and permission checks are enforced in the route,
+service and database. Staff actor and timestamp are database-assigned, and
+completed evidence cannot be modified through the queue. The queue requires
+private fulfillment and customer-confirmation references and sends no mail.
+See [staff account deletion](STAFF-ACCOUNT-DELETION.md) for operator verification
+and release dependencies. The migration was tested locally and was not applied
+to a hosted database.
+
 ## November 11, 2026 — Native Scan/Shopify Cart staging verified
 
 The user authorized the reviewed API-only staging setup. READY Preview

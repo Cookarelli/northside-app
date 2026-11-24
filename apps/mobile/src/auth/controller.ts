@@ -108,6 +108,7 @@ export class AuthController {
   private pending?: Pending;
   private exchangeBusy = false;
   private initialized = false;
+  private pendingLaunchLink: URL | null = null;
   private renewal?: Promise<void>;
   private storageQueue: Promise<unknown> = Promise.resolve();
   private absoluteExpiry?: number;
@@ -203,11 +204,42 @@ export class AuthController {
         throw new MobileFailure("storage_unavailable");
     });
   }
+  private callbackUrl(raw: string) {
+    if (!this.settings) return null;
+    try {
+      const url = new URL(raw);
+      const base = new URL(this.settings.returnUri);
+      return url.protocol === base.protocol &&
+        url.host === base.host &&
+        url.pathname === base.pathname
+        ? url
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  private matchesPendingLink(url: URL | null, pending: Pending): url is URL {
+    return (
+      url?.searchParams.get("intent") === pending.intentId &&
+      url.searchParams.get("state") === pending.state
+    );
+  }
+  async receiveLink(raw: string) {
+    const callback = this.callbackUrl(raw);
+    if (!callback) return;
+    if (this.pending && this.matchesPendingLink(callback, this.pending)) {
+      await this.receive(callback.href);
+    } else if (!this.initialized || this.state.status === "booting") {
+      // SecureStore may still be restoring the flow when the OS delivers its link.
+      this.pendingLaunchLink = callback;
+    }
+  }
   async initialize(initialUrl?: string | null) {
     if (this.initialized) return;
     this.initialized = true;
     if (!this.api || !this.settings) return;
     const g = this.generation;
+    const initialCallback = initialUrl ? this.callbackUrl(initialUrl) : null;
     try {
       const signedOut = await this.save(() =>
         this.ports.storage.get("signed_out"),
@@ -215,6 +247,7 @@ export class AuthController {
       this.current(g);
       if (signedOut) {
         await this.clear();
+        this.current(g);
         this.update({ status: "signed_out", busy: false });
         return;
       }
@@ -234,11 +267,15 @@ export class AuthController {
           )
             ? p.destination!
             : "/account";
-          this.update({ status: "signed_out", busy: false });
-          if (initialUrl) {
-            await this.receive(initialUrl);
+          const callback = [initialCallback, this.pendingLaunchLink].find(
+            (candidate): candidate is URL =>
+              this.matchesPendingLink(candidate, p),
+          );
+          if (callback) {
+            await this.receive(callback.href);
             return;
           }
+          this.update({ status: "signed_out", busy: false });
         } else await this.save(() => this.ports.storage.remove("pending"));
       }
       const renewal = await this.save(() => this.ports.storage.get("renewal"));
@@ -252,12 +289,16 @@ export class AuthController {
         this.update({
           status: "signed_out",
           busy: false,
-          ...(initialUrl ? { message: "invalid_callback" } : {}),
+          ...(initialCallback && !this.pending
+            ? { message: "invalid_callback" }
+            : {}),
         });
     } catch (error) {
       if (g !== this.generation) return;
       this.reset("signed_out", this.code(error));
       await this.clear().catch(() => {});
+    } finally {
+      this.pendingLaunchLink = null;
     }
   }
   private async accept(session: MobileSession, g: number) {
@@ -349,6 +390,7 @@ export class AuthController {
       else if (this.pending?.intentId === intent.intentId) {
         this.pending = undefined;
         await this.save(() => this.ports.storage.remove("pending"));
+        this.current(g);
         this.update({
           status: "signed_out",
           busy: false,
@@ -367,12 +409,9 @@ export class AuthController {
     const g = this.generation,
       p = this.pending;
     try {
-      const url = new URL(raw),
-        base = new URL(this.settings.returnUri);
+      const url = this.callbackUrl(raw);
       if (
-        url.protocol !== base.protocol ||
-        url.host !== base.host ||
-        url.pathname !== base.pathname ||
+        !url ||
         url.username ||
         url.password ||
         url.hash ||
@@ -395,6 +434,7 @@ export class AuthController {
       // Consume locally before any network call, including cold-start and duplicate deep links.
       this.exchangeBusy = true;
       this.pending = undefined;
+      if (ticket) this.update({ status: "authenticating", busy: false });
       await this.save(() => this.ports.storage.remove("pending"));
       this.current(g);
       if (!ticket) {
@@ -709,6 +749,7 @@ export class AuthController {
     if (!this.visible || !this.api || !this.session || this.state.busy) return;
     const g = this.generation,
       previous = this.state.orders;
+    const accountOnly = this.settings?.variant === "production";
     this.update({
       status: "authenticated",
       busy: true,
@@ -730,18 +771,23 @@ export class AuthController {
       const [account, orders, cards, consignments] = await Promise.all([
         this.api.account(access, this.abort.signal),
         this.api.orders(access, after, this.abort.signal),
-        this.api.services(access, "cards", this.abort.signal),
-        this.api.services(access, "consignments", this.abort.signal),
+        accountOnly ? undefined : this.api.services(access, "cards", this.abort.signal),
+        accountOnly ? undefined : this.api.services(access, "consignments", this.abort.signal),
       ]);
       this.current(g);
       if (account.customer.id !== this.session?.customerId)
         throw new MobileFailure("unauthorized");
-      const items = [...cards.items, ...consignments.items].filter(
-        (v, i, a) => a.findIndex((x) => x.id === v.id) === i,
-      );
+      const services = cards && consignments
+        ? {
+            ...cards,
+            items: [...cards.items, ...consignments.items].filter(
+              (v, i, a) => a.findIndex((x) => x.id === v.id) === i,
+            ),
+          }
+        : undefined;
       const extras = await Promise.allSettled([
-        this.api.wallet(access, this.abort.signal),
-        this.api.breaks(access, this.abort.signal),
+        accountOnly ? undefined : this.api.wallet(access, this.abort.signal),
+        accountOnly ? undefined : this.api.breaks(access, this.abort.signal),
         this.api.deletionStatus(access, this.abort.signal),
       ]);
       this.current(g);
@@ -769,7 +815,7 @@ export class AuthController {
           after && previous
             ? { ...orders, orders: [...previous.orders, ...orders.orders] }
             : orders,
-        services: { ...cards, items },
+        services,
       });
     } catch (error) {
       if (g !== this.generation) return;

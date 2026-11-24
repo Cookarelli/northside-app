@@ -1,4 +1,10 @@
 import { serviceTermsPdfs } from "../../../packages/customer-contracts/src/service-terms-documents";
+import {
+  NORTHSIDE_PRODUCTION_API_HOST,
+  NORTHSIDE_PRODUCTION_API_ORIGIN,
+  productionNativeAccountConfigured,
+  type AccountEnvironment,
+} from "./native-account-production";
 
 /** Restrictive host routing for a separately approved native API preview alias.
  * This is not authentication; route/service ownership checks still run normally.
@@ -6,9 +12,58 @@ import { serviceTermsPdfs } from "../../../packages/customer-contracts/src/servi
 export const NORTHSIDE_NATIVE_API_PREVIEW_HOST =
   "northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app";
 
-const productionApiHost = "api.northsidecollectibles.com";
 const mobilePath = "/api/mobile/v1/";
-type Environment = Readonly<Record<string, string | undefined>>;
+type Environment = AccountEnvironment;
+
+export function isNativeAccountPath(pathname: string) {
+  return /^\/api\/mobile\/v1\/(?:auth|me)(?:\/|$)/.test(pathname);
+}
+
+export function productionNativeAccountIngressAllowed(
+  url: string,
+  method: string,
+  requestHost?: string | null,
+  environment: Environment = process.env,
+) {
+  const target = new URL(url);
+  if (
+    target.origin !== NORTHSIDE_PRODUCTION_API_ORIGIN ||
+    (requestHost != null &&
+      requestHost.toLowerCase() !== NORTHSIDE_PRODUCTION_API_HOST) ||
+    !productionNativeAccountConfigured(environment)
+  )
+    return false;
+
+  if (
+    /^\/terms\/general\/[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.pdf$/i.test(
+      target.pathname,
+    )
+  )
+    return !target.search && (method === "GET" || method === "HEAD");
+  if (!isNativeAccountPath(target.pathname)) return false;
+
+  const route = target.pathname.slice(mobilePath.length);
+  if (method === "GET") {
+    if (["auth/start", "auth/callback", "me/orders"].includes(route))
+      return true;
+    return (
+      !target.search &&
+      ["me", "me/account-terms", "me/deletion-request"].includes(route)
+    );
+  }
+  return (
+    method === "POST" &&
+    !target.search &&
+    [
+      "auth/intents",
+      "auth/exchange",
+      "auth/renew",
+      "auth/logout",
+      "me/account-terms",
+      "me/deletion-request",
+    ].includes(route)
+  );
+}
 
 function immutableProductionApiHost(environment: Environment) {
   const host = environment.VERCEL_URL;
@@ -32,7 +87,8 @@ export function isProductionMobileApiHost(
   const immutableHost = immutableProductionApiHost(environment);
   return [hostname, host].some(
     (candidate) =>
-      candidate === productionApiHost || candidate === immutableHost,
+      candidate === NORTHSIDE_PRODUCTION_API_HOST ||
+      candidate === immutableHost,
   );
 }
 
@@ -42,8 +98,24 @@ export function productionIngressAllowed(
   requestHost?: string | null,
   environment: Environment = process.env,
 ) {
-  if (!isProductionMobileApiHost(url, requestHost, environment)) return true;
   const { pathname, search } = new URL(url);
+  const productionApi = isProductionMobileApiHost(
+    url,
+    requestHost,
+    environment,
+  );
+  if (
+    (productionApi ||
+      environment.NORTHSIDE_MOBILE_ENVIRONMENT === "production") &&
+    (isNativeAccountPath(pathname) || pathname.startsWith("/terms/general/"))
+  )
+    return productionNativeAccountIngressAllowed(
+      url,
+      method,
+      requestHost,
+      environment,
+    );
+  if (!productionApi) return true;
 
   if (pathname === "/api/shopify/service-email")
     return !search && ["GET", "OPTIONS", "POST"].includes(method);

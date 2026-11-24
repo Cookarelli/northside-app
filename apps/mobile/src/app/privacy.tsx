@@ -1,31 +1,43 @@
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Platform, Text, TextInput, View } from "react-native";
 import { CustomerScreen as Screen } from "../components/CustomerScreen";
 import { ActionLink, Button, Card } from "../components/Controls";
 import { useCustomerAuth } from "../auth/Provider";
-import { useResource } from "../mvp/Provider";
 import { ExternalAction } from "../mvp/ExternalAction";
-import { ResourceState, storefrontUi as ui } from "../mvp/Components";
-import { isGuestRelease } from "../guest-release";
+import { storefrontUi as ui } from "../mvp/Components";
+import { hasGuestAccount } from "../guest-release";
 
-export default function PrivacyScreen() {
-  if (!isGuestRelease()) return <CustomerPrivacyScreen />;
-
+function NorthsidePrivacyLinks() {
   return (
-    <Screen eyebrow="Your information" title="Privacy">
-      <Text style={ui.copy}>
-        Scan reads product barcodes on your device and sends the code to Northside
-        for a catalog lookup.
-      </Text>
+    <>
       <ExternalAction
         appearance="storefront"
         url="https://northsidecollectibles.com/policies/privacy-policy"
         label="Read Northside privacy policy"
       />
+      <ExternalAction
+        appearance="storefront"
+        url="https://northsidecollectibles.com/pages/delete-account"
+        label="Open account deletion on the web"
+      />
+    </>
+  );
+}
+
+export default function PrivacyScreen() {
+  if (!hasGuestAccount()) return <CustomerPrivacyScreen />;
+
+  return (
+    <Screen eyebrow="Your information" title="Privacy & account deletion">
+      <Text style={ui.copy}>
+        Scan reads product barcodes on your device and sends the code to Northside
+        for a catalog lookup.
+      </Text>
+      <NorthsidePrivacyLinks />
       <ActionLink
         appearance="storefront"
-        href="/"
-        label="Back to Home"
+        href="/account"
+        label="Back to Account"
         secondary
       />
     </Screen>
@@ -42,11 +54,10 @@ function CustomerPrivacyScreen() {
   const confirmation = typed.key === customerKey ? typed.value : "";
   const setConfirmation = (value: string) =>
     setTyped({ key: customerKey, value });
-  const info = useResource((api, signal) => api.info(signal), "privacy-info");
   return (
     <Screen
       eyebrow="Your information"
-      title="Privacy & account deletion."
+      title="Privacy & account deletion"
       description="Control access to your Northside customer data."
     >
       <ActionLink appearance="storefront" href="/account" label="Back to Account" secondary />
@@ -60,37 +71,23 @@ function CustomerPrivacyScreen() {
           not replace the company privacy policy.
         </Text>
         <Text style={ui.copy}>
-          Android scanning uses Google ML Kit. Google documents collection of
-          device, installation and diagnostic data by this SDK. Camera images
-          are processed on your device; Northside sends the scanned code to its
-          backend to find a verified product. Manual code lookup is also available.
+          Scan processes camera images on your device and sends the barcode to
+          Northside to find a product. You can enter a barcode manually.
         </Text>
-        <ExternalAction appearance="storefront"
-          url="https://developers.google.com/ml-kit/terms"
-          label="Read Google scanner privacy information"
-        />
+        {Platform.OS === "android" && (
+          <>
+            <Text style={ui.copy}>
+              Android scanning uses Google ML Kit. Google documents device,
+              installation and diagnostic data collection by this SDK.
+            </Text>
+            <ExternalAction appearance="storefront"
+              url="https://developers.google.com/ml-kit/terms"
+              label="Read Google scanner privacy information"
+            />
+          </>
+        )}
       </Card>
-      <ResourceState appearance="storefront"
-        resource={info}
-        title="Privacy information"
-        icon="account"
-      />
-      {info.data && (
-        <>
-          <ExternalAction appearance="storefront"
-            url={info.data.links.privacy}
-            label="Read Northside privacy policy"
-          />
-          <ExternalAction appearance="storefront"
-            url={info.data.links.deletion}
-            label="Account deletion web access"
-          />
-          <ExternalAction appearance="storefront"
-            url={info.data.links.support}
-            label="Contact Northside support"
-          />
-        </>
-      )}
+      <NorthsidePrivacyLinks />
       <Text style={ui.heading}>Request account deletion</Text>
       <Text style={ui.copy}>
         A deletion request starts a review of your account and associated data.

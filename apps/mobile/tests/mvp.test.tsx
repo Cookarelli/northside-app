@@ -163,7 +163,7 @@ function product(): MobileProduct["product"] {
     onlineStoreUrl: null,
   };
 }
-function harness() {
+function harness(variant: "development" | "production" = "development") {
   let offline = false,
     unknown: boolean | string = false,
     onlyRemainingVariant = false,
@@ -537,7 +537,7 @@ function harness() {
   };
   const controller = new AuthController(
     api,
-    { variant: "development", returnUri: "test://auth/return" },
+    { variant, returnUri: "test://auth/return" },
     ports,
   );
   return {
@@ -2261,6 +2261,23 @@ describe("customer mobile MVP with simulated services", () => {
     );
     expect(h.controller.snapshot().status).toBe("signed_out");
     expect(h.controller.snapshot().account).toBeUndefined();
+  });
+
+  it("production sign-in loads only account, orders, terms, and deletion data", async () => {
+    const h = harness("production");
+    await renderApp(h, "/account", true);
+    await waitFor(() =>
+      expect(screen.getByText("Hello, Synthetic Collector")).toBeVisible(),
+    );
+    const paths = h.request.mock.calls.map(([url]) => new URL(String(url)).pathname);
+    expect(paths).toEqual(expect.arrayContaining([
+      "/api/mobile/v1/me/account-terms",
+      "/api/mobile/v1/me",
+      "/api/mobile/v1/me/orders",
+      "/api/mobile/v1/me/deletion-request",
+    ]));
+    expect(paths.filter((path) => /\/me\/(cards|consignments|wallet|breaks)$/.test(path))).toEqual([]);
+    expect(h.controller.snapshot().extraError).toBeUndefined();
   });
 });
 

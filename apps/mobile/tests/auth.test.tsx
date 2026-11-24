@@ -443,6 +443,51 @@ describe("native customer authentication safety with simulated provider/backend"
     expect(cold.snapshot().status).toBe("authenticated");
     expect(h.counts().exchangeCount).toBe(1);
   });
+  it("keeps normal application deep links free of spurious sign-in errors", async () => {
+    const h = harness(),
+      cold = h.make();
+    await cold.initialize("northside-synthetic://product/synthetic-item");
+    expect(cold.snapshot()).toMatchObject({ status: "signed_out", busy: false });
+    expect(cold.snapshot().message).toBeUndefined();
+    expect(h.counts().exchangeCount).toBe(0);
+  });
+  it("retains the current sign-in when an unrelated or stale system link arrives", async () => {
+    const h = harness(),
+      c = await pending(h);
+    const stale = h.callback();
+    await c.logout();
+    void c.login();
+    for (let i = 0; i < 30 && !h.values.has("pending"); i++)
+      await Promise.resolve();
+    expect(h.values.has("pending")).toBe(true);
+    await c.receiveLink("northside-synthetic://product/synthetic-item");
+    await c.receiveLink(stale);
+    expect(c.snapshot().status).toBe("authenticating");
+    expect(h.values.has("pending")).toBe(true);
+    expect(h.counts().exchangeCount).toBe(0);
+    const callback = h.callback();
+    await Promise.all([c.receiveLink(callback), c.receiveLink(callback)]);
+    expect(c.snapshot().status).toBe("authenticated");
+    expect(h.counts().exchangeCount).toBe(1);
+  });
+  it("consumes an early system callback after SecureStore restores the pending flow", async () => {
+    const h = harness();
+    await pending(h);
+    const cold = h.make();
+    const read = h.ports.storage.get;
+    const release = deferred<void>();
+    h.ports.storage.get = async (key) => {
+      if (key === "pending") await release.promise;
+      return read(key);
+    };
+    const opening = cold.initialize("northside-synthetic://product/synthetic-item");
+    await cold.receiveLink(h.callback());
+    expect(h.counts().exchangeCount).toBe(0);
+    release.resolve(undefined);
+    await opening;
+    expect(cold.snapshot().account?.customer.id).toBe(idA);
+    expect(h.counts().exchangeCount).toBe(1);
+  });
   it("expired server access wipes private data and requires login", async () => {
     const h = harness(),
       c = h.make();

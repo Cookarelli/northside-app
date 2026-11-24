@@ -21,7 +21,7 @@ export function AuthProvider({
   useEffect(() => {
     let mounted = true,
       bootstrapped = false;
-    const launchUrl = Linking.getInitialURL();
+    const launchUrl = Linking.getInitialURL().catch(() => null);
     const activate = () => {
       void launchUrl.then(async (url) => {
         if (!mounted || AppState.currentState !== "active") return;
@@ -34,7 +34,7 @@ export function AuthProvider({
     };
     controller.setVisibility(AppState.currentState === "active");
     const subscription = Linking.addEventListener("url", (event) => {
-      void controller.receive(event.url);
+      void controller.receiveLink(event.url);
     });
     if (AppState.currentState === "active") activate();
     const app = AppState.addEventListener("change", (state) => {

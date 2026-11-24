@@ -6,6 +6,11 @@ import {
 } from "../../native-api-ingress";
 import { liveOnly } from "../providers";
 import type { MobileVariant } from "../../../../../packages/customer-contracts/src/mobile";
+import {
+  NORTHSIDE_PRODUCTION_API_ORIGIN,
+  NORTHSIDE_PRODUCTION_NATIVE_RETURN_URI,
+  productionNativeAccountConfigured,
+} from "../../native-account-production";
 
 export type MobileConfiguration = {
   variant: MobileVariant;
@@ -19,12 +24,18 @@ export function mobileConfiguration(
 ): MobileConfiguration {
   liveOnly();
   const environment = process.env.NORTHSIDE_MOBILE_ENVIRONMENT;
-  if (
-    (environment !== "staging" && environment !== "production") ||
-    (environment === "production"
-      ? variant !== "production"
-      : variant === "production")
-  ) {
+  if (environment === "production") {
+    if (variant !== "production" || !productionNativeAccountConfigured())
+      throw new AccessError(503, "not_configured");
+    return {
+      variant,
+      origin: NORTHSIDE_PRODUCTION_API_ORIGIN,
+      returnUri: NORTHSIDE_PRODUCTION_NATIVE_RETURN_URI,
+      callbackUri:
+        NORTHSIDE_PRODUCTION_API_ORIGIN + "/api/mobile/v1/auth/callback",
+    };
+  }
+  if (environment !== "staging" || variant === "production") {
     throw new AccessError(503, "not_configured");
   }
   let origin = appOrigin();

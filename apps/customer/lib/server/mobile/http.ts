@@ -15,7 +15,11 @@ import {
   readNativeProduct,
 } from "./approved-native-catalog";
 import { lookupActiveScan, lookupApprovedGuestScan } from "./active-scan";
-import { isProductionMobileApiHost } from "../../native-api-ingress";
+import {
+  isNativeAccountPath,
+  isProductionMobileApiHost,
+  productionNativeAccountIngressAllowed,
+} from "../../native-api-ingress";
 import type { AdminScanDiagnostic } from "../admin-shopify";
 import { nativeScanCartGate, nativeScanCartSelected } from "./scan-cart-gate";
 import { liveOnly } from "../providers";
@@ -254,6 +258,18 @@ async function productionBarcodeScan(
 export async function mobileHandler(request: Request) {
   const url = new URL(request.url),
     path = url.pathname.replace(/^\/api\/mobile\/v1\/?/, "");
+  // Production Account uses one branded origin, even when a request reaches the
+  // route handler through a hosting alias that is outside the storefront proxy.
+  if (
+    process.env.NORTHSIDE_MOBILE_ENVIRONMENT === "production" &&
+    isNativeAccountPath(url.pathname) &&
+    !productionNativeAccountIngressAllowed(
+      request.url,
+      request.method,
+      request.headers.get("host"),
+    )
+  )
+    return new Response(null, { status: 404, headers });
   const productionGuest = isProductionMobileApiHost(
     request.url,
     request.headers.get("host"),

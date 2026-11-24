@@ -13,7 +13,7 @@ import { colors } from "../theme";
 import { Screen } from "../components/Screen";
 import { Button } from "../components/Controls";
 import { StatePanel } from "../components/StatePanel";
-import { isGuestRelease } from "../guest-release";
+import { isGuestRelease, isNativeAccountConfigured } from "../guest-release";
 
 export const unstable_settings = { anchor: "(tabs)" };
 
@@ -74,9 +74,13 @@ export default function RootLayout() {
                 <Stack.Protected guard={false}>
                   <Stack.Screen name="account/my-cards" />
                   <Stack.Screen name="my-cards/index" />
-                  <Stack.Screen name="auth/return" />
                   <Stack.Screen name="service-requests" />
                   <Stack.Screen name="shop-cart" />
+                </Stack.Protected>
+              )}
+              {isGuestRelease() && (
+                <Stack.Protected guard={isNativeAccountConfigured()}>
+                  <Stack.Screen name="auth/return" />
                 </Stack.Protected>
               )}
             </Stack>

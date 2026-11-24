@@ -27,6 +27,17 @@ import {
 } from "../lib/server/mobile/projection";
 import { mobileHandler, mobileError } from "../lib/server/mobile/http";
 import {
+  mobileConfiguration,
+  type MobileConfiguration,
+} from "../lib/server/mobile/config";
+import {
+  NORTHSIDE_PRODUCTION_API_ORIGIN,
+  NORTHSIDE_PRODUCTION_NATIVE_RETURN_URI,
+  NORTHSIDE_PRODUCTION_SHOPIFY_ISSUER,
+  productionNativeAccountConfigured,
+} from "../lib/native-account-production";
+import { productionIngressAllowed } from "../lib/native-api-ingress";
+import {
   mobileSessionSchema,
   mobileAccountSchema,
   mobileOrdersSchema,
@@ -40,7 +51,7 @@ const config = {
   callbackUri: process.env.APP_ORIGIN + "/api/mobile/v1/auth/callback",
   returnUri: "northside-test://auth/return",
 };
-async function fixture() {
+async function fixture(realm: MobileConfiguration = config) {
   const db = await PGlite.create();
   await db.exec(
     await readFile(
@@ -67,12 +78,12 @@ async function fixture() {
     const verifier = opaqueToken(),
       appState = opaqueToken();
     const input = {
-      variant: "development" as const,
+      variant: realm.variant,
       appState,
       challenge: createHash("sha256").update(verifier).digest("base64url"),
       challengeMethod: "S256" as const,
     };
-    const intent = await auth((d) => createIntentOn(d, input, config));
+    const intent = await auth((d) => createIntentOn(d, input, realm));
     const start = await auth((d) =>
       startIntentOn(d, intent.intentId, {
         state: opaqueToken(),
@@ -111,6 +122,262 @@ async function fixture() {
   }
   return { db, auth, begin, login };
 }
+
+const productionEnvironment = {
+  APP_ORIGIN: NORTHSIDE_PRODUCTION_API_ORIGIN,
+  NORTHSIDE_FIXTURES: "0",
+  NORTHSIDE_MOBILE_ENVIRONMENT: "production",
+  NORTHSIDE_MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "true",
+  NORTHSIDE_MOBILE_PRODUCTION_RETURN_URI:
+    NORTHSIDE_PRODUCTION_NATIVE_RETURN_URI,
+  SHOPIFY_SHOP: "9i3hnb-jw.myshopify.com",
+  SHOPIFY_EXPECTED_ISSUER: NORTHSIDE_PRODUCTION_SHOPIFY_ISSUER,
+  SHOPIFY_CUSTOMER_CLIENT_ID: "synthetic-client",
+  SHOPIFY_CUSTOMER_CLIENT_SECRET: "synthetic-confidential-secret",
+  SESSION_ENCRYPTION_KEY: Buffer.alloc(32, 17).toString("base64"),
+  AUTH_DATABASE_URL:
+    "postgresql://northside_auth:synthetic@db.example.test/northside?sslmode=require",
+  DATABASE_URL:
+    "postgresql://northside_runtime:synthetic@db.example.test/northside?sslmode=verify-full",
+};
+
+test("production Account requires exact store, callback realm, opt-in, TLS roles and credentials", () => {
+  assert.equal(productionNativeAccountConfigured(productionEnvironment), true);
+  for (const [key, invalid] of [
+    ["NORTHSIDE_MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED", "false"],
+    [
+      "NORTHSIDE_MOBILE_PRODUCTION_RETURN_URI",
+      "northside-preview://auth/return",
+    ],
+    ["APP_ORIGIN", "https://northsidecollectibles.com"],
+    ["SHOPIFY_EXPECTED_ISSUER", "https://shopify.com/authentication/000"],
+    ["SHOPIFY_CUSTOMER_CLIENT_SECRET", " "],
+    ["AUTH_DATABASE_URL", productionEnvironment.DATABASE_URL],
+    [
+      "DATABASE_URL",
+      "postgresql://northside_runtime:synthetic@db.example.test/northside?sslmode=disable",
+    ],
+    ["SESSION_ENCRYPTION_KEY", "invalid"],
+  ])
+    assert.equal(
+      productionNativeAccountConfigured({
+        ...productionEnvironment,
+        [key]: invalid,
+      }),
+      false,
+      key,
+    );
+});
+
+test("production Account admits exact customer routes only on the HTTPS branded API", () => {
+  const origin = NORTHSIDE_PRODUCTION_API_ORIGIN;
+  const routes = [
+    ["POST", "/api/mobile/v1/auth/intents"],
+    ["GET", "/api/mobile/v1/auth/start?intent=a"],
+    ["GET", "/api/mobile/v1/auth/callback?code=a&state=b"],
+    ["POST", "/api/mobile/v1/auth/exchange"],
+    ["POST", "/api/mobile/v1/auth/renew"],
+    ["POST", "/api/mobile/v1/auth/logout"],
+    ["GET", "/api/mobile/v1/me"],
+    ["GET", "/api/mobile/v1/me/orders?after=a"],
+    ["GET", "/api/mobile/v1/me/account-terms"],
+    ["POST", "/api/mobile/v1/me/account-terms"],
+    ["GET", "/api/mobile/v1/me/deletion-request"],
+    ["POST", "/api/mobile/v1/me/deletion-request"],
+    ["GET", "/terms/general/12345678-1234-4123-8123-123456789012.pdf"],
+    ["HEAD", "/terms/general/12345678-1234-4123-8123-123456789012.pdf"],
+  ];
+  for (const [method, path] of routes) {
+    assert.equal(
+      productionIngressAllowed(
+        origin + path,
+        method,
+        null,
+        productionEnvironment,
+      ),
+      true,
+      method + " " + path,
+    );
+    assert.equal(
+      productionIngressAllowed(origin + path, method, null, {
+        ...productionEnvironment,
+        NORTHSIDE_MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "false",
+      }),
+      false,
+    );
+    assert.equal(
+      productionIngressAllowed(
+        "https://project-wtf54.vercel.app" + path,
+        method,
+        null,
+        productionEnvironment,
+      ),
+      false,
+    );
+    assert.equal(
+      productionIngressAllowed(
+        origin + path,
+        method,
+        "other.example.test",
+        productionEnvironment,
+      ),
+      false,
+    );
+  }
+
+  for (const [method, path] of [
+    ["GET", "/staff"],
+    ["GET", "/api/private/me"],
+    ["GET", "/api/mobile/v1/me/wallet"],
+    ["GET", "/api/mobile/v1/me/breaks"],
+    ["GET", "/api/mobile/v1/me/cards"],
+    ["GET", "/api/mobile/v1/me/consignments"],
+    ["GET", "/api/mobile/v1/me/service-requests"],
+    ["POST", "/api/mobile/v1/shopping"],
+    ["POST", "/api/mobile/v1/shop-cart"],
+    ["POST", "/api/mobile/v1/auth/intents?q=1"],
+    ["POST", "/api/mobile/v1/auth/callback"],
+    ["GET", "/api/mobile/v1/auth/intents"],
+    ["GET", "/api/mobile/v1/me/"],
+    ["GET", "/terms/general/not-a-published-id.pdf"],
+  ])
+    assert.equal(
+      productionIngressAllowed(
+        origin + path,
+        method,
+        null,
+        productionEnvironment,
+      ),
+      false,
+      method + " " + path,
+    );
+
+  const immutableEnvironment = {
+    ...productionEnvironment,
+    VERCEL_ENV: "production",
+    VERCEL_URL: "northside-customer-build123-northside-collectibles.vercel.app",
+  };
+  assert.equal(
+    productionIngressAllowed(
+      "https://" +
+        immutableEnvironment.VERCEL_URL +
+        "/api/mobile/v1/auth/callback?code=a&state=b",
+      "GET",
+      null,
+      immutableEnvironment,
+    ),
+    false,
+  );
+  assert.equal(
+    productionIngressAllowed(
+      origin + "/api/mobile/v1/scan",
+      "POST",
+      null,
+      productionEnvironment,
+    ),
+    true,
+  );
+  assert.equal(
+    productionIngressAllowed(
+      origin + "/api/mobile/v1/catalog",
+      "GET",
+      null,
+      productionEnvironment,
+    ),
+    true,
+  );
+  assert.equal(
+    productionIngressAllowed(
+      origin + "/api/shopify/service-email",
+      "POST",
+      null,
+      productionEnvironment,
+    ),
+    true,
+  );
+});
+
+test("production callback realm binds the shared app return and protects owner routes without a session", async (t) => {
+  const old = Object.fromEntries(
+    Object.keys(productionEnvironment).map((key) => [key, process.env[key]]),
+  );
+  Object.assign(process.env, productionEnvironment);
+  t.after(() => {
+    for (const [key, value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  const realm = mobileConfiguration("production");
+  const callback =
+    NORTHSIDE_PRODUCTION_API_ORIGIN + "/api/mobile/v1/auth/callback";
+  assert.equal(realm.callbackUri, callback);
+  assert.equal(realm.returnUri, NORTHSIDE_PRODUCTION_NATIVE_RETURN_URI);
+  assert.throws(() => mobileConfiguration("preview"), {
+    code: "not_configured",
+  });
+  const withoutAttempt = await mobileHandler(
+    new Request(callback + "?code=synthetic&state=synthetic"),
+  );
+  assert.equal(withoutAttempt.status, 401);
+  assert.equal(withoutAttempt.headers.get("referrer-policy"), "no-referrer");
+  assert.match(withoutAttempt.headers.get("cache-control")!, /no-store/);
+  const otherHost = await mobileHandler(
+    new Request(
+      "https://project-wtf54.vercel.app/api/mobile/v1/auth/callback?code=synthetic&state=synthetic",
+    ),
+  );
+  assert.equal(otherHost.status, 404);
+  for (const path of [
+    "me",
+    "me/orders",
+    "me/account-terms",
+    "me/deletion-request",
+  ])
+    assert.equal(
+      (
+        await mobileHandler(
+          new Request(
+            NORTHSIDE_PRODUCTION_API_ORIGIN + "/api/mobile/v1/" + path,
+          ),
+        )
+      ).status,
+      401,
+    );
+  assert.equal(
+    (
+      await mobileHandler(
+        new Request(
+          NORTHSIDE_PRODUCTION_API_ORIGIN + "/api/mobile/v1/me/wallet",
+        ),
+      )
+    ).status,
+    404,
+  );
+
+  const local = await fixture(realm);
+  try {
+    const { flow, target, exchange, session } = await local.login();
+    assert.equal(flow.attempt.callbackUri, callback);
+    assert.equal(target.protocol, "northside-collectibles:");
+    assert.equal(target.hostname, "auth");
+    assert.equal(target.pathname, "/return");
+    assert.deepEqual([...target.searchParams.keys()].sort(), [
+      "intent",
+      "state",
+      "ticket",
+    ]);
+    assert(!target.href.includes("SYNTHETIC"));
+    const parent = await local.auth((db) =>
+      loadCredentialOn(db, session.accessToken, "access"),
+    );
+    assert.equal(parent.variant, "production");
+    assert.equal(parent.origin, NORTHSIDE_PRODUCTION_API_ORIGIN);
+    await assert.rejects(local.auth((db) => exchangeOn(db, exchange)));
+  } finally {
+    await local.db.close();
+  }
+});
 
 test("native first/existing customer login reuses canonical UUID and keeps provider/parent secrets out of app return", async () => {
   const f = await fixture();

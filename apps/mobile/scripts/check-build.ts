@@ -27,16 +27,17 @@ try {
     return {
       ...(selected.extends ? profileEnvironment(selected.extends, seen) : {}),
       ...selected.env,
-      ...selected.ios?.env,
+      ...(platform === "ios" || platform === "android" ? selected[platform]?.env : {}),
     };
   };
-  const iosProfileEnv: Record<string, string> =
-    (variant === "preview" || variant === "production") && platform === "ios"
+  const profileEnv: Record<string, string> =
+    (variant === "preview" || variant === "production") &&
+    (platform === "ios" || platform === "android")
       ? profileEnvironment(profile)
       : {};
   const config = createAppConfig({
     ...process.env,
-    ...iosProfileEnv,
+    ...profileEnv,
     EAS_BUILD: "true",
     MOBILE_APP_VARIANT: variant,
     ...(platform ? { EAS_BUILD_PLATFORM: platform } : {}),

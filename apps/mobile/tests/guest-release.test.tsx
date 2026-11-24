@@ -96,16 +96,22 @@ it.each([
   expect(screen.getByText(label)).toBeVisible();
 });
 
-it("shows the official privacy policy and Home without private guest actions", async () => {
-  await renderRouter(routes, { initialUrl: "/privacy" });
-  expect(screen.getByText("Back to Home")).toBeVisible();
-  expect(screen.queryByText("Back to Account")).toBeNull();
+it("opens privacy from Account and links to both live Northside policies", async () => {
+  await renderRouter(routes, { initialUrl: "/account" });
+  await fireEvent.press(screen.getByRole("link", { name: "Privacy & account deletion" }));
+  expect(screen.getByText("Back to Account")).toBeVisible();
   expect(screen.queryByText(/Sign in|scanner|Android scanning/i)).toBeNull();
   await fireEvent.press(
     screen.getByRole("button", { name: "Read Northside privacy policy" }),
   );
   expect(mockOpenBrowser).toHaveBeenCalledWith(
     "https://northsidecollectibles.com/policies/privacy-policy",
+  );
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Open account deletion on the web" }),
+  );
+  expect(mockOpenBrowser).toHaveBeenCalledWith(
+    "https://northsidecollectibles.com/pages/delete-account",
   );
 });
 

@@ -87,6 +87,75 @@ describe("public native configuration boundary", () => {
     }
   });
 
+  it("enables the exact production Account return only through explicit opt-in while retaining guest protections", () => {
+    const settings = {
+      MOBILE_APP_VARIANT: "production",
+      MOBILE_PRODUCTION_API_ORIGIN: "https://api.northsidecollectibles.com",
+      MOBILE_PRODUCTION_SCHEME: "northside-collectibles",
+      MOBILE_PRODUCTION_GUEST_ONLY: "true",
+    };
+    const optedIn = { ...settings, MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "true" };
+    expect(createAppConfig(settings).extra?.mobile.authReturnUri).toBeUndefined();
+    expect(createAppConfig({ ...settings, MOBILE_PRODUCTION_GUEST_ONLY: "false" }).extra?.mobile.authReturnUri).toBeUndefined();
+    expect(createAppConfig(optedIn).extra?.mobile).toMatchObject({
+      guestRelease: true,
+      authReturnUri: "northside-collectibles://auth/return",
+    });
+    expect(createAppConfig(optedIn).extra?.mobile.shopCheckout).toBeUndefined();
+    for (const override of [
+      { MOBILE_APP_VARIANT: "preview", MOBILE_PRODUCTION_GUEST_ONLY: "false" },
+      { MOBILE_PRODUCTION_API_ORIGIN: "https://other.example.test" },
+      { MOBILE_PRODUCTION_SCHEME: "northside-collectibles-preview" },
+      { MOBILE_PRODUCTION_GUEST_ONLY: "false" },
+    ]) {
+      expect(() => createAppConfig({ ...optedIn, ...override })).toThrow(/Native Account/);
+    }
+  });
+
+  it("requires explicit production build numbers on iOS and Android", () => {
+    const settings = {
+      EAS_BUILD: "true",
+      MOBILE_APP_VARIANT: "production",
+      MOBILE_PRODUCTION_API_ORIGIN: "https://api.northsidecollectibles.com",
+      MOBILE_PRODUCTION_ANDROID_PACKAGE: "com.example.syntheticcustomer",
+      MOBILE_PRODUCTION_IOS_BUNDLE_ID: "com.example.syntheticcustomer",
+      MOBILE_PRODUCTION_SCHEME: "northside-collectibles",
+      MOBILE_PRODUCTION_GUEST_ONLY: "true",
+      MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "true",
+      MOBILE_IDENTIFIERS_APPROVED: "true",
+      MOBILE_EXPO_OWNER: "example-company",
+      MOBILE_EAS_PROJECT_ID: "11111111-1111-4111-8111-111111111111",
+    };
+    const ios = { ...settings, EAS_BUILD_PLATFORM: "ios" };
+    const android = { ...settings, EAS_BUILD_PLATFORM: "android" };
+    expect(() => createAppConfig(ios)).toThrow(/explicit App Store build number/);
+    expect(createAppConfig({ ...ios, MOBILE_IOS_BUILD_NUMBER: "19" }).ios?.buildNumber).toBe("19");
+    expect(() => createAppConfig(android)).toThrow(/explicit Play version code/);
+    const numbered = { ...android, MOBILE_ANDROID_VERSION_CODE: "2100000000" };
+    expect(createAppConfig(numbered).android).toMatchObject({
+      package: "com.example.syntheticcustomer",
+      versionCode: 2_100_000_000,
+    });
+    expect(createAppConfig(numbered).extra?.mobile).toMatchObject({
+      guestRelease: true,
+      authReturnUri: "northside-collectibles://auth/return",
+    });
+    for (const version of ["", "0", "0002", "2.5", "2100000001", "99999999999"]) {
+      expect(() => createAppConfig({ ...android, MOBILE_ANDROID_VERSION_CODE: version })).toThrow(/Invalid production Android version code/);
+    }
+    for (const override of [
+      { MOBILE_PRODUCTION_ANDROID_PACKAGE: "" },
+      { MOBILE_IDENTIFIERS_APPROVED: "false" },
+    ]) {
+      expect(() => createAppConfig({ ...numbered, EAS_BUILD: "1", ...override })).toThrow(/approved variant identifiers/);
+    }
+    expect(() => createAppConfig({ ...numbered, MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "false" })).toThrow(/Guest release/);
+    expect(createAppConfig({ MOBILE_APP_VARIANT: "production" }).android?.versionCode).toBeUndefined();
+    for (const variant of ["development", "preview"]) {
+      expect(createAppConfig({ MOBILE_APP_VARIANT: variant, MOBILE_ANDROID_VERSION_CODE: "15" }).android?.versionCode).toBe(1);
+    }
+  });
+
   it("keeps sample scan rehearsal confined to local development and out of EAS builds", () => {
     const local = { MOBILE_SCAN_REHEARSAL: "true", MOBILE_DEVELOPMENT_API_ORIGIN: "http://127.0.0.1:8098" };
     expect(createAppConfig(local).extra?.mobile.scanRehearsal).toBe(true);

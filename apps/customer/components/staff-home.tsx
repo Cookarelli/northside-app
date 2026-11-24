@@ -228,6 +228,16 @@ export function StaffHome({
               </span>
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
+            {!fixture && (role === "owner" || role === "admin") && (
+              <Link href="/staff/privacy" prefetch={false}>
+                <ShieldCheck size={21} aria-hidden="true" />
+                <span>
+                  <strong>Account deletion requests</strong>
+                  <small>Review requests and record fulfillment</small>
+                </span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </>
       ) : null}

@@ -7,11 +7,11 @@ import { StatePanel } from "../../components/StatePanel";
 import { useCustomerAuth } from "../../auth/Provider";
 import { storefrontUi as ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
-import { isGuestRelease } from "../../guest-release";
+import { showsPreviewWallet } from "../../guest-release";
 
 const unavailableOnServer = () => false;
 export default function WalletScreen() {
-  return isGuestRelease() ? <StoreWalletScreen /> : <ConnectedWalletScreen />;
+  return showsPreviewWallet() ? <ConnectedWalletScreen /> : <StoreWalletScreen />;
 }
 
 function StoreWalletScreen() {
