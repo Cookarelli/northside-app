@@ -8,15 +8,42 @@ export const NORTHSIDE_NATIVE_API_PREVIEW_HOST =
 
 const productionApiHost = "api.northsidecollectibles.com";
 const mobilePath = "/api/mobile/v1/";
+type Environment = Readonly<Record<string, string | undefined>>;
+
+function immutableProductionApiHost(environment: Environment) {
+  const host = environment.VERCEL_URL;
+  return environment.VERCEL_ENV === "production" &&
+    environment.NORTHSIDE_MOBILE_ENVIRONMENT === "production" &&
+    host &&
+    /^northside-customer-[a-z0-9]+-northside-collectibles\.vercel\.app$/.test(
+      host,
+    )
+    ? host
+    : null;
+}
+
+export function isProductionMobileApiHost(
+  url: string,
+  requestHost?: string | null,
+  environment: Environment = process.env,
+) {
+  const host = requestHost?.toLowerCase().replace(/:\d+$/, "");
+  const hostname = new URL(url).hostname;
+  const immutableHost = immutableProductionApiHost(environment);
+  return [hostname, host].some(
+    (candidate) =>
+      candidate === productionApiHost || candidate === immutableHost,
+  );
+}
 
 export function productionIngressAllowed(
   url: string,
   method: string,
   requestHost?: string | null,
+  environment: Environment = process.env,
 ) {
-  const { hostname, pathname, search } = new URL(url);
-  const host = requestHost?.toLowerCase().replace(/:\d+$/, "");
-  if (hostname !== productionApiHost && host !== productionApiHost) return true;
+  if (!isProductionMobileApiHost(url, requestHost, environment)) return true;
+  const { pathname, search } = new URL(url);
 
   if (pathname === "/api/shopify/service-email")
     return !search && ["GET", "OPTIONS", "POST"].includes(method);
@@ -28,8 +55,10 @@ export function productionIngressAllowed(
   )
     return !search && ["GET", "HEAD"].includes(method);
 
-  if (method !== "GET" || !pathname.startsWith(mobilePath)) return false;
+  if (!pathname.startsWith(mobilePath)) return false;
   const mobileRoute = pathname.slice(mobilePath.length);
+  if (mobileRoute === "scan") return method === "POST" && !search;
+  if (method !== "GET") return false;
   if (["info", "events", "releases"].includes(mobileRoute)) return !search;
   return (
     mobileRoute === "catalog" || /^catalog\/[a-z0-9-]{1,150}$/.test(mobileRoute)

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  isProductionMobileApiHost,
   nativeIngressAllowed,
   productionIngressAllowed,
 } from "../lib/native-api-ingress";
@@ -48,7 +49,8 @@ test("production guest ingress keeps write, staff and authenticated feature rout
     "/api/mobile/v1/me",
     "/api/mobile/v1/me/account-terms",
     "/api/mobile/v1/auth/start?intent=example",
-    "/api/mobile/v1/scan",
+    "/api/mobile/v1/scan?format=qr",
+    "/api/mobile/v1/scan/",
     "/api/mobile/v1/shopping",
     "/api/mobile/v1/shop-cart",
     "/api/mobile/v1/events?draft=true",
@@ -76,6 +78,64 @@ test("production guest ingress keeps write, staff and authenticated feature rout
       "preview.example",
     ),
     true,
+  );
+});
+test("only the exact queryless POST can enter production Scan", () => {
+  const url = "https://api.northsidecollectibles.com/api/mobile/v1/scan";
+  assert.equal(productionIngressAllowed(url, "POST"), true);
+  for (const method of ["GET", "HEAD", "PUT", "OPTIONS", "DELETE"])
+    assert.equal(productionIngressAllowed(url, method), false);
+});
+test("only the exact immutable production deployment host shares branded ingress", () => {
+  const immutable =
+    "northside-customer-example123-northside-collectibles.vercel.app";
+  const environment = {
+    VERCEL_URL: immutable,
+    VERCEL_ENV: "production",
+    NORTHSIDE_MOBILE_ENVIRONMENT: "production",
+  };
+  const url = (path: string) => "https://" + immutable + path;
+  assert.equal(isProductionMobileApiHost(url("/"), null, environment), true);
+  assert.equal(
+    productionIngressAllowed(
+      url("/api/mobile/v1/scan"),
+      "POST",
+      null,
+      environment,
+    ),
+    true,
+  );
+  assert.equal(
+    productionIngressAllowed(url("/staff"), "GET", null, environment),
+    false,
+  );
+  assert.equal(
+    productionIngressAllowed(
+      url("/api/mobile/v1/shopping"),
+      "POST",
+      null,
+      environment,
+    ),
+    false,
+  );
+  assert.equal(
+    isProductionMobileApiHost("https://" + host + "/", null, environment),
+    false,
+  );
+  assert.equal(
+    isProductionMobileApiHost(
+      "https://project-wtf54.vercel.app/",
+      null,
+      environment,
+    ),
+    false,
+  );
+  assert.equal(
+    isProductionMobileApiHost(url("/"), null, {
+      ...environment,
+      VERCEL_ENV: "preview",
+    }),
+    false,
   );
 });
 test("native API preview default preserves scan/shopping and keeps website, checkout, auth, staff and assets closed", () => {

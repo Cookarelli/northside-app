@@ -14,7 +14,8 @@ import {
   readNativeCatalog,
   readNativeProduct,
 } from "./approved-native-catalog";
-import { lookupActiveScan } from "./active-scan";
+import { lookupActiveScan, lookupApprovedGuestScan } from "./active-scan";
+import { isProductionMobileApiHost } from "../../native-api-ingress";
 import type { AdminScanDiagnostic } from "../admin-shopify";
 import { nativeScanCartGate, nativeScanCartSelected } from "./scan-cart-gate";
 import { liveOnly } from "../providers";
@@ -189,7 +190,11 @@ const scannerProviderErrors = new Set([
   "invalid_provider_data",
 ]);
 
-async function productionBarcodeScan(code: string, format?: string) {
+async function productionBarcodeScan(
+  code: string,
+  format: string | undefined,
+  guest = false,
+) {
   let diagnostic:
     | Parameters<AdminScanDiagnostic>[0]
     | { step: "configuration" | "storefront_detail"; upstreamStatus?: number } =
@@ -207,8 +212,9 @@ async function productionBarcodeScan(code: string, format?: string) {
       };
       return response;
     });
+    const lookup = guest ? lookupApprovedGuestScan : lookupActiveScan;
     return successMvp(
-      await lookupActiveScan(code, format, catalog, undefined, (event) => {
+      await lookup(code, format, catalog, undefined, (event) => {
         diagnostic = event;
       }),
     );
@@ -248,6 +254,10 @@ async function productionBarcodeScan(code: string, format?: string) {
 export async function mobileHandler(request: Request) {
   const url = new URL(request.url),
     path = url.pathname.replace(/^\/api\/mobile\/v1\/?/, "");
+  const productionGuest = isProductionMobileApiHost(
+    request.url,
+    request.headers.get("host"),
+  );
   try {
     if (path === "auth/start" && request.method === "GET") {
       if (
@@ -313,7 +323,7 @@ export async function mobileHandler(request: Request) {
     if (request.method === "GET" && path === "releases" && !url.search)
       return successMvp(await readReleases());
     if (request.method === "GET" && path === "info" && !url.search)
-      return successMvp(await readCustomerInfo());
+      return successMvp(await readCustomerInfo(productionGuest));
     if (request.method === "GET" && path === "catalog") {
       const keys = [...url.searchParams.keys()];
       if (new Set(keys).size !== keys.length)
@@ -401,6 +411,11 @@ export async function mobileHandler(request: Request) {
         return successMvp(await acceptNativeTerms(bearer(request), body));
       if (path === "scan") {
         const scan = input(scanInputSchema, body);
+        if (productionGuest) {
+          if (process.env.NORTHSIDE_MOBILE_ENVIRONMENT !== "production")
+            throw new AccessError(503, "not_configured");
+          return await productionBarcodeScan(scan.code, scan.format, true);
+        }
         if (
           process.env.NORTHSIDE_MOBILE_ENVIRONMENT === "production" &&
           scan.format !== "qr" &&

@@ -215,7 +215,12 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
     NORTHSIDE_MOBILE_ENVIRONMENT: "production",
     NORTHSIDE_MOBILE_SCAN_CART_APPROVED: "false",
     NORTHSIDE_MOBILE_APPROVED_COLLECTION: "",
+    NORTHSIDE_MOBILE_SCAN_READS_APPROVED: "false",
+    NORTHSIDE_QR_ORIGIN: "",
     NORTHSIDE_FIXTURES: "0",
+    VERCEL_URL:
+      "northside-customer-example123-northside-collectibles.vercel.app",
+    VERCEL_ENV: "production",
     SHOPIFY_SHOP: shop,
     SHOPIFY_API_VERSION: "2026-07",
     SHOPIFY_ADMIN_AUTH_MODE: "installed_oauth",
@@ -238,8 +243,18 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
 
   const unknown = "012345678905";
   let claims = [claim];
-  let node: typeof visible | null = visible;
+  let node:
+    | (typeof visible & {
+        product: typeof visible.product & {
+          collections?: {
+            nodes: { handle: string }[];
+            pageInfo: { hasNextPage: boolean };
+          };
+        };
+      })
+    | null = visible;
   let providerUnavailable = false;
+  let enforceGuest = false;
   const log = t.mock.method(console, "error", (message: string) => {
     assert.equal(typeof message, "string");
   });
@@ -247,6 +262,14 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
     globalThis,
     "fetch",
     async (url: string | Request | URL, init?: RequestInit) => {
+      if (
+        url ===
+        "https://northsidecollectibles.com/pages/contact?view=northside-events"
+      )
+        return new Response(
+          '<northside-calendar><script type="application/json" data-event-records>[]</script></northside-calendar>',
+          { headers: { "content-type": "text/html" } },
+        );
       const { query, variables } = JSON.parse(String(init?.body));
       if (url === `https://${shop}/admin/api/2026-10/graphql.json`) {
         assert.match(query, /^query ActiveScanVariants/);
@@ -258,13 +281,14 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
       }
       assert.equal(url, `https://${shop}/api/2026-07/graphql.json`);
       assert.match(query, /^query NativeScannedVariant/);
+      assert.equal(query.includes("collections(first:100)"), enforceGuest);
       assert.deepEqual(variables, { id });
       return Response.json({ data: { node } });
     },
   );
-  const post = (path: string, body: object) =>
+  const post = (path: string, body: object, origin = settings.APP_ORIGIN) =>
     mobileHandler(
-      new Request(`${settings.APP_ORIGIN}/api/mobile/v1/${path}`, {
+      new Request(`${origin}/api/mobile/v1/${path}`, {
         method: "POST",
         headers: {
           accept: "application/json",
@@ -351,4 +375,94 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
   process.env.NORTHSIDE_FIXTURES = "1";
   await expectError(await scan(), 503, "not_configured");
   assert.equal(provider.mock.callCount(), readCalls);
+
+  process.env.NORTHSIDE_FIXTURES = "0";
+  process.env.NORTHSIDE_MOBILE_APPROVED_COLLECTION = "northside-app-catalog";
+  enforceGuest = true;
+  providerUnavailable = false;
+  claims = [claim];
+  const guest = (code = barcode, format = "upc_a") =>
+    post("scan", { code, format }, "https://api.northsidecollectibles.com");
+  node = {
+    ...visible,
+    product: {
+      ...visible.product,
+      collections: {
+        nodes: [{ handle: "northside-app-catalog" }],
+        pageInfo: { hasNextPage: false },
+      },
+    },
+  };
+  const guestProduct = await guest(`0${barcode}`, "ean13");
+  assert.equal(guestProduct.status, 200);
+  assert.equal(
+    guestProduct.headers.get("cache-control"),
+    "private, no-store, max-age=0",
+  );
+  const publicProduct = await guestProduct.json();
+  assert.equal(publicProduct.kind, "product-detail");
+  assert.equal(publicProduct.product.selectedVariantId, id);
+  assert.equal(
+    publicProduct.product.variants.nodes[0].identifiers.barcode,
+    barcode,
+  );
+  const stagedProduct = await post(
+    "scan",
+    { code: barcode, format: "upc_a" },
+    "https://" + settings.VERCEL_URL,
+  );
+  assert.equal(stagedProduct.status, 200);
+  assert.equal((await stagedProduct.json()).product.selectedVariantId, id);
+
+  node.product.collections!.nodes = [{ handle: "pos-only" }];
+  await expectError(await guest(), 404, "not_found");
+  node = null;
+  await expectError(await guest(), 404, "not_found");
+  await expectError(await guest(unknown), 404, "not_found");
+  claims = [claim, { ...claim, id: "gid://shopify/ProductVariant/31" }];
+  await expectError(await guest(), 400, "ambiguous_scan");
+
+  const guestReadCalls = provider.mock.callCount();
+  await expectError(
+    await guest("https://northsidecollectibles.com/q/123", "qr"),
+    400,
+    "invalid_request",
+  );
+  await expectError(
+    await guest("https://northsidecollectibles.com/q/123", "code128"),
+    400,
+    "invalid_request",
+  );
+  await expectError(
+    await guest("not a barcode", "upc_a"),
+    400,
+    "invalid_request",
+  );
+  await expectError(
+    await mobileHandler(
+      new Request("https://api.northsidecollectibles.com/api/mobile/v1/scan", {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: JSON.stringify({ code: barcode }),
+      }),
+    ),
+    400,
+    "invalid_request",
+  );
+  assert.equal(provider.mock.callCount(), guestReadCalls);
+
+  const canonical = "https://api.northsidecollectibles.com";
+  const immutable = "https://" + settings.VERCEL_URL;
+  const info = async (host: string) =>
+    (await mobileHandler(new Request(host + "/api/mobile/v1/info"))).json();
+  assert.equal((await info(canonical)).scanLookupConfigured, true);
+  assert.equal((await info(immutable)).scanLookupConfigured, true);
+  assert.equal((await info(settings.APP_ORIGIN)).scanLookupConfigured, false);
+  process.env.NORTHSIDE_MOBILE_SCAN_READS_APPROVED = "true";
+  process.env.NORTHSIDE_QR_ORIGIN = "https://example.test";
+  assert.equal((await info(settings.APP_ORIGIN)).scanLookupConfigured, true);
+  delete process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
+  assert.equal((await info(canonical)).scanLookupConfigured, false);
+  assert.equal((await info(immutable)).scanLookupConfigured, false);
+  assert.equal((await info(settings.APP_ORIGIN)).scanLookupConfigured, true);
 });

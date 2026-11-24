@@ -13,6 +13,7 @@ import {
   mobileBreaksSchema,
 } from "../../../../../packages/customer-contracts/src/mvp";
 import { approvedCollection } from "./catalog";
+import { productionGuestScanConfigured } from "./active-scan";
 
 const northsideStore = {
   address: "6800 Forest Hills Road, Suite 3, Loves Park, IL 61111",
@@ -22,7 +23,7 @@ const northsideStore = {
   privacy: "https://northsidecollectibles.com/policies/privacy-policy",
 };
 
-export async function readCustomerInfo() {
+export async function readCustomerInfo(productionGuest = false) {
   liveOnly();
   const origin = appOrigin();
   const production = process.env.NORTHSIDE_MOBILE_ENVIRONMENT === "production";
@@ -63,13 +64,15 @@ export async function readCustomerInfo() {
         })),
     };
   } catch {}
-  let scan = false;
-  try {
-    approvedCollection();
-    scan =
-      process.env.NORTHSIDE_MOBILE_SCAN_READS_APPROVED === "true" &&
-      !!process.env.NORTHSIDE_QR_ORIGIN;
-  } catch {}
+  let scan = productionGuest && productionGuestScanConfigured();
+  if (!productionGuest) {
+    try {
+      approvedCollection();
+      scan =
+        process.env.NORTHSIDE_MOBILE_SCAN_READS_APPROVED === "true" &&
+        !!process.env.NORTHSIDE_QR_ORIGIN;
+    } catch {}
+  }
   return mobileInfoSchema.parse({
     contractVersion: MOBILE_CONTRACT_VERSION,
     kind: "customer-info",

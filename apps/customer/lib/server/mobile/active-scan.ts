@@ -9,10 +9,10 @@ import {
   mobileProductSchema,
 } from "../../../../../packages/customer-contracts/src/mvp";
 import { adminQuery, type AdminScanDiagnostic } from "../admin-shopify";
-import { cents } from "../shopify-config";
+import { cents, required } from "../shopify-config";
 import { AccessError } from "../security";
 import { storefront, type Query } from "../storefront";
-import { projectCatalogProduct } from "./catalog";
+import { approvedCollection, projectCatalogProduct } from "./catalog";
 import { approvedNativeScan } from "./approved-native-catalog";
 
 const SCAN_VARIANTS = `query ActiveScanVariants($search:String!,$after:String) {
@@ -23,13 +23,20 @@ const SCAN_VARIANTS = `query ActiveScanVariants($search:String!,$after:String) {
     pageInfo {hasNextPage endCursor}
   }
 }`;
-const VISIBLE_VARIANT = `query NativeScannedVariant($id:ID!) {
+const visibleVariantQuery = (
+  approvalFields: string,
+) => `query NativeScannedVariant($id:ID!) {
   node(id:$id) {... on ProductVariant {
     id title sku barcode availableForSale currentlyNotInStock price {amount currencyCode}
     product {id handle title description productType publishedAt availableForSale
-      featuredImage {url altText} priceRange {minVariantPrice {amount currencyCode}}}
+      featuredImage {url altText} priceRange {minVariantPrice {amount currencyCode}}
+      ${approvalFields}}
   }}
 }`;
+const VISIBLE_VARIANT = visibleVariantQuery("");
+const APPROVED_VISIBLE_VARIANT = visibleVariantQuery(
+  "collections(first:100) {nodes {handle} pageInfo {hasNextPage}}",
+);
 
 type Claim = {
   id: string;
@@ -92,15 +99,18 @@ async function activeClaim(candidates: string[], query: Query) {
   return match;
 }
 
-export async function lookupActiveScan(
+async function lookupCatalogScan(
   code: string,
   format?: string,
   publicQuery?: Query,
   admin?: Query,
   observe?: AdminScanDiagnostic,
+  approval?: string,
 ) {
-  if (format === "qr" || /^https?:/i.test(code))
+  if (format === "qr" || /^https?:/i.test(code)) {
+    if (approval) throw new AccessError(400, "unsupported_qr");
     return approvedNativeScan(code, format, publicQuery);
+  }
   if (!isProductBarcode(code)) throw new AccessError(400, "invalid_request");
   let candidates: string[];
   try {
@@ -114,7 +124,7 @@ export async function lookupActiveScan(
   );
   const { node } = await (publicQuery ?? storefront())<{
     node: StorefrontVariant | null;
-  }>(VISIBLE_VARIANT, { id: claim.id });
+  }>(approval ? APPROVED_VISIBLE_VARIANT : VISIBLE_VARIANT, { id: claim.id });
   const now = Date.now();
   const envelope = {
     contractVersion: MOBILE_CONTRACT_VERSION,
@@ -137,6 +147,7 @@ export async function lookupActiveScan(
   )
     throw new AccessError(503, "invalid_provider_data");
   if (!node || publishedAt === null || Date.parse(publishedAt!) > now) {
+    if (approval) throw new AccessError(404, "not_found");
     return activeItemScanSchema.parse({
       ...envelope,
       kind: "active-item",
@@ -153,6 +164,13 @@ export async function lookupActiveScan(
       },
     });
   }
+  if (
+    approval &&
+    !node.product.collections?.nodes.some(
+      (collection) => collection.handle === approval,
+    )
+  )
+    throw new AccessError(404, "not_found");
   // This projection describes the scanned variant. Price and app availability
   // come from Storefront; the exact matching barcode may be a Shopify alternate.
   const product = projectCatalogProduct(
@@ -171,6 +189,69 @@ export async function lookupActiveScan(
     kind: "product-detail",
     product,
   });
+}
+
+export async function lookupActiveScan(
+  code: string,
+  format?: string,
+  publicQuery?: Query,
+  admin?: Query,
+  observe?: AdminScanDiagnostic,
+) {
+  return lookupCatalogScan(code, format, publicQuery, admin, observe);
+}
+
+function productionGuestScanCollection() {
+  if (
+    process.env.NORTHSIDE_MOBILE_ENVIRONMENT !== "production" ||
+    process.env.NORTHSIDE_FIXTURES !== "0"
+  )
+    throw new AccessError(503, "not_configured");
+  const approval = approvedCollection();
+  required("SHOPIFY_STOREFRONT_PRIVATE_TOKEN");
+
+  const mode = process.env.SHOPIFY_ADMIN_AUTH_MODE;
+  if (mode === "installed_oauth") {
+    const expiry = Date.parse(required("SHOPIFY_ADMIN_TOKEN_EXPIRES_AT"));
+    if (!Number.isFinite(expiry) || expiry < Date.now() + 60000)
+      throw new AccessError(503, "not_configured");
+    required("SHOPIFY_ADMIN_ACCESS_TOKEN");
+  } else {
+    if (
+      mode !== "same_org_client_credentials" ||
+      process.env.SHOPIFY_SAME_ORG_CONFIRMED !== "true"
+    )
+      throw new AccessError(503, "not_configured");
+    required("SHOPIFY_APP_CLIENT_ID");
+    required("SHOPIFY_APP_CLIENT_SECRET");
+  }
+  return approval;
+}
+
+export function productionGuestScanConfigured() {
+  try {
+    productionGuestScanCollection();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function lookupApprovedGuestScan(
+  code: string,
+  format?: string,
+  publicQuery?: Query,
+  admin?: Query,
+  observe?: AdminScanDiagnostic,
+) {
+  return lookupCatalogScan(
+    code,
+    format,
+    publicQuery,
+    admin,
+    observe,
+    productionGuestScanCollection(),
+  );
 }
 
 export async function lookupCartScan(
