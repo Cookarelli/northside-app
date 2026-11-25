@@ -18,7 +18,7 @@ function NorthsidePrivacyLinks() {
       <ExternalAction
         appearance="storefront"
         url="https://northsidecollectibles.com/pages/delete-account"
-        label="Open account deletion on the web"
+        label="Read account deletion instructions"
       />
     </>
   );

@@ -21,6 +21,7 @@ const northsideStore = {
   phone: "+1 815-904-6093",
   support: "https://northsidecollectibles.com/pages/contact",
   privacy: "https://northsidecollectibles.com/policies/privacy-policy",
+  deletion: "https://northsidecollectibles.com/pages/delete-account",
 };
 
 export async function readCustomerInfo(productionGuest = false) {
@@ -88,7 +89,10 @@ export async function readCustomerInfo(productionGuest = false) {
         process.env.NORTHSIDE_MOBILE_PRIVACY_URL ??
           (production ? northsideStore.privacy : null),
       ),
-      deletion: safeLink(process.env.NORTHSIDE_MOBILE_DELETION_URL),
+      deletion: safeLink(
+        process.env.NORTHSIDE_MOBILE_DELETION_URL ??
+          (production ? northsideStore.deletion : null),
+      ),
       support: safeLink(
         process.env.NORTHSIDE_MOBILE_SUPPORT_URL ??
           (production ? northsideStore.support : null),

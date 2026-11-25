@@ -58,6 +58,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const productionNativeAccount =
     env.MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED === "true";
   const internalGuest = env.MOBILE_INTERNAL_IOS_GUEST_ONLY === "true";
+  const internalAccount = env.MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT === "true";
   const guestRelease = productionGuest || internalGuest;
   const productionAndroidAccount =
     productionGuest && productionNativeAccount && buildPlatform === "android";
@@ -222,6 +223,20 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const projectId = env.MOBILE_EAS_PROJECT_ID;
   const owner = env.MOBILE_EXPO_OWNER;
   if (
+    internalAccount &&
+    (selected !== "production" ||
+      !productionNativeAccount ||
+      !iosBuildNumber ||
+      (buildPlatform !== undefined && buildPlatform !== "ios") ||
+      iosId !== "com.northsidecollectibles.customer.preview" ||
+      appleTeamId !== "NF42JBZCBW" ||
+      owner !== "northside-collectibles" ||
+      projectId !== "ecfde92e-a01e-4158-b0ce-13908afa39ab" ||
+      env.MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED !== "true")
+  ) {
+    throw new Error("Internal Account requires the verified Northside iOS preview identity and an explicit build number.");
+  }
+  if (
     easBuild &&
     buildPlatform &&
     buildPlatform !== "ios" &&
@@ -295,9 +310,9 @@ export function createAppConfig(env: Environment): ExpoConfig {
   }
   return {
     name:
-      selected === "production"
+      selected === "production" && !internalAccount
         ? "Northside Collectibles"
-        : `Northside ${selected === "preview" ? "Preview" : "Dev"}`,
+        : `Northside ${selected === "preview" || internalAccount ? "Preview" : "Dev"}`,
     slug: "northside-customer",
     version: "0.1.0",
     orientation: "default",
@@ -337,7 +352,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
       favicon: "./assets/icon.png",
     },
     plugins: [
-      ...(internalGuest ? [] : ["./plugins/withNorthsideBarcodeCamera.cjs"]),
+      ...(internalGuest || internalAccount ? [] : ["./plugins/withNorthsideBarcodeCamera.cjs"]),
       "expo-router",
       [
         "expo-camera",
@@ -386,7 +401,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
         ...(shopCheckout ? { shopCheckout: true } : {}),
         ...(breaksUrl ? { breaksUrl } : {}),
         ...(guestRelease ? { guestRelease: true } : {}),
-        ...(internalGuest ? { guestScanStockCamera: true } : {}),
+        ...(internalGuest || internalAccount ? { guestScanStockCamera: true } : {}),
         ...(scheme &&
         (productionNativeAccount || (selected !== "production" && !guestRelease))
           ? { authReturnUri: `${scheme}://auth/return` }

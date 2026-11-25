@@ -216,8 +216,12 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
     NORTHSIDE_MOBILE_SCAN_CART_APPROVED: "false",
     NORTHSIDE_MOBILE_APPROVED_COLLECTION: "",
     NORTHSIDE_MOBILE_SCAN_READS_APPROVED: "false",
+    NORTHSIDE_MOBILE_DELETION_URL: "",
+    NORTHSIDE_MOBILE_PRIVACY_URL: "",
+    NORTHSIDE_MOBILE_SUPPORT_URL: "",
     NORTHSIDE_QR_ORIGIN: "",
     NORTHSIDE_FIXTURES: "0",
+    ENGAGEMENT_DATABASE_URL: "",
     VERCEL_URL:
       "northside-customer-example123-northside-collectibles.vercel.app",
     VERCEL_ENV: "production",
@@ -453,9 +457,23 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
 
   const canonical = "https://api.northsidecollectibles.com";
   const immutable = "https://" + settings.VERCEL_URL;
-  const info = async (host: string) =>
-    (await mobileHandler(new Request(host + "/api/mobile/v1/info"))).json();
-  assert.equal((await info(canonical)).scanLookupConfigured, true);
+  const infoRequest = (host: string) =>
+    mobileHandler(new Request(host + "/api/mobile/v1/info"));
+  const info = async (host: string) => {
+    const response = await infoRequest(host);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  delete process.env.NORTHSIDE_MOBILE_DELETION_URL;
+  delete process.env.NORTHSIDE_MOBILE_PRIVACY_URL;
+  delete process.env.NORTHSIDE_MOBILE_SUPPORT_URL;
+  const productionInfo = await info(canonical);
+  assert.equal(productionInfo.scanLookupConfigured, true);
+  assert.deepEqual(productionInfo.links, {
+    privacy: "https://northsidecollectibles.com/policies/privacy-policy",
+    deletion: "https://northsidecollectibles.com/pages/delete-account",
+    support: "https://northsidecollectibles.com/pages/contact",
+  });
   assert.equal((await info(immutable)).scanLookupConfigured, true);
   assert.equal((await info(settings.APP_ORIGIN)).scanLookupConfigured, false);
   process.env.NORTHSIDE_MOBILE_SCAN_READS_APPROVED = "true";
@@ -465,4 +483,21 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
   assert.equal((await info(canonical)).scanLookupConfigured, false);
   assert.equal((await info(immutable)).scanLookupConfigured, false);
   assert.equal((await info(settings.APP_ORIGIN)).scanLookupConfigured, true);
+
+  const override = settings.APP_ORIGIN + "/privacy/deletion";
+  process.env.NORTHSIDE_MOBILE_DELETION_URL = override;
+  assert.equal((await info(canonical)).links.deletion, override);
+  process.env.NORTHSIDE_MOBILE_DELETION_URL = "";
+  assert.equal((await info(canonical)).links.deletion, null);
+  process.env.NORTHSIDE_MOBILE_DELETION_URL = "https://outside.example/delete";
+  await expectError(await infoRequest(canonical), 503, "not_configured");
+  delete process.env.NORTHSIDE_MOBILE_DELETION_URL;
+  process.env.NORTHSIDE_MOBILE_ENVIRONMENT = "staging";
+  assert.deepEqual((await info(settings.APP_ORIGIN)).links, {
+    privacy: null,
+    deletion: null,
+    support: null,
+  });
+  process.env.NORTHSIDE_MOBILE_DELETION_URL = override;
+  assert.equal((await info(settings.APP_ORIGIN)).links.deletion, override);
 });

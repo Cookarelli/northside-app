@@ -18,6 +18,8 @@ const messages: Record<string, string> = {
   offline:
     "Northside could not be reached. Check your connection and try again.",
   timeout: "Northside took too long to respond. Please try again.",
+  invalid_response: "Account services could not be reached. Try again later or contact Northside support.",
+  not_configured: "Shopify sign-in is currently unavailable. Try again later or contact Northside support.",
   logged_out:
     "You are signed out on this device. The browser may still remember your Shopify account.",
   storage_unavailable:
@@ -115,7 +117,7 @@ function ConnectedAccountScreen() {
                   ? "Checking your session"
                   : "Continue in your browser",
               message:
-                "Use your existing Shopify customer account. Return here when sign-in finishes.",
+                "Enter your email on Shopify to get a one-time code. The app opens again after you sign in.",
             }}
           />
           {state.status === "authenticating" && (
@@ -131,7 +133,7 @@ function ConnectedAccountScreen() {
       ) : !signedIn ? (
         <Button
           appearance="storefront"
-          label="Sign in with Shopify"
+          label="Sign in or create account"
           onPress={() => {
             void controller.login();
           }}

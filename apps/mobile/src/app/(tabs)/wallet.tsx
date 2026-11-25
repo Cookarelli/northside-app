@@ -7,7 +7,7 @@ import { StatePanel } from "../../components/StatePanel";
 import { useCustomerAuth } from "../../auth/Provider";
 import { storefrontUi as ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
-import { showsPreviewWallet } from "../../guest-release";
+import { isNativeAccountConfigured, showsPreviewWallet } from "../../guest-release";
 
 const unavailableOnServer = () => false;
 export default function WalletScreen() {
@@ -15,8 +15,12 @@ export default function WalletScreen() {
 }
 
 function StoreWalletScreen() {
+  const { state } = useCustomerAuth();
   return (
     <Screen eyebrow="Northside Collectibles" title="Wallet">
+      {isNativeAccountConfigured() && state.status === "signed_out" && (
+        <ActionLink appearance="storefront" href="/account" label="Sign in or create account" />
+      )}
       <Card appearance="storefront">
         <Text accessibilityRole="header" style={ui.heading}>
           Northside Cash

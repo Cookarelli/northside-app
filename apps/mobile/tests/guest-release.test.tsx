@@ -108,7 +108,7 @@ it("opens privacy from Account and links to both live Northside policies", async
     "https://northsidecollectibles.com/policies/privacy-policy",
   );
   await fireEvent.press(
-    screen.getByRole("button", { name: "Open account deletion on the web" }),
+    screen.getByRole("button", { name: "Read account deletion instructions" }),
   );
   expect(mockOpenBrowser).toHaveBeenCalledWith(
     "https://northsidecollectibles.com/pages/delete-account",

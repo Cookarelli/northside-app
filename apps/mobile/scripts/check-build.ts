@@ -12,9 +12,10 @@ try {
       (profile === "internal-rc" || profile === "internal-guest") &&
       variant === "preview" &&
       platform === "ios"
-    )
+    ) &&
+    !(profile === "internal-account" && variant === "production" && platform === "ios")
   )
-    throw new Error("The profile must match the variant. Internal iOS profiles require preview ios.");
+    throw new Error("The profile must match the variant and platform. Internal Account uses production ios.");
   const eas = JSON.parse(readFileSync(join(process.cwd(), "eas.json"), "utf8"));
   const profileEnvironment = (
     name: string,

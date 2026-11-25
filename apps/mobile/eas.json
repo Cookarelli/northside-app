@@ -101,6 +101,22 @@
         }
       }
     },
+    "internal-account": {
+      "extends": "production",
+      "distribution": "internal",
+      "environment": "preview",
+      "ios": {
+        "simulator": false,
+        "developmentClient": false,
+        "env": {
+          "MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT": "true",
+          "MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED": "true",
+          "MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED": "true",
+          "MOBILE_PRODUCTION_IOS_BUNDLE_ID": "com.northsidecollectibles.customer.preview",
+          "MOBILE_IOS_BUILD_NUMBER": "18"
+        }
+      }
+    },
     "internal-rc": {
       "extends": "base",
       "distribution": "internal",

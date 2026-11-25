@@ -112,6 +112,40 @@ describe("public native configuration boundary", () => {
     }
   });
 
+  it("uses the approved ad hoc identity and exact production callback for internal Account", () => {
+    const settings = {
+      EAS_BUILD: "true",
+      EAS_BUILD_PLATFORM: "ios",
+      MOBILE_APP_VARIANT: "production",
+      MOBILE_PRODUCTION_API_ORIGIN: "https://api.northsidecollectibles.com",
+      MOBILE_PRODUCTION_IOS_BUNDLE_ID: "com.northsidecollectibles.customer.preview",
+      MOBILE_PRODUCTION_APPLE_TEAM_ID: "NF42JBZCBW",
+      MOBILE_PRODUCTION_SCHEME: "northside-collectibles",
+      MOBILE_PRODUCTION_GUEST_ONLY: "true",
+      MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "true",
+      MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT: "true",
+      MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED: "true",
+      MOBILE_IDENTIFIERS_APPROVED: "true",
+      MOBILE_EXPO_OWNER: "northside-collectibles",
+      MOBILE_EAS_PROJECT_ID: "ecfde92e-a01e-4158-b0ce-13908afa39ab",
+      MOBILE_IOS_BUILD_NUMBER: "18",
+    };
+    const config = createAppConfig(settings);
+    expect(config.ios?.bundleIdentifier).toBe(settings.MOBILE_PRODUCTION_IOS_BUNDLE_ID);
+    expect(config.ios?.buildNumber).toBe("18");
+    expect(config.extra?.mobile).toMatchObject({
+      variant: "production",
+      apiOrigin: settings.MOBILE_PRODUCTION_API_ORIGIN,
+      authReturnUri: "northside-collectibles://auth/return",
+      guestRelease: true,
+      guestScanStockCamera: true,
+    });
+    expect(config.extra?.mobile.shopCheckout).toBeUndefined();
+    expect(config.plugins).not.toContain("./plugins/withNorthsideBarcodeCamera.cjs");
+    expect(() => createAppConfig({ ...settings, MOBILE_PRODUCTION_IOS_BUNDLE_ID: "com.northsidecollectibles.customer" })).toThrow(/verified Northside iOS preview identity/);
+    expect(() => createAppConfig({ ...settings, EAS_BUILD_PLATFORM: "android" })).toThrow(/verified Northside iOS preview identity/);
+  });
+
   it("requires explicit production build numbers on iOS and Android", () => {
     const settings = {
       EAS_BUILD: "true",
