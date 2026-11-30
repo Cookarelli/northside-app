@@ -148,13 +148,13 @@ describe("public native configuration boundary", () => {
       "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app";
     const qa = {
       ...settings,
-      MOBILE_IOS_BUILD_NUMBER: "20",
+      MOBILE_IOS_BUILD_NUMBER: "21",
       MOBILE_INTERNAL_IOS_WALLET_QA: "true",
       MOBILE_WALLET_QA_API_ORIGIN: nativeQaOrigin,
     };
     const qaConfig = createAppConfig(qa);
     expect(qaConfig.name).toBe("Northside QA");
-    expect(qaConfig.ios?.buildNumber).toBe("20");
+    expect(qaConfig.ios?.buildNumber).toBe("21");
     expect(qaConfig.scheme).toBe("northside-collectibles-preview");
     expect(qaConfig.extra?.mobile).toMatchObject({
       internalWalletQa: true,

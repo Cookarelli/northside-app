@@ -115,11 +115,11 @@ export function AccountTermsPanel({ onAccepted }: { onAccepted?: () => void }) {
           </Text>
         ) : (
           <Text accessibilityRole="alert" style={ui.copy}>
-            {terms?.missing.length
-              ? `These approved terms are unavailable: ${terms.missing.map((kind) => labels[kind]).join(", ")}. Account access is paused until they’re available.`
-              : state.busy
-                ? "Checking the current terms…"
-                : "The current account terms could not be loaded. Try again when connected."}
+            {state.busy
+              ? "Checking the current terms…"
+              : terms?.missing.length
+                ? `Northside needs to make these terms available before you can continue. ${terms.missing.map((kind) => labels[kind]).join(", ")}.`
+                : "You’re signed in. Account terms are temporarily unavailable. Select Refresh account terms to try again."}
           </Text>
         )}
         {state.message === "account_terms_changed" && (

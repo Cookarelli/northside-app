@@ -36,6 +36,7 @@ function harness() {
   const values = new Map<string, string>();
   const accountsRequiringTerms = new Set<string>();
   let termsUnavailable = false,
+    termsReadFails = false,
     staleAttempt = false;
   let mode = "success",
     hold: ReturnType<typeof deferred<Response>> | undefined;
@@ -120,6 +121,7 @@ function harness() {
         },
       });
     if (path.endsWith("/account-terms")) {
+      if (!body && termsReadFails) return error("service_unavailable", 503);
       if (body) {
         if (staleAttempt) return error("account_terms_changed", 409);
         expect(body).toEqual({
@@ -264,6 +266,9 @@ function harness() {
       ids.forEach((id) => accountsRequiringTerms.add(id)),
     termsUnavailable: () => {
       termsUnavailable = true;
+    },
+    setTermsReadFailure: (unavailable: boolean) => {
+      termsReadFails = unavailable;
     },
     rejectTermsAcceptance: () => {
       staleAttempt = true;
@@ -906,6 +911,44 @@ describe("versioned account acceptance", () => {
     expect(c.snapshot().accountTerms?.status).toBe("required");
     expect(c.snapshot().account).toBeUndefined();
     expect(JSON.stringify(c.snapshot())).not.toContain("Customer A");
+    await c.logout();
+  });
+
+  it("keeps the Wallet session during a terms service outage and opens Wallet after refresh and acceptance", async () => {
+    const h = harness(),
+      c = h.make(true);
+    h.requireTerms(idA);
+    h.setTermsReadFailure(true);
+    await c.login("/wallet");
+    expect(c.snapshot()).toMatchObject({
+      status: "authenticated",
+      busy: false,
+      message: "service_unavailable",
+    });
+    expect(c.snapshot().accountTerms).toBeUndefined();
+    expect(c.snapshot().wallet).toBeUndefined();
+    expect(await c.acceptAccountTerms(input)).toBe(false);
+    expect(h.counts().exchangeCount).toBe(1);
+    expect(h.values.has("renewal")).toBe(true);
+    expect(
+      h.request.mock.calls.some(([url]) => String(url).includes("/me/wallet")),
+    ).toBe(false);
+
+    h.setTermsReadFailure(false);
+    await c.load();
+    expect(c.snapshot().accountTerms).toMatchObject({
+      status: "required",
+      documents: sampleTermsDocuments,
+    });
+    expect(c.snapshot().wallet).toBeUndefined();
+    expect(await c.acceptAccountTerms(input)).toBe(true);
+    expect(c.accountDestination()).toBe("/wallet");
+    expect(c.snapshot()).toMatchObject({
+      status: "authenticated",
+      accountTerms: { status: "accepted" },
+      wallet: { status: "ready", available: 30 },
+    });
+    expect(h.counts().exchangeCount).toBe(1);
     await c.logout();
   });
 

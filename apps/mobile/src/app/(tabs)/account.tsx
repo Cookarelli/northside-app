@@ -75,6 +75,8 @@ function ConnectedAccountScreen() {
   const signedIn = state.status === "authenticated",
     termsAccepted = state.accountTerms?.status === "accepted",
     waiting = state.status === "authenticating" || state.status === "booting";
+  const termsServiceUnavailable =
+    signedIn && !state.accountTerms && state.message === "service_unavailable";
   return (
     <Screen
       eyebrow="Your Northside"
@@ -158,7 +160,7 @@ function ConnectedAccountScreen() {
           onPress={() => setReviewIdentity(showTerms ? "" : accountIdentity)}
         />
       )}
-      {state.message && (
+      {state.message && !termsServiceUnavailable && (
         <Text accessibilityRole="alert" style={styles.copy}>
           {messages[state.message] ??
             "Your account could not be loaded safely. Please try again or sign in again."}

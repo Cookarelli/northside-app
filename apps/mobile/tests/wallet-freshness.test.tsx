@@ -134,6 +134,32 @@ it("reviews required terms in Wallet before showing the balance or activity", as
   expect(screen.queryByRole("header", { name: "Recent points activity" })).toBeNull();
 });
 
+it("keeps Wallet gated and offers refresh when signed-in terms cannot be fetched", async () => {
+  mockInternalWalletQa = true;
+  mockState = {
+    ...mockState,
+    accountTerms: undefined,
+    message: "service_unavailable",
+  };
+  const view = await render(<Wallet />);
+  expect(
+    screen.getByText("You’re signed in. Account terms are temporarily unavailable. Select Refresh account terms to try again."),
+  ).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByText("450 available points")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Refresh account terms" }));
+  expect(mockLoad).toHaveBeenCalledTimes(1);
+
+  mockState = { ...mockState, accountTerms: sampleAccountTerms("unavailable") };
+  await view.rerender(<Wallet />);
+  expect(
+    screen.getByText("Northside needs to make these terms available before you can continue. General account terms."),
+  ).toBeVisible();
+  expect(screen.queryByText(/Account terms are temporarily unavailable/)).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByText("450 available points")).toBeNull();
+});
+
 it("renders signed original-rate activity separately from credit and clears it when refresh is unavailable", async () => {
   mockInternalWalletQa = true;
   if (mockState.wallet?.status !== "ready") throw new Error("Ready QA wallet fixture required");
