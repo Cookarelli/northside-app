@@ -76,20 +76,17 @@ export function AccountTermsReview({
           unavailable: {terms.missing.map((kind) => names[kind]).join(", ")}.
         </p>
       )}
-      <p>Service submissions and quotes have their own approval steps.</p>
-      {terms.documents.map((document) => (
-        <details key={document.id}>
-          <summary>
-            {document.title} · {document.version}
-          </summary>
-          <p>
-            <a href={document.pdfUrl} target="_blank" rel="noopener noreferrer">
-              Open or download {names[document.kind]} (PDF)
-            </a>
-          </p>
-          <p style={{ whiteSpace: "pre-line" }}>{document.body}</p>
-        </details>
-      ))}
+      {terms.documents.length > 0 && (
+        <ul>
+          {terms.documents.map((document) => (
+            <li key={document.id}>
+              <a href={document.pdfUrl} target="_blank" rel="noopener noreferrer">
+                {names[document.kind]} (PDF)
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {terms.status === "required" && (
         <form onSubmit={accept}>
           <p>
@@ -100,11 +97,11 @@ export function AccountTermsReview({
                 required
                 onChange={(event) => setChecked(event.target.checked)}
               />{" "}
-              I have reviewed and agree to the listed versions.
+              I agree to these terms.
             </label>
           </p>
           <button className="button" disabled={!checked || busy}>
-            {busy ? "Saving acceptance…" : "Accept account terms"}
+            {busy ? "Saving acceptance…" : "Accept and continue"}
           </button>
         </form>
       )}

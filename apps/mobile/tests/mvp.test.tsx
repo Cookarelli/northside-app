@@ -2382,7 +2382,11 @@ describe("MVP lifecycle and private-account regression cases", () => {
       ),
     ).toHaveLength(0);
   });
-  it("requires an affirmative Account review before showing private wallet data", async () => {
+  it("accepts the three current terms from one checkbox without opening any document", async () => {
+    mockExpoConfig = {
+      extra: { mobile: { apiOrigin: "http://127.0.0.1:3100", variant: "development" } },
+    };
+    const openBrowser = jest.spyOn(WebBrowser, "openBrowserAsync");
     const h = harness();
     h.requireTerms();
     await renderApp(h, "/wallet", true);
@@ -2392,17 +2396,31 @@ describe("MVP lifecycle and private-account regression cases", () => {
 
     await fireEvent.press(termsLink);
     const confirm = screen.getByRole("checkbox", {
-      name: "I have read and accept all three current account terms",
+      name: "I agree to the General, Grading and Consignment terms.",
       checked: false,
     });
     const accept = screen.getByRole("button", { name: "Accept and continue" });
     expect(accept).toBeDisabled();
-    expect(screen.getByText("SAMPLE Grading terms")).toBeVisible();
-    await fireEvent.press(screen.getByRole("button", { name: "Read General account terms text" }));
-    expect(screen.getByText("Synthetic account terms for the local acceptance test.")).toBeVisible();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "General account terms" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Grading service terms" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Consignment service terms" })).toBeVisible();
     await fireEvent.press(confirm);
     await fireEvent.press(accept);
     await screen.findByText("Hello, Synthetic Collector");
+    expect(openBrowser).not.toHaveBeenCalled();
+    const writes = h.request.mock.calls.filter(
+      ([url, init]) => String(url).endsWith("/me/account-terms") && init?.method === "POST",
+    );
+    expect(writes).toHaveLength(1);
+    expect(JSON.parse(String(writes[0][1]?.body))).toEqual({
+      accepted: true,
+      versions: {
+        general: sampleTermsDocuments[0].id,
+        grading: sampleTermsDocuments[1].id,
+        consignment: sampleTermsDocuments[2].id,
+      },
+    });
     expect(screen.queryByRole("checkbox")).toBeNull();
     await fireEvent.press(screen.getByLabelText(/^Wallet, tab,/));
     expect(await screen.findByText("450 available points")).toBeVisible();

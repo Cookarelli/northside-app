@@ -34,52 +34,38 @@ function approvedPdf(value: string) {
   }
 }
 
-function Document({ doc }: { doc: AccountTerms["documents"][number] }) {
-  const [expanded, setExpanded] = useState(false),
-    [failed, setFailed] = useState(false);
+function TermsLink({ doc }: { doc: AccountTerms["documents"][number] }) {
+  const [showText, setShowText] = useState(false);
   const url = approvedPdf(doc.pdfUrl);
   return (
-    <Card appearance="storefront">
-      <Text accessibilityRole="header" style={ui.label}>
-        {doc.title}
-      </Text>
-      <Text style={ui.copy}>Version {doc.version}</Text>
-      {url && (
-        <Pressable
-          accessibilityRole="link"
-          accessibilityHint="Opens the published PDF in the browser"
-          style={styles.linkTarget}
-          onPress={() => {
-            setFailed(false);
-            void openBrowserAsync(url).catch(() => setFailed(true));
-          }}
-        >
-          <Text style={styles.link}>Open {labels[doc.kind]} (PDF)</Text>
-        </Pressable>
-      )}
-      {failed && (
-        <Text accessibilityRole="alert" style={ui.copy}>
-          The PDF could not be opened. You can read the terms here.
-        </Text>
-      )}
-      <Button
-        appearance="storefront"
-        secondary
-        label={
-          expanded
-            ? `Hide ${labels[doc.kind]} text`
-            : `Read ${labels[doc.kind]} text`
+    <>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityHint={
+          url ? "Opens the current version as a PDF" : "Shows the current terms"
         }
-        onPress={() => setExpanded(!expanded)}
-      />
-      {expanded && (
+        style={styles.linkTarget}
+        onPress={() => {
+          if (!url) {
+            setShowText((shown) => !shown);
+            return;
+          }
+          setShowText(false);
+          void openBrowserAsync(url).catch(() => setShowText(true));
+        }}
+      >
+        <Text style={styles.link}>{labels[doc.kind]}</Text>
+      </Pressable>
+      {showText && (
         <Text selectable style={ui.copy}>
           {doc.body}
         </Text>
       )}
-    </Card>
+    </>
   );
 }
+
+const acceptLabel = "I agree to the General, Grading and Consignment terms.";
 
 export function AccountTermsPanel({ onAccepted }: { onAccepted?: () => void }) {
   const { state, controller } = useCustomerAuth();
@@ -98,10 +84,7 @@ export function AccountTermsPanel({ onAccepted }: { onAccepted?: () => void }) {
           Account terms
         </Text>
         {allow ? (
-          <Text style={ui.copy}>
-            Review the current terms and confirm your acceptance to continue to
-            your account, cards and wallet.
-          </Text>
+          <Text style={ui.copy}>Accept all three terms to continue.</Text>
         ) : terms?.status === "accepted" ? (
           <Text style={ui.copy}>
             Current versions accepted
@@ -127,26 +110,21 @@ export function AccountTermsPanel({ onAccepted }: { onAccepted?: () => void }) {
             The terms changed. Review the current versions before accepting.
           </Text>
         )}
-      </Card>
-      {terms?.documents.map((doc) => (
-        <Document key={doc.id} doc={doc} />
-      ))}
-      {allow &&
-        versions?.general &&
-        versions.grading &&
-        versions.consignment && (
-          <Card appearance="storefront">
+        {terms?.documents.map((doc) => (
+          <TermsLink key={doc.id} doc={doc} />
+        ))}
+        {allow && versions?.general && versions.grading && versions.consignment && (
+          <>
             <Pressable
               accessibilityRole="checkbox"
-              accessibilityLabel="I have read and accept all three current account terms"
+              accessibilityLabel={acceptLabel}
               accessibilityState={{ checked: confirmed, disabled: state.busy }}
               disabled={state.busy}
               style={styles.checkbox}
               onPress={() => setConfirmedPackage(confirmed ? "" : packageKey)}
             >
               <Text style={ui.copy}>
-                {confirmed ? "☑" : "☐"} I have read and accept all three current
-                account terms.
+                {confirmed ? "☑" : "☐"} {acceptLabel}
               </Text>
             </Pressable>
             <Button
@@ -167,8 +145,9 @@ export function AccountTermsPanel({ onAccepted }: { onAccepted?: () => void }) {
                   });
               }}
             />
-          </Card>
+          </>
         )}
+      </Card>
       {!allow && terms?.status !== "accepted" && (
         <Button
           appearance="storefront"

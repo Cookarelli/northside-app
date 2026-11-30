@@ -123,7 +123,7 @@
         "env": {
           "MOBILE_INTERNAL_IOS_WALLET_QA": "true",
           "MOBILE_WALLET_QA_API_ORIGIN": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
-          "MOBILE_IOS_BUILD_NUMBER": "21"
+          "MOBILE_IOS_BUILD_NUMBER": "22"
         }
       }
     },
