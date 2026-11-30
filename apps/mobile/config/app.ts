@@ -61,16 +61,16 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const internalAccount = env.MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT === "true";
   const internalWalletQa = env.MOBILE_INTERNAL_IOS_WALLET_QA === "true";
   const walletQaOrigin = apiOrigin(env.MOBILE_WALLET_QA_API_ORIGIN, "preview");
-  const protectedPilotOrigin =
-    "https://northside-customer-pilot-git-in-a7ee5f-steves-projects-e37a4ef4.vercel.app";
+  const nativeQaOrigin =
+    "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app";
   if (
     (internalWalletQa || walletQaOrigin) &&
     (!internalWalletQa ||
       !internalAccount ||
-      walletQaOrigin !== protectedPilotOrigin)
+      walletQaOrigin !== nativeQaOrigin)
   ) {
     throw new Error(
-      "Internal Wallet QA requires the approved protected pilot API and iOS preview profile.",
+      "Internal Wallet QA requires the dedicated native QA API and iOS preview profile.",
     );
   }
   const guestRelease = productionGuest || internalGuest;

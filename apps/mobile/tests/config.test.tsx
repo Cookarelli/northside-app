@@ -144,24 +144,24 @@ describe("public native configuration boundary", () => {
     expect(config.plugins).not.toContain("./plugins/withNorthsideBarcodeCamera.cjs");
     expect(() => createAppConfig({ ...settings, MOBILE_PRODUCTION_IOS_BUNDLE_ID: "com.northsidecollectibles.customer" })).toThrow(/verified Northside iOS preview identity/);
     expect(() => createAppConfig({ ...settings, EAS_BUILD_PLATFORM: "android" })).toThrow(/verified Northside iOS preview identity/);
-    const pilotOrigin =
-      "https://northside-customer-pilot-git-in-a7ee5f-steves-projects-e37a4ef4.vercel.app";
+    const nativeQaOrigin =
+      "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app";
     const qa = {
       ...settings,
-      MOBILE_IOS_BUILD_NUMBER: "19",
+      MOBILE_IOS_BUILD_NUMBER: "20",
       MOBILE_INTERNAL_IOS_WALLET_QA: "true",
-      MOBILE_WALLET_QA_API_ORIGIN: pilotOrigin,
+      MOBILE_WALLET_QA_API_ORIGIN: nativeQaOrigin,
     };
     const qaConfig = createAppConfig(qa);
     expect(qaConfig.name).toBe("Northside QA");
-    expect(qaConfig.ios?.buildNumber).toBe("19");
+    expect(qaConfig.ios?.buildNumber).toBe("20");
     expect(qaConfig.scheme).toBe("northside-collectibles-preview");
     expect(qaConfig.extra?.mobile).toMatchObject({
       internalWalletQa: true,
       guestRelease: true,
       guestScanStockCamera: true,
       apiOrigin: settings.MOBILE_PRODUCTION_API_ORIGIN,
-      authApiOrigin: pilotOrigin,
+      authApiOrigin: nativeQaOrigin,
       authReturnUri: "northside-collectibles-preview://auth/return",
     });
     expect(qaConfig.extra?.mobile.shopCheckout).toBeUndefined();
@@ -170,9 +170,10 @@ describe("public native configuration boundary", () => {
       { MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT: "false" },
       { MOBILE_WALLET_QA_API_ORIGIN: settings.MOBILE_PRODUCTION_API_ORIGIN },
       { MOBILE_WALLET_QA_API_ORIGIN: "" },
+      { MOBILE_WALLET_QA_API_ORIGIN: "https://northside-customer-pilot-git-in-a7ee5f-steves-projects-e37a4ef4.vercel.app" },
       { MOBILE_INTERNAL_IOS_WALLET_QA: "false" },
     ]) {
-      expect(() => createAppConfig({ ...qa, ...override })).toThrow(/protected pilot API/);
+      expect(() => createAppConfig({ ...qa, ...override })).toThrow(/dedicated native QA API/);
     }
   });
 
