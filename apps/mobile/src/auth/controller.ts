@@ -678,11 +678,13 @@ export class AuthController {
     action: ShoppingAction,
     sessionToken?: string,
     signal?: AbortSignal,
+    { requireCustomer = false }: { requireCustomer?: boolean } = {},
   ) {
     return this.requestShopping(
       api,
       (access, combined) => api.shopping(action, sessionToken, access, combined),
       signal,
+      requireCustomer,
     );
   }
   shopCartOn(
@@ -701,13 +703,18 @@ export class AuthController {
     api: MobileApi,
     request: (access: string | undefined, signal: AbortSignal) => Promise<ShoppingResponse>,
     signal?: AbortSignal,
+    requireCustomer = false,
   ) {
     if (!this.visible || signal?.aborted) throw new MobileFailure("cancelled");
     if (
-      this.state.status === "booting" ||
-      this.state.status === "authenticating"
+      requireCustomer
+        ? this.state.status !== "authenticated"
+        : this.state.status === "booting" ||
+          this.state.status === "authenticating"
     )
       throw new MobileFailure("reauthentication_required");
+    if (requireCustomer && this.state.accountTerms?.status !== "accepted")
+      throw new MobileFailure("account_terms_required");
     if (
       this.state.status === "authenticated" &&
       (!this.api || api.origin !== this.api.origin)
@@ -740,6 +747,12 @@ export class AuthController {
       ) {
         this.reset("signed_out", this.code(error));
         await this.clear().catch(() => {});
+      } else if (
+        requireCustomer &&
+        error instanceof MobileFailure &&
+        termsErrors.has(error.code)
+      ) {
+        await this.refreshTermsAfterDenial(g, error.code);
       }
       throw error;
     } finally {

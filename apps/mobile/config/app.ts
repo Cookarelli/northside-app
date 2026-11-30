@@ -60,6 +60,10 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const internalGuest = env.MOBILE_INTERNAL_IOS_GUEST_ONLY === "true";
   const internalAccount = env.MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT === "true";
   const internalWalletQa = env.MOBILE_INTERNAL_IOS_WALLET_QA === "true";
+  const internalCounterQa = env.MOBILE_INTERNAL_IOS_COUNTER_QA === "true";
+  if (internalCounterQa && !internalWalletQa) {
+    throw new Error("Internal counter rehearsal requires the iOS Wallet QA profile.");
+  }
   const walletQaOrigin = apiOrigin(env.MOBILE_WALLET_QA_API_ORIGIN, "preview");
   const nativeQaOrigin =
     "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app";
@@ -422,6 +426,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
         ...(internalWalletQa
           ? { internalWalletQa: true, authApiOrigin: walletQaOrigin }
           : {}),
+        ...(internalCounterQa ? { internalCounterQa: true } : {}),
         ...(appScheme &&
         (productionNativeAccount || (selected !== "production" && !guestRelease))
           ? { authReturnUri: `${appScheme}://auth/return` }

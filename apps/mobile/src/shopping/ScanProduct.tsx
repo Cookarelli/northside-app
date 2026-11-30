@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, View, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import type { MobileProduct } from "@northside/customer-contracts/mvp";
-import { Button, Card } from "../components/Controls";
+import { ActionLink, Button, Card } from "../components/Controls";
 import { money, storefrontUi as ui } from "../mvp/Components";
 import { storefront } from "../theme";
 
@@ -28,6 +28,8 @@ export function ScanProduct({
   added,
   onAdd,
   onNext,
+  addLabel = "Add to items",
+  accountAction,
   unavailableReason,
 }: {
   data: MobileProduct;
@@ -38,6 +40,8 @@ export function ScanProduct({
   added: boolean;
   onAdd: () => void;
   onNext: () => void;
+  addLabel?: string;
+  accountAction?: string;
   unavailableReason?: string;
 }) {
   const product = data.product;
@@ -127,17 +131,29 @@ export function ScanProduct({
             Added to your shopping list. Still unpaid.
           </Text>
         )}
-        <Button
-          appearance="storefront"
-          label={added ? "Add one more" : "Add to items"}
-          disabled={!canAdd || !available || busy}
-          onPress={onAdd}
-        />
-        {!canAdd && (
-          <Text style={ui.copy}>
-            {unavailableReason ??
-              "Adding is unavailable until the store connection is verified."}
-          </Text>
+        {accountAction ? (
+          available && (
+            <ActionLink
+              appearance="storefront"
+              href="/account"
+              label={accountAction}
+            />
+          )
+        ) : (
+          <>
+            <Button
+              appearance="storefront"
+              label={added ? "Add one more" : addLabel}
+              disabled={!canAdd || !available || busy}
+              onPress={onAdd}
+            />
+            {!canAdd && (
+              <Text style={ui.copy}>
+                {unavailableReason ??
+                  "Adding is unavailable until the store connection is verified."}
+              </Text>
+            )}
+          </>
         )}
         <Button
           appearance="storefront"

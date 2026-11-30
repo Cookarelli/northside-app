@@ -127,6 +127,15 @@
         }
       }
     },
+    "internal-counter-qa": {
+      "extends": "internal-wallet-qa",
+      "ios": {
+        "env": {
+          "MOBILE_INTERNAL_IOS_COUNTER_QA": "true",
+          "MOBILE_IOS_BUILD_NUMBER": "23"
+        }
+      }
+    },
     "internal-rc": {
       "extends": "base",
       "distribution": "internal",

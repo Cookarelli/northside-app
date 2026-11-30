@@ -3,7 +3,30 @@ import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { MobileApi, MobileFailure } from "../api/client";
+import { isGuestRelease, isInternalWalletQa } from "../guest-release";
 import type { CartHandleStore } from "./controller";
+
+export function configuredCounterQaApi() {
+  const config = Constants.expoConfig?.extra?.mobile;
+  if (
+    Platform.OS !== "ios" ||
+    !isInternalWalletQa() ||
+    !isGuestRelease() ||
+    config?.internalCounterQa !== true ||
+    config.shopCheckout === true ||
+    typeof config.authApiOrigin !== "string" ||
+    config.authApiOrigin === config.apiOrigin ||
+    config.authApiOrigin === "https://api.northsidecollectibles.com"
+  )
+    return null;
+  try {
+    return new MobileApi(config.authApiOrigin, fetch, undefined, undefined, {
+      variant: "preview",
+    });
+  } catch {
+    return null;
+  }
+}
 
 export function configuredCommerceApi() {
   const c = Constants.expoConfig?.extra?.mobile;

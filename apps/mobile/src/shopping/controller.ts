@@ -344,6 +344,18 @@ export class ShoppingController extends CartController<ScanAction> {
         version: cart.version,
       }))
     )?.cart;
+  startAfterHandoff = async () => {
+    try {
+      if (!(await this.cancel())) return;
+    } catch (error) {
+      if (
+        !(error instanceof MobileFailure) ||
+        error.code !== "counter_payment_complete"
+      )
+        throw error;
+    }
+    await this.newCart();
+  };
 }
 
 export class ShopCartController extends CartController<RemoteAction> {

@@ -51,6 +51,14 @@ import {
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { AccessError, SESSION_COOKIE, validToken } from "../security";
+import { counterQaLocalEnabled } from "../../policy.mjs";
+import {
+  counterQaCart,
+  counterQaCode,
+  counterQaGate,
+  counterQaOwner,
+  counterQaScan,
+} from "../counter-qa";
 import {
   mobileResponseSchema,
   mobileErrorCodeSchema,
@@ -421,12 +429,26 @@ export async function mobileHandler(request: Request) {
           }),
         );
       }
-      if (path === "shopping") return mobileShoppingHandler(request, body);
+      if (path === "shopping") {
+        if (counterQaLocalEnabled(process.env))
+          return mobileShoppingHandler(request, body, {
+            gate: () => counterQaGate(request),
+            service: counterQaCart,
+            owner: counterQaOwner,
+            canonicalCode: async (code, format) =>
+              counterQaCode(code, format).code,
+          });
+        return mobileShoppingHandler(request, body);
+      }
       if (path === "shop-cart") return mobileShopCartHandler(request, body);
       if (path === "me/tracking/terms")
         return successMvp(await acceptNativeTerms(bearer(request), body));
       if (path === "scan") {
         const scan = input(scanInputSchema, body);
+        if (counterQaLocalEnabled(process.env)) {
+          counterQaGate(request);
+          return successMvp(await counterQaScan(scan.code, scan.format));
+        }
         if (productionGuest) {
           if (process.env.NORTHSIDE_MOBILE_ENVIRONMENT !== "production")
             throw new AccessError(503, "not_configured");

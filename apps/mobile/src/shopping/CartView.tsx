@@ -21,7 +21,7 @@ type CartViewProps = {
   state: ShoppingSnapshot;
   onBack: () => void;
 } & (
-  | { kind: "scan"; controller: ShoppingController }
+  | { kind: "scan"; controller: ShoppingController; counterQa?: boolean }
   | {
       kind: "shop";
       controller: ShopCartController;
@@ -33,6 +33,8 @@ export function CartView(props: CartViewProps) {
   const { controller, state } = props;
   const shop = props.kind === "shop";
   const cart = state.cart;
+  const counterQa = props.kind === "scan" && props.counterQa === true;
+  const paymentComplete = counterQa && state.error === "counter_payment_complete";
   const empty = shop ? !cart?.lines.length : !cart;
   const signInRequired =
     shop &&
@@ -106,7 +108,7 @@ export function CartView(props: CartViewProps) {
           label="Open Account"
         />
       )}
-      {state.needsRefresh && !pendingShopCheckout && (
+      {state.needsRefresh && !pendingShopCheckout && !paymentComplete && (
         <Button
           appearance="storefront"
           label={refreshLabel}
@@ -114,14 +116,16 @@ export function CartView(props: CartViewProps) {
           onPress={() => run(controller.read())}
         />
       )}
-      {state.status === "error" && !state.needsRefresh && !signInRequired && (
-        <Button
-          appearance="storefront"
-          label={shop ? "Start a new cart" : "Start a new list"}
-          disabled={state.busy}
-          onPress={() => run(controller.newCart())}
-        />
-      )}
+      {state.status === "error" &&
+        (!state.needsRefresh || paymentComplete) &&
+        !signInRequired && (
+          <Button
+            appearance="storefront"
+            label={shop || counterQa ? "Start a new cart" : "Start a new list"}
+            disabled={state.busy}
+            onPress={() => run(controller.newCart())}
+          />
+        )}
       {cart?.lines.map((line) => (
         <Card appearance="storefront" key={line.variantId}>
           {line.image && (
@@ -275,6 +279,15 @@ export function CartView(props: CartViewProps) {
             disabled={state.busy}
             onPress={() => run(props.controller.cancel())}
           />
+          {counterQa && (
+            <Button
+              appearance="storefront"
+              secondary
+              label="Start a new cart"
+              disabled={state.busy}
+              onPress={() => run(props.controller.startAfterHandoff())}
+            />
+          )}
         </Card>
       ) : (
         <Button

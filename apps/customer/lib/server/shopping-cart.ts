@@ -3,6 +3,7 @@ import type { Store } from "@northside/data";
 import { initialCommerceState, type CommerceState } from "@northside/domain";
 import type { ScanResult } from "../store";
 import type { ShoppingCart, ShoppingLine } from "../shopping";
+import { counterQaLocalEnabled, fixturesAllowed } from "../policy.mjs";
 import {
   AccessError,
   hashToken,
@@ -13,7 +14,31 @@ import {
 } from "./security";
 import { cents, gid } from "./shopify-config";
 
-export type ShoppingOwner = { tenant: string; customerId: string | null };
+export type ShoppingOwner = {
+  tenant: string;
+  customerId: string | null;
+  shopifyCustomerId?: string;
+};
+export type CounterQaStaff = { tenant: string; staffId: string };
+type CounterQaConfig = {
+  stock: Readonly<Record<string, number>>;
+  locationId: string;
+  shopifyCustomers: Readonly<Record<string, string>>;
+};
+type CounterQaOrder = {
+  orderId: string;
+  shopifyCustomerId: string | null;
+  locationId: string;
+  lines: ShoppingLine[];
+  amountMinor: number;
+  currency: "USD";
+  paidAt: string;
+};
+type CounterQaHandoff = {
+  staffId?: string;
+  shopifyCustomerId: string | null;
+  order?: CounterQaOrder;
+};
 type Saved = {
   owner: ShoppingOwner;
   expiresAt: number;
@@ -21,12 +46,21 @@ type Saved = {
   version: number;
   lines: (ShoppingLine & { code: string })[];
   handoff: { reference: string; expiresAt: number } | null;
+  counterQa?: CounterQaHandoff;
+};
+type HandoffRow = {
+  cart: string;
+  expiresAt: number;
+  reserved?: Pick<ShoppingLine, "variantId" | "quantity">[];
+  paid?: boolean;
 };
 type State = {
   carts: Record<string, { encrypted: string; expiresAt: number }>;
-  handoffs: Record<string, { cart: string; expiresAt: number }>;
+  handoffs: Record<string, HandoffRow>;
+  counterQa?: { stock: Record<string, number>; nextOrder: number };
 };
 const initial = (): State => ({ carts: {}, handoffs: {} });
+const COUNTER_QA_HOLD_MS = 300_000;
 function fail(code: string, status = 409): never {
   throw new AccessError(status, code);
 }
@@ -40,20 +74,29 @@ export class ShoppingCartService {
     private resolve: (code: string) => Promise<ScanResult>,
     private sample: boolean,
     private now = Date.now,
-  ) {}
+    private options: { counterQa?: CounterQaConfig } = {},
+  ) {
+    if (options.counterQa && (!sample || !this.counterQaEnabled()))
+      fail("counter_rehearsal_disabled", 404);
+  }
   private tx<T>(fn: (state: State) => T) {
     // Reuse the customer server's already-authorized aggregate. Keep an additive
     // encrypted property so rehearsal sessions and their schema remain intact;
     // no customer/control-plane role or RLS policy is widened.
     type Aggregate = CommerceState & {
-      shoppingLists?: Partial<Record<"sample" | "live", State>>;
+      shoppingLists?: Partial<Record<"sample" | "live" | "counterQa", State>>;
     };
     return this.store.transact<Aggregate, T>(
       "commerce",
       initialCommerceState,
       (aggregate) => {
         const lists = (aggregate.shoppingLists ??= {});
-        const state = (lists[this.sample ? "sample" : "live"] ??= initial());
+        const mode = this.options.counterQa
+          ? "counterQa"
+          : this.sample
+            ? "sample"
+            : "live";
+        const state = (lists[mode] ??= initial());
         return fn(state);
       },
     );
@@ -112,7 +155,10 @@ export class ShoppingCartService {
       for (const [key, row] of Object.entries(state.carts))
         if (row.expiresAt <= this.now()) delete state.carts[key];
       for (const [key, row] of Object.entries(state.handoffs))
-        if (row.expiresAt <= this.now() || !state.carts[row.cart])
+        if (
+          !state.carts[row.cart] ||
+          (!row.paid && row.expiresAt <= this.now())
+        )
           delete state.handoffs[key];
       if (Object.keys(state.carts).length >= 500)
         fail("shopping_capacity_reached", 503);
@@ -201,6 +247,7 @@ export class ShoppingCartService {
     return this.tx((state) => {
       const { key, cart } = this.load(state, token, owner);
       this.editable(cart, version);
+      this.checkCounterQaStock(state, line);
       cart.lines = cart.lines
         .filter((l) => l.variantId !== variantId)
         .concat(line);
@@ -231,6 +278,7 @@ export class ShoppingCartService {
     return this.tx((state) => {
       const { key, cart } = this.load(state, token, owner);
       this.editable(cart, version);
+      if (line) this.checkCounterQaStock(state, line);
       cart.lines = cart.lines.filter((l) => l.variantId !== variantId);
       if (line) cart.lines.push(line);
       cart.version++;
@@ -259,11 +307,52 @@ export class ShoppingCartService {
     return this.tx((state) => {
       const { key, cart } = this.load(state, token, owner);
       if (cart.version !== version) fail("cart_changed_reload");
-      if (cart.handoff) return this.save(state, key, cart);
+      if (cart.handoff) {
+        if (cart.handoff.expiresAt <= this.now())
+          fail("handoff_expired_cancel_and_retry", 410);
+        return this.save(state, key, cart);
+      }
+      const now = this.now();
       const reference = opaqueToken(),
-        expiresAt = Math.min(cart.expiresAt, this.now() + 600_000);
+        expiresAt = Math.min(
+          cart.expiresAt,
+          now + (this.options.counterQa ? COUNTER_QA_HOLD_MS : 600_000),
+        );
+      const row: HandoffRow = { cart: key, expiresAt };
+      if (this.options.counterQa) {
+        if (expiresAt - now < COUNTER_QA_HOLD_MS)
+          fail("shopping_session_expired", 401);
+        const config = this.counterQaConfig();
+        const { stock } = this.counterQaState(state);
+        const committed = new Map<string, number>();
+        for (const hold of Object.values(state.handoffs)) {
+          if (hold.expiresAt <= now || hold.paid) continue;
+          for (const line of hold.reserved ?? [])
+            committed.set(
+              line.variantId,
+              (committed.get(line.variantId) ?? 0) + line.quantity,
+            );
+        }
+        row.reserved = cart.lines.map(({ variantId, quantity }) => {
+          if (
+            (stock[variantId] ?? 0) - (committed.get(variantId) ?? 0) <
+            quantity
+          )
+            fail("quantity_unavailable");
+          return { variantId, quantity };
+        });
+        const customer = cart.owner.customerId;
+        cart.counterQa = {
+          shopifyCustomerId: customer
+            ? gid(
+                owner.shopifyCustomerId ?? config.shopifyCustomers[customer],
+                "Customer",
+              )
+            : null,
+        };
+      }
       cart.handoff = { reference, expiresAt };
-      state.handoffs[hashToken(reference)] = { cart: key, expiresAt };
+      state.handoffs[hashToken(reference)] = row;
       return this.save(state, key, cart);
     });
   }
@@ -271,9 +360,11 @@ export class ShoppingCartService {
     return this.tx((state) => {
       const { key, cart } = this.load(state, token, owner);
       if (cart.version !== version) fail("cart_changed_reload");
+      if (cart.counterQa?.order) fail("counter_payment_complete");
       if (cart.handoff)
         delete state.handoffs[hashToken(cart.handoff.reference)];
       cart.handoff = null;
+      delete cart.counterQa;
       cart.version++;
       return this.save(state, key, cart);
     });
@@ -281,17 +372,116 @@ export class ShoppingCartService {
   // Route must authorize invited staff before calling this. A QR only identifies
   // an unpaid summary; it never authorizes payment, stock changes or POS import.
   async inspect(reference: string, tenant: string) {
+    return this.tx((state) =>
+      this.view(this.loadHandoff(state, reference, tenant).cart),
+    );
+  }
+  private loadHandoff(
+    state: State,
+    reference: string,
+    tenant: string,
+    allowPaid = false,
+  ) {
     if (!validToken(reference)) fail("handoff_not_found", 404);
+    const row = state.handoffs[hashToken(reference)];
+    if (!row) fail("handoff_not_found", 404);
+    const saved = state.carts[row.cart];
+    if (!saved || saved.expiresAt <= this.now()) fail("handoff_expired", 410);
+    const cart = unseal<Saved>(saved.encrypted, row.cart);
+    if (cart.owner.tenant !== tenant || cart.handoff?.reference !== reference)
+      fail("handoff_not_found", 404);
+    if (row.expiresAt <= this.now() && !(allowPaid && cart.counterQa?.order))
+      fail("handoff_expired", 410);
+    return { row, cart };
+  }
+  private counterQaConfig() {
+    if (!this.options.counterQa || !this.counterQaEnabled())
+      fail("counter_rehearsal_disabled", 404);
+    return this.options.counterQa;
+  }
+  private counterQaEnabled() {
+    return fixturesAllowed(process.env) || counterQaLocalEnabled(process.env);
+  }
+  private counterQaState(state: State) {
+    return (state.counterQa ??= {
+      stock: { ...this.counterQaConfig().stock },
+      nextOrder: 8801100000000,
+    });
+  }
+  private checkCounterQaStock(
+    state: State,
+    { variantId, quantity }: Pick<ShoppingLine, "variantId" | "quantity">,
+  ) {
+    if (
+      this.options.counterQa &&
+      (this.counterQaState(state).stock[variantId] ?? 0) < quantity
+    )
+      fail("quantity_unavailable");
+  }
+  async counterQaStock(variantId: string) {
+    this.counterQaConfig();
+    return this.tx((state) => this.counterQaState(state).stock[variantId] ?? 0);
+  }
+  async counterQaClaim(reference: string, staff: CounterQaStaff) {
+    this.counterQaConfig();
     return this.tx((state) => {
-      const row = state.handoffs[hashToken(reference)];
-      if (!row) fail("handoff_not_found", 404);
-      if (row.expiresAt <= this.now()) fail("handoff_expired", 410);
-      const saved = state.carts[row.cart];
-      if (!saved || saved.expiresAt <= this.now()) fail("handoff_expired", 410);
-      const cart = unseal<Saved>(saved.encrypted, row.cart);
-      if (cart.owner.tenant !== tenant || cart.handoff?.reference !== reference)
-        fail("handoff_not_found", 404);
-      return this.view(cart);
+      const { row, cart } = this.loadHandoff(
+        state,
+        reference,
+        staff.tenant,
+        true,
+      );
+      const claim = cart.counterQa;
+      if (!claim) fail("handoff_not_found", 404);
+      if (claim.staffId && claim.staffId !== staff.staffId)
+        fail("handoff_already_claimed");
+      const replayed = Boolean(claim.staffId);
+      if (!replayed) {
+        claim.staffId = staff.staffId;
+        this.save(state, row.cart, cart);
+      }
+      return {
+        cart: this.view(cart),
+        shopifyCustomerId: claim.shopifyCustomerId,
+        ...(claim.order ? { order: claim.order } : {}),
+        replayed,
+      };
+    });
+  }
+  async counterQaTestPayment(reference: string, staff: CounterQaStaff) {
+    const config = this.counterQaConfig();
+    return this.tx((state) => {
+      const { row, cart } = this.loadHandoff(
+        state,
+        reference,
+        staff.tenant,
+        true,
+      );
+      const claim = cart.counterQa;
+      if (!claim?.staffId) fail("handoff_claim_required");
+      if (claim.staffId !== staff.staffId) fail("handoff_already_claimed");
+      if (claim.order) return { order: claim.order, replayed: true };
+
+      const counter = this.counterQaState(state);
+      for (const { variantId, quantity } of cart.lines) {
+        if ((counter.stock[variantId] ?? 0) < quantity)
+          fail("quantity_unavailable");
+        counter.stock[variantId] -= quantity;
+      }
+      const view = this.view(cart);
+      claim.order = {
+        orderId: `gid://shopify/Order/${counter.nextOrder++}`,
+        shopifyCustomerId: claim.shopifyCustomerId,
+        locationId: config.locationId,
+        lines: view.lines,
+        amountMinor: view.subtotalCents,
+        currency: view.currency,
+        paidAt: new Date(this.now()).toISOString(),
+      };
+      row.paid = true;
+      delete row.reserved;
+      this.save(state, row.cart, cart);
+      return { order: claim.order, replayed: false };
     });
   }
 }
@@ -308,6 +498,8 @@ export function shoppingInput(raw: unknown) {
     ready: ["version"],
     cancel: ["version"],
     inspect: ["reference"],
+    "counter-claim": ["reference"],
+    "counter-test-payment": ["reference"],
   };
   if (
     typeof b.action !== "string" ||

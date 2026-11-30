@@ -213,6 +213,7 @@ export const shoppingErrorCodeSchema = z.enum([
   "cart_line_not_found",
   "cart_empty",
   "handoff_expired_cancel_and_retry",
+  "counter_payment_complete",
   "storage_unavailable",
   "cart_reconciliation_pending",
   "checkout_disabled",

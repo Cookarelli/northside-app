@@ -292,6 +292,30 @@ async function pending(h: ReturnType<typeof harness>) {
 }
 
 describe("native customer authentication safety with simulated provider/backend", () => {
+  it("requires an authenticated customer with accepted terms for the counter QA cart", async () => {
+    const h = harness();
+    const c = h.make(true);
+    await c.initialize();
+    const start = () =>
+      c.shoppingOn(h.api, { action: "start" }, undefined, undefined, {
+        requireCustomer: true,
+      });
+    await expect(start()).rejects.toThrow("reauthentication_required");
+    h.requireTerms(idA);
+    await c.login();
+    await expect(start()).rejects.toThrow("account_terms_required");
+    await c.acceptAccountTerms({
+      accepted: true,
+      versions: {
+        general: sampleTermsDocuments[0].id,
+        grading: sampleTermsDocuments[1].id,
+        consignment: sampleTermsDocuments[2].id,
+      },
+    });
+    await expect(start()).resolves.toMatchObject({ kind: "shopping" });
+    await c.logout();
+    await expect(start()).rejects.toThrow("reauthentication_required");
+  });
   it("keeps the shopping identity through held renewal and shares renewal with simultaneous commands", async () => {
     const h = harness(),
       c = h.make();

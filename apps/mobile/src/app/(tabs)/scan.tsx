@@ -36,9 +36,9 @@ import { useMvp } from "../../mvp/Provider";
 import { money, storefrontUi as ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
 import { useCustomerAuth } from "../../auth/Provider";
-import { MobileFailure } from "../../api/client";
+import { MobileFailure, type MobileApi } from "../../api/client";
 import { isGuestRelease } from "../../guest-release";
-import { useShopping } from "../../shopping/Provider";
+import { useCounterQaApi, useShopping } from "../../shopping/Provider";
 import { CartView } from "../../shopping/CartView";
 import {
   ScanProduct,
@@ -79,7 +79,12 @@ function scanMessage(error: string) {
 }
 
 type ScanFormat = Extract<ShoppingAction, { action: "add" }>["format"];
-type Observation = { data: MobileScan; code: string; format?: ScanFormat };
+type Observation = {
+  data: MobileScan;
+  code: string;
+  format?: ScanFormat;
+  browseOnly?: boolean;
+};
 type CameraState =
   "checking" | "running" | "paused" | "denied" | "unavailable" | "web";
 type ScanNavigation = ReturnType<typeof useNavigation> & {
@@ -89,8 +94,19 @@ type ScanNavigation = ReturnType<typeof useNavigation> & {
 type CameraFrame = { data: string; type: string; seenAt: number };
 const missTtlMs = 30_000;
 const queuedFrameTtlMs = 2_000;
+const counterScanUnavailable = new Set([
+  "not_configured",
+  "offline",
+  "scan_access_denied",
+  "scan_endpoint_unavailable",
+  "server_error",
+  "service_unavailable",
+  "timeout",
+]);
 
 export default function ScanScreen() {
+  const counterQaApi = useCounterQaApi();
+  if (counterQaApi) return <BarcodeLookupScreen lookupApi={counterQaApi} />;
   return isGuestRelease() ? <GuestScanScreen /> : <BarcodeLookupScreen />;
 }
 
@@ -172,13 +188,31 @@ function GuestScanScreen() {
   );
 }
 
-function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
-  const { api, active } = useMvp();
-  const { controller: auth } = useCustomerAuth();
+function BarcodeLookupScreen({
+  readOnly = false,
+  lookupApi,
+}: {
+  readOnly?: boolean;
+  lookupApi?: MobileApi;
+}) {
+  const { api: browseApi, active } = useMvp();
+  const api = lookupApi ?? browseApi;
+  const { controller: auth, state: authState } = useCustomerAuth();
   const { controller: shopping, state: cart } = useShopping();
   const identity = auth.shoppingIdentity();
+  const signedIn = authState.status === "authenticated";
+  const canUseCart =
+    !readOnly &&
+    (!lookupApi || (signedIn && authState.accountTerms?.status === "accepted"));
+  const cartLocked = Boolean(lookupApi && !canUseCart);
+  const accountAction =
+    cartLocked
+      ? signedIn
+        ? "Review account terms to add to cart"
+        : "Sign in to add to cart"
+      : undefined;
   const enhancedCamera =
-    !readOnly ||
+    (!readOnly && !lookupApi) ||
     Constants.expoConfig?.extra?.mobile?.guestScanStockCamera !== true;
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const navigation = useNavigation<ScanNavigation>();
@@ -227,7 +261,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
     code: string;
     format?: ScanFormat;
   } | null>(null);
-  const boundary = useRef({ api, identity });
+  const boundary = useRef({ api, identity, cartLocked });
   const liveBoundary = useRef({ api, identity });
   const restartPermission = useRef<boolean | null>(null);
   useLayoutEffect(() => {
@@ -384,16 +418,22 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
   useEffect(() => {
     if (
       boundary.current.api !== api ||
-      boundary.current.identity !== identity
+      boundary.current.identity !== identity ||
+      boundary.current.cartLocked !== cartLocked
     ) {
-      boundary.current = { api, identity };
+      boundary.current = { api, identity, cartLocked };
       pause();
+      if (cartLocked && viewRef.current === "cart") {
+        viewRef.current = "scan";
+        resumeOnActive.current = true;
+        setView("scan");
+      }
       setCode("");
       setError(undefined);
       if (identity !== "booting" && identity !== "authenticating")
         void startRef.current(true);
     }
-  }, [api, identity, pause]);
+  }, [api, identity, pause, cartLocked]);
   useEffect(() => {
     if (permission && !permission.granted && camera === "running")
       // eslint-disable-next-line react-hooks/set-state-in-effect -- Stop capture and cancel in-flight lookup immediately on native permission revocation.
@@ -469,11 +509,21 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
     let cameraMiss = false;
     try {
       if (!api) throw new MobileFailure("not_configured");
-      const data = await api.scan(
-        input.data.code,
-        abort.current.signal,
-        input.data.format,
-      );
+      const { code: barcode, format: scanFormat } = input.data;
+      const { signal } = abort.current;
+      let browseOnly = false;
+      const data = await api.scan(barcode, signal, scanFormat).catch((error) => {
+        if (
+          !lookupApi ||
+          !browseApi ||
+          browseApi === lookupApi ||
+          !(error instanceof MobileFailure) ||
+          !counterScanUnavailable.has(error.code)
+        )
+          throw error;
+        browseOnly = true;
+        return browseApi.scan(barcode, signal, scanFormat);
+      });
       if (!valid(g)) return;
       if (!currentObservation(data)) {
         throw new MobileFailure("refresh_required");
@@ -487,6 +537,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
           data,
           code: input.data.code,
           format: input.data.format,
+          browseOnly,
         };
         setSelected(undefined);
         resultRef.current = observation;
@@ -517,6 +568,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
         },
         code: input.data.code,
         format: input.data.format,
+        browseOnly,
       };
       setResult(observation);
       resultRef.current = observation;
@@ -618,7 +670,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
     void startRef.current(false);
   }
   function openCart() {
-    if (readOnly) return;
+    if (!canUseCart) return;
     resumeOnActive.current = false;
     pause();
     viewRef.current = "cart";
@@ -627,7 +679,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
   }
   async function add() {
     if (
-      readOnly ||
+      !canUseCart ||
       !focusRef.current ||
       !activeRef.current ||
       viewRef.current !== "scan" ||
@@ -639,6 +691,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
       return;
     if (
       !result ||
+      result.browseOnly ||
       result.data.kind !== "product-detail" ||
       !selected ||
       cart.busy ||
@@ -697,7 +750,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
   const count =
     cart.cart?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
   const canAdd =
-    !readOnly &&
+    canUseCart &&
     cart.status !== "unconfigured" &&
     cart.status !== "paused" &&
     !cart.needsRefresh &&
@@ -705,7 +758,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
   const activeItem =
     result?.data.kind === "active-item" ? result.data.product : null;
   const detail =
-    readOnly && result?.data.kind === "product-detail"
+    (readOnly || result?.browseOnly) && result?.data.kind === "product-detail"
       ? result.data.product
       : null;
   const detailVariant = detail?.variants.nodes.find(
@@ -731,7 +784,7 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
         setViewportHeight(event.nativeEvent.layout.height)
       }
     >
-      {!readOnly && (
+      {canUseCart && (
         <View accessibilityRole="tablist" style={styles.tabs}>
           <Pressable
             accessibilityRole="tab"
@@ -764,9 +817,10 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
           LOCAL REHEARSAL · SYNTHETIC TEST ITEMS
         </Text>
       )}
-      {!readOnly && view === "cart" ? (
+      {canUseCart && view === "cart" ? (
         <CartView
           kind="scan"
+          counterQa={Boolean(lookupApi)}
           controller={shopping}
           state={cart}
           onBack={() => {
@@ -935,8 +989,9 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
                 {money(counterItem.price.amountCents)}
               </Text>
               <Text style={ui.copy}>
-                Ask an associate to check availability and ring this up at the
-                counter.
+                {result?.browseOnly
+                  ? "The in-store cart is unavailable. Ask an associate to check availability and ring this up."
+                  : "Ask an associate to check availability and ring this up at the counter."}
               </Text>
               <Button
                 appearance="storefront"
@@ -946,38 +1001,42 @@ function BarcodeLookupScreen({ readOnly = false }: { readOnly?: boolean }) {
               />
             </Card>
           )}
-          {!readOnly && result?.data.kind === "product-detail" && (
-            <ScanProduct
-              data={result.data}
-              selected={selected}
-              onSelect={(value) => {
-                if (!cart.busy) {
-                  setSelected(value);
-                  setAdded(false);
+          {!readOnly &&
+            !result?.browseOnly &&
+            result?.data.kind === "product-detail" && (
+              <ScanProduct
+                data={result.data}
+                selected={selected}
+                onSelect={(value) => {
+                  if (!cart.busy) {
+                    setSelected(value);
+                    setAdded(false);
+                  }
+                }}
+                canAdd={canAdd}
+                addLabel={lookupApi ? "Add to cart" : undefined}
+                accountAction={accountAction}
+                busy={cart.busy}
+                added={added}
+                onAdd={() => {
+                  void add();
+                }}
+                onNext={nextItem}
+                unavailableReason={
+                  cart.needsRefresh
+                    ? "Review your items and refresh the list before adding."
+                    : cart.cart?.handoff
+                      ? "Cancel the counter handoff before adding more items."
+                      : undefined
                 }
-              }}
-              canAdd={canAdd}
-              busy={cart.busy}
-              added={added}
-              onAdd={() => {
-                void add();
-              }}
-              onNext={nextItem}
-              unavailableReason={
-                cart.needsRefresh
-                  ? "Review your items and refresh the list before adding."
-                  : cart.cart?.handoff
-                    ? "Cancel the counter handoff before adding more items."
-                    : undefined
-              }
-            />
-          )}
+              />
+            )}
           {!readOnly && cart.error && !error && (
             <Text accessibilityRole="alert" style={ui.copy}>
               {shoppingMessage(cart.error)}
             </Text>
           )}
-          {!readOnly && (
+          {canUseCart && (
             <Button
               appearance="storefront"
               label={

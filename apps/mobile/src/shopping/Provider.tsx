@@ -14,9 +14,16 @@ import { useCustomerAuth } from "../auth/Provider";
 import { useMvp } from "../mvp/Provider";
 import { usePrivatePreview } from "../private-preview/context";
 import { ShopCartController, ShoppingController } from "./controller";
-import { configuredCommerceApi, nativeCartStorage } from "./native";
+import {
+  configuredCommerceApi,
+  configuredCounterQaApi,
+  nativeCartStorage,
+} from "./native";
 
-const Context = createContext<ShoppingController | null>(null);
+const Context = createContext<{
+  controller: ShoppingController;
+  counterQaApi: MobileApi | null;
+} | null>(null);
 const ShopContext = createContext<{
   enabled: boolean;
   controller: ShopCartController;
@@ -31,31 +38,47 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
     () => (privatePreview || guestRelease ? null : configuredCommerceApi()),
     [privatePreview, guestRelease],
   );
+  const counterQaApi = useMemo(
+    () => (privatePreview ? null : configuredCounterQaApi()),
+    [privatePreview],
+  );
+  const counterMember =
+    counterQaApi &&
+    authState.status === "authenticated" &&
+    authState.accountTerms?.status === "accepted"
+      ? auth.shopStoragePrincipal()
+      : null;
+  const cartApi = counterQaApi
+    ? counterMember && counterQaApi
+    : !privatePreview && !guestRelease
+      ? commerce ?? (api instanceof MobileApi ? api : null)
+      : null;
   const connectedRc =
     Constants.expoConfig?.extra?.mobile?.releaseCandidate === true &&
     api instanceof MobileApi &&
     !privatePreview &&
     !guestRelease;
   const storageApi =
+    (counterMember && counterQaApi) ??
     commerce ??
     (connectedRc && ["signed_out", "authenticated"].includes(authState.status)
       ? (api as MobileApi)
       : null);
   const storageIdentity =
-    connectedRc && authState.status === "authenticated" && authState.account
+    counterMember ??
+    (connectedRc && authState.status === "authenticated" && authState.account
       ? `customer:${authState.account.customer.id}`
-      : identity;
+      : identity);
   const controller = useMemo(
     () =>
       new ShoppingController(
-        !privatePreview && !guestRelease && (commerce || api instanceof MobileApi)
+        cartApi
           ? (action, token, signal) =>
-              auth.shoppingOn(
-                commerce ?? (api as MobileApi),
-                action,
-                token,
-                signal,
-              )
+              counterQaApi
+                ? auth.shoppingOn(cartApi, action, token, signal, {
+                    requireCustomer: true,
+                  })
+                : auth.shoppingOn(cartApi, action, token, signal)
           : null,
         Date.now,
         active,
@@ -65,16 +88,7 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
       ),
     // Activity is applied below without replacing the ephemeral cart/session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      api,
-      auth,
-      identity,
-      privatePreview,
-      guestRelease,
-      commerce,
-      storageApi,
-      storageIdentity,
-    ],
+    [auth, cartApi, counterQaApi, identity, storageApi, storageIdentity],
   );
   const shopEnabled =
     Constants.expoConfig?.extra?.mobile?.shopCheckout === true &&
@@ -118,8 +132,12 @@ export function ShoppingProvider({ children }: PropsWithChildren) {
     () => ({ enabled: shopEnabled, controller: shopController }),
     [shopController, shopEnabled],
   );
+  const scanContext = useMemo(
+    () => ({ controller, counterQaApi }),
+    [controller, counterQaApi],
+  );
   return (
-    <Context.Provider value={controller}>
+    <Context.Provider value={scanContext}>
       <ShopContext.Provider value={shopContext}>
         {children}
       </ShopContext.Provider>
@@ -135,10 +153,11 @@ export function useShopCart() {
   return useShoppingSnapshot(shop.controller);
 }
 export function useShopping() {
-  const controller = useContext(Context);
-  if (!controller) throw new Error("Shopping context unavailable");
-  return useShoppingSnapshot(controller);
+  const scan = useContext(Context);
+  if (!scan) throw new Error("Shopping context unavailable");
+  return useShoppingSnapshot(scan.controller);
 }
+export const useCounterQaApi = () => useContext(Context)?.counterQaApi ?? null;
 function useShoppingSnapshot<T extends ShopCartController | ShoppingController>(
   controller: T,
 ) {

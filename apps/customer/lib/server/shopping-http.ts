@@ -4,6 +4,7 @@ import type { ShoppingCart } from "../shopping";
 import {
   ShoppingCartService,
   shoppingInput,
+  type CounterQaStaff,
   type ShoppingOwner,
 } from "./shopping-cart";
 import { AccessError, errorResponse, privateHeaders } from "./security";
@@ -15,6 +16,7 @@ export type ShoppingDependencies = {
   service: () => ShoppingCartService;
   owner: () => Promise<ShoppingOwner>;
   staff: (request: Request) => Promise<string>;
+  counterStaff?: (request: Request) => Promise<CounterQaStaff>;
   resolve: (code: string, format?: "ean13") => Promise<ScanResult>;
   token: (request: Request) => string;
   remember: (response: Response, token: string) => void;
@@ -55,6 +57,18 @@ export async function shoppingHttp(
         throw new AccessError(400, "invalid_json");
       }
       const b = shoppingInput(raw);
+      if (b.action === "counter-claim" || b.action === "counter-test-payment") {
+        if (!deps.counterStaff)
+          throw new AccessError(404, "counter_rehearsal_disabled");
+        const actor = await deps.counterStaff(request);
+        const service = deps.service(),
+          reference = b.reference as string;
+        return json(
+          b.action === "counter-claim"
+            ? await service.counterQaClaim(reference, actor)
+            : await service.counterQaTestPayment(reference, actor),
+        );
+      }
       if (b.action === "inspect") {
         // Authorize first. Never accept an actor, tenant or a public QR as staff authority.
         const tenant = await deps.staff(request);

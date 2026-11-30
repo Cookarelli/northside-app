@@ -165,6 +165,25 @@ describe("public native configuration boundary", () => {
       authReturnUri: "northside-collectibles-preview://auth/return",
     });
     expect(qaConfig.extra?.mobile.shopCheckout).toBeUndefined();
+    expect(qaConfig.extra?.mobile.internalCounterQa).toBeUndefined();
+    const counterConfig = createAppConfig({
+      ...qa,
+      MOBILE_INTERNAL_IOS_COUNTER_QA: "true",
+      MOBILE_IOS_BUILD_NUMBER: "23",
+    });
+    expect(counterConfig.ios?.buildNumber).toBe("23");
+    expect(counterConfig.extra?.mobile).toMatchObject({
+      internalCounterQa: true,
+      internalWalletQa: true,
+      authApiOrigin: nativeQaOrigin,
+      guestRelease: true,
+      guestScanStockCamera: true,
+    });
+    expect(counterConfig.extra?.mobile.shopCheckout).toBeUndefined();
+    expect(() => createAppConfig({
+      ...settings,
+      MOBILE_INTERNAL_IOS_COUNTER_QA: "true",
+    })).toThrow(/requires the iOS Wallet QA profile/);
     expect(config.extra?.mobile.authApiOrigin).toBeUndefined();
     for (const override of [
       { MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT: "false" },

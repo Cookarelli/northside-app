@@ -14,12 +14,14 @@ try {
       platform === "ios"
     ) &&
     !(
-      (profile === "internal-account" || profile === "internal-wallet-qa") &&
+      (profile === "internal-account" ||
+        profile === "internal-wallet-qa" ||
+        profile === "internal-counter-qa") &&
       variant === "production" &&
       platform === "ios"
     )
   )
-    throw new Error("The profile must match the variant and platform. Internal Account and Wallet QA use production iOS.");
+    throw new Error("The profile must match the variant and platform. Internal Account, Wallet and counter QA use production iOS.");
   const eas = JSON.parse(readFileSync(join(process.cwd(), "eas.json"), "utf8"));
   const profileEnvironment = (
     name: string,

@@ -34,6 +34,7 @@ function harness() {
   const calls: { action: ShoppingAction; token?: string }[] = [];
   let hold: ReturnType<typeof deferred<ShoppingResponse>> | undefined;
   let uncertain = false;
+  let cancelError: string | undefined;
   const port: ShoppingPort = jest.fn<ShoppingPort>(
     async (action, credential) => {
       calls.push({ action, token: credential });
@@ -76,13 +77,15 @@ function harness() {
             expiresAt: Date.now() + 600000,
           },
         };
-      if (action.action === "cancel")
+      if (action.action === "cancel") {
+        if (cancelError) throw new MobileFailure(cancelError);
         cart = {
           ...cart,
           version: cart.version + 1,
           phase: "shopping",
           handoff: null,
         };
+      }
       const response: ShoppingResponse = {
         contractVersion,
         kind: "shopping",
@@ -105,6 +108,7 @@ function harness() {
     port,
     cart: () => cart,
     hold: () => (hold = deferred<ShoppingResponse>()),
+    failCancel: (code: string) => { cancelError = code; },
     uncertain: () => {
       uncertain = true;
     },
@@ -119,6 +123,35 @@ afterEach(() => {
 });
 
 describe("ephemeral unpaid shopping controller", () => {
+  it.each([undefined, "counter_payment_complete"])(
+    "starts fresh after a confirmed cancellation or payment (%s)",
+    async (cancelError) => {
+      const h = harness();
+      await h.controller.add("036000291452", variantId, 1234);
+      await h.controller.ready();
+      if (cancelError) h.failCancel(cancelError);
+      await h.controller.startAfterHandoff();
+      expect(h.calls.at(-1)?.action.action).toBe("cancel");
+      expect(h.controller.snapshot()).toEqual({ status: "idle", busy: false });
+      await h.controller.start();
+      expect(h.calls.at(-1)).toMatchObject({
+        action: { action: "start" },
+        token: undefined,
+      });
+      h.controller.dispose();
+    },
+  );
+  it("keeps the existing handle when it cannot confirm the counter outcome", async () => {
+    const h = harness();
+    await h.controller.add("036000291452", variantId, 1234);
+    await h.controller.ready();
+    h.failCancel("offline");
+    await expect(h.controller.startAfterHandoff()).rejects.toThrow("offline");
+    await h.controller.read();
+    expect(h.calls.at(-1)).toMatchObject({ action: { action: "read" }, token });
+    expect(h.controller.snapshot().qr).toBeDefined();
+    h.controller.dispose();
+  });
   it("adds only on explicit action, merges intentional quantity, edits/removes and freezes unpaid handoff", async () => {
     const h = harness();
     expect(h.calls).toHaveLength(0);

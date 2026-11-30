@@ -53,7 +53,20 @@ let mockPermission = {
   status: "granted",
   expires: "never",
 };
-let mockExpoConfig: { extra: { mobile: { apiOrigin: string; variant: string } } } | null = null;
+let mockExpoConfig: {
+  extra: {
+    mobile: {
+      apiOrigin: string;
+      variant: string;
+      authApiOrigin?: string;
+      authReturnUri?: string;
+      guestRelease?: boolean;
+      guestScanStockCamera?: boolean;
+      internalWalletQa?: boolean;
+      internalCounterQa?: boolean;
+    };
+  };
+} | null = null;
 jest.mock("expo-constants", () => ({
   __esModule: true,
   default: {
@@ -543,6 +556,7 @@ function harness(variant: "development" | "production" = "development") {
   return {
     api,
     controller,
+    clearSavedSession: () => values.delete("renewal"),
     request,
     scans,
     shoppingActions,
@@ -578,12 +592,13 @@ async function renderApp(
   h: ReturnType<typeof harness>,
   url: string,
   authenticated = false,
+  browseApi = h.api,
 ) {
   if (authenticated) {
     jest.spyOn(native, "createNativeAuth").mockReturnValue(h.controller);
   }
   const Root = () => (
-    <MvpProvider api={h.api}>
+    <MvpProvider api={browseApi}>
       <RootLayout />
     </MvpProvider>
   );
@@ -622,6 +637,125 @@ afterEach(() => {
 });
 
 describe("customer barcode scanner", () => {
+  it("keeps guest lookup and the stock camera while isolating the member counter cart", async () => {
+    const h = harness("production");
+    const browseApi = new MobileApi(
+      "https://api.northsidecollectibles.com",
+      h.request,
+    );
+    h.clearSavedSession();
+    mockExpoConfig = {
+      extra: {
+        mobile: {
+          variant: "production",
+          guestRelease: true,
+          guestScanStockCamera: true,
+          internalWalletQa: true,
+          internalCounterQa: true,
+          apiOrigin: browseApi.origin,
+          authApiOrigin: h.api.origin,
+          authReturnUri: "test://auth/return",
+        },
+      },
+    };
+    jest.spyOn(globalThis, "fetch").mockImplementation(h.request);
+    await renderApp(h, "/scan", true, browseApi);
+    await waitFor(() =>
+      expect(h.controller.snapshot().status).toBe("signed_out"),
+    );
+    let camera = await screen.findByTestId("product-camera");
+    await fireEvent(camera, "cameraReady");
+    await fireEvent(camera, "barcodeScanned", {
+      data: "036000291452",
+      type: "upc_a",
+    });
+    expect(await screen.findByText("$12.34")).toBeVisible();
+    const signInToAdd = screen.getByRole("link", {
+      name: "Sign in to add to cart",
+    });
+    expect(signInToAdd).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Cart" })).toBeNull();
+    expect(h.shoppingActions).toEqual([]);
+
+    await fireEvent.press(signInToAdd);
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Sign in or create account" }),
+    );
+    await waitFor(() =>
+      expect(h.controller.snapshot().accountTerms?.status).toBe("accepted"),
+    );
+    await fireEvent.press(screen.getByLabelText(/^Scan, tab,/));
+    camera = await screen.findByTestId("product-camera");
+    await fireEvent(camera, "cameraReady");
+    await fireEvent(camera, "barcodeScanned", {
+      data: "036000291452",
+      type: "code128",
+    });
+    expect(await screen.findByText("$12.34")).toBeVisible();
+    expect(mockPrepareCamera).not.toHaveBeenCalled();
+    expect(h.shoppingActions).toEqual([]);
+    await fireEvent.press(screen.getByRole("button", { name: "Add to cart" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Review items (1)" }),
+      ).toBeVisible(),
+    );
+    expect(h.shoppingCart().lines).toMatchObject([
+      {
+        variantId: "gid://shopify/ProductVariant/11",
+        quantity: 1,
+        priceCents: 1234,
+      },
+    ]);
+    expect(h.shoppingActions.map(({ action }) => action)).toEqual(["start", "add"]);
+    const counterRequests = h.request.mock.calls.filter(([url]) =>
+      /\/(scan|shopping)$/.test(new URL(String(url)).pathname),
+    );
+    expect(
+      counterRequests.map(([url, init]) => [
+        new URL(String(url)).origin,
+        new Headers(init?.headers).get("Authorization"),
+      ]),
+    ).toEqual([
+      [h.api.origin, null],
+      [h.api.origin, null],
+      [h.api.origin, `Bearer ${opaque}`],
+      [h.api.origin, `Bearer ${opaque}`],
+    ]);
+    const normalRequest = h.request.getMockImplementation()!;
+    h.request.mockImplementation((url, init) => {
+      const route = new URL(String(url));
+      return route.origin === h.api.origin && route.pathname.endsWith("/scan")
+        ? Promise.resolve(new Response(null, { status: 503 }))
+        : normalRequest(url, init);
+    });
+    await fireEvent.press(screen.getByRole("button", { name: "Scan next item" }));
+    camera = await screen.findByTestId("product-camera");
+    await fireEvent(camera, "cameraReady");
+    await fireEvent(camera, "barcodeScanned", {
+      data: "036000291452",
+      type: "upc_a",
+    });
+    expect(await screen.findByText("$12.34")).toBeVisible();
+    expect(screen.getByText(/The in-store cart is unavailable/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Add to cart|Add one more/ })).toBeNull();
+    const [publicUrl, publicInit] = h.request.mock.calls.at(-1)!;
+    expect(new URL(String(publicUrl)).origin).toBe(browseApi.origin);
+    expect(new Headers(publicInit?.headers).get("Authorization")).toBeNull();
+    expect(h.shoppingActions.map(({ action }) => action)).toEqual(["start", "add"]);
+    expect(screen.queryByText(/Checkout|Buy now/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Shop, tab,/));
+    await fireEvent.press(await screen.findByText("Synthetic Approved Card"));
+    await fireEvent.press(await screen.findByText("Base · $12.34"));
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(screen.queryByText(/Checkout|Buy now/)).toBeNull();
+    expect(
+      h.request.mock.calls.some(([url]) =>
+        new URL(String(url)).pathname.endsWith("/shop-cart"),
+      ),
+    ).toBe(false);
+  });
   it("opens the customer scanner without a QA control or report", async () => {
     await renderApp(harness(), "/scan");
     expect(await screen.findByTestId("product-camera")).toBeVisible();

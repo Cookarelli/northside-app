@@ -25,14 +25,18 @@ const messages: Record<string, string> = {
     "This handoff expired. Cancel it and select Ready to Pay again.",
   staff_sign_in_required:
     "Staff sign-in is required. Use the existing staff sign-in, then try again.",
+  sign_in_required: "Sign in with your staff account to retrieve a cart.",
+  staff_permission_required: "This account does not have counter access.",
   handoff_not_found: "This handoff is canceled, invalid or unavailable.",
   handoff_expired:
     "This handoff expired. Ask the customer to generate a new one.",
+  handoff_already_claimed: "Another cashier already claimed this handoff.",
+  handoff_claim_required: "Claim the cart before recording a test payment.",
 };
-async function request(
+async function request<T = ShoppingResponse>(
   body?: object,
   method = body ? "POST" : "GET",
-): Promise<ShoppingResponse> {
+): Promise<T> {
   const r = await fetch("/api/shopping", {
     method,
     cache: "no-store",
@@ -336,13 +340,28 @@ export function ShoppingWorkspace({
   );
 }
 
-export function StaffShoppingHandoff({ sample }: { sample: boolean }) {
+type TestReceipt = { orderId: string; amountMinor: number };
+type CounterClaim = {
+  cart: ShoppingResponse;
+  shopifyCustomerId: string | null;
+  order?: TestReceipt;
+};
+
+export function StaffShoppingHandoff({
+  sample,
+  counterQa = false,
+}: {
+  sample: boolean;
+  counterQa?: boolean;
+}) {
   const [reference, setReference] = useState(""),
     [cart, setCart] = useState<ShoppingResponse | null>(null),
+    [receipt, setReceipt] = useState<TestReceipt | null>(null),
+    [shopifyCustomerId, setShopifyCustomerId] = useState<string | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!cart?.handoff) return;
+    if (!cart?.handoff || receipt) return;
     const timer = setTimeout(
       () => {
         setCart(null);
@@ -351,17 +370,23 @@ export function StaffShoppingHandoff({ sample }: { sample: boolean }) {
       Math.max(0, cart.handoff.expiresAt - Date.now()),
     );
     return () => clearTimeout(timer);
-  }, [cart]);
+  }, [cart, receipt]);
   return (
     <div className="page-stack ns-shopping-workspace">
       <div className="page-heading">
-        <h1>Register handoff{sample ? " · SAMPLE" : ""}</h1>
+        <h1>
+          Register handoff{counterQa ? " · QA" : sample ? " · SAMPLE" : ""}
+        </h1>
         <p>
-          Staff assistance: verify the physical items, current stock, price and
-          tax at the register before taking payment.
+          {counterQa
+            ? "Use this local rehearsal to claim a cart and record a test payment."
+            : "Staff assistance: verify the physical items, current stock, price and tax at the register before taking payment."}
         </p>
       </div>
-      <Link href={sample ? "/in-store/staff" : "/staff/login"} prefetch={false}>
+      <Link
+        href={sample && !counterQa ? "/in-store/staff" : "/staff/login"}
+        prefetch={false}
+      >
         Staff sign-in
       </Link>
       <form
@@ -372,15 +397,21 @@ export function StaffShoppingHandoff({ sample }: { sample: boolean }) {
           setBusy(true);
           setError("");
           setCart(null);
+          setReceipt(null);
+          setShopifyCustomerId(null);
           try {
-            setCart(
-              await request({
-                action: "inspect",
-                reference: reference
-                  .trim()
-                  .replace(/^northside-handoff:v1:/, ""),
-              }),
-            );
+            const code = reference.trim().replace(/^northside-handoff:v1:/, "");
+            if (counterQa) {
+              const result = await request<CounterClaim>({
+                action: "counter-claim",
+                reference: code,
+              });
+              setCart(result.cart);
+              setShopifyCustomerId(result.shopifyCustomerId);
+              setReceipt(result.order ?? null);
+            } else {
+              setCart(await request({ action: "inspect", reference: code }));
+            }
           } catch (err) {
             setError((err as Error).message);
           } finally {
@@ -393,27 +424,43 @@ export function StaffShoppingHandoff({ sample }: { sample: boolean }) {
           <input
             required
             maxLength={80}
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
             disabled={busy}
             value={reference}
             onChange={(e) => {
               setReference(e.target.value);
               setCart(null);
+              setReceipt(null);
             }}
           />
         </label>
         <button className="button" disabled={busy}>
-          {busy ? "Looking up…" : "Look up unpaid summary"}
+          {counterQa ? "Claim QA cart" : "Look up unpaid summary"}
         </button>
       </form>
-      {busy && <p role="status">Looking up the unpaid summary…</p>}
+      {busy && (
+        <p role="status">
+          {counterQa ? "Working…" : "Looking up the unpaid summary…"}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {cart && (
         <section className="loyalty-card ns-register-handoff">
-          <h2>UNPAID shopping summary</h2>
-          <p>
-            Recheck this reference immediately before use. Canceled or expired
-            references cannot be retrieved.
-          </p>
+          <h2>{receipt ? "QA payment recorded" : "Unpaid shopping summary"}</h2>
+          {counterQa ? (
+            <p>
+              {shopifyCustomerId
+                ? "Shopify customer " + shopifyCustomerId
+                : "Guest cart"}
+            </p>
+          ) : (
+            <p>
+              Recheck this reference immediately before use. Canceled or expired
+              references cannot be retrieved.
+            </p>
+          )}
           <ul>
             {cart.lines.map((line) => (
               <li key={line.variantId}>
@@ -424,10 +471,40 @@ export function StaffShoppingHandoff({ sample }: { sample: boolean }) {
             ))}
           </ul>
           <p>Subtotal: {money(cart.subtotalCents)} USD</p>
-          <p>
-            No POS import or payment confirmation is performed. Enter and verify
-            these items using the register’s normal workflow.
-          </p>
+          {receipt ? (
+            <p role="status">
+              {money(receipt.amountMinor)} test payment · {receipt.orderId}
+            </p>
+          ) : counterQa ? (
+            <button
+              className="button"
+              disabled={busy || !cart.handoff}
+              type="button"
+              onClick={async () => {
+                if (busy || !cart.handoff) return;
+                setBusy(true);
+                setError("");
+                try {
+                  const result = await request<{ order: TestReceipt }>({
+                    action: "counter-test-payment",
+                    reference: cart.handoff.reference,
+                  });
+                  setReceipt(result.order);
+                } catch (err) {
+                  setError((err as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Record test payment
+            </button>
+          ) : (
+            <p>
+              No POS import or payment confirmation is performed. Enter and
+              verify these items using the register’s normal workflow.
+            </p>
+          )}
         </section>
       )}
     </div>
