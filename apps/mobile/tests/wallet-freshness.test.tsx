@@ -1,15 +1,42 @@
 import { afterEach, beforeEach, expect, it, jest } from "@jest/globals";
-import { act, cleanup, render, screen } from "@testing-library/react-native";
-import { AppState, type AppStateStatus } from "react-native";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react-native";
+import { AppState, Text, type AppStateStatus } from "react-native";
+import { Slot } from "expo-router";
+import { renderRouter, screen as routerScreen } from "expo-router/testing-library";
 import type { PropsWithChildren } from "react";
-import type { AuthSnapshot } from "../src/auth/controller";
+import type { AccountDestination, AuthSnapshot } from "../src/auth/controller";
 import Wallet from "../src/app/(tabs)/wallet";
+import AuthReturn from "../src/app/auth/return";
 import { sampleAccountTerms } from "./fixtures/account-terms";
 
 let mockState: AuthSnapshot;
+let mockInternalWalletQa = false;
+let mockDestination: AccountDestination = "/account";
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: {
+    get expoConfig() {
+      return {
+        extra: {
+          mobile: mockInternalWalletQa
+            ? { variant: "production", guestRelease: true, internalWalletQa: true }
+            : {},
+        },
+      };
+    },
+  },
+}));
+const mockLogin = jest.fn<(destination: string) => Promise<void>>();
 const mockLoad = jest.fn<() => Promise<void>>();
 jest.mock("../src/auth/Provider", () => ({
-  useCustomerAuth: () => ({ state: mockState, controller: { load: mockLoad } }),
+  useCustomerAuth: () => ({
+    state: mockState,
+    controller: {
+      load: mockLoad,
+      login: mockLogin,
+      accountDestination: () => mockDestination,
+    },
+  }),
 }));
 jest.mock("../src/components/CustomerScreen", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -41,6 +68,8 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await cleanup();
+  mockInternalWalletQa = false;
+  mockDestination = "/account";
   jest.restoreAllMocks();
   jest.useRealTimers();
 });
@@ -84,3 +113,77 @@ it("describes the consignment-only credit ceiling without quoting a credit balan
   await render(<Wallet />);
   expect(screen.getByText(/For consigned cards only, you can request an advance of up to 30% of the card’s estimated sale price/)).toBeVisible();
 });
+
+
+it("starts Shopify sign-in directly from the internal QA Wallet", async () => {
+  mockInternalWalletQa = true;
+  mockState = { status: "signed_out", busy: false };
+  await render(<Wallet />);
+  await fireEvent.press(screen.getByRole("button", { name: "Sign in with Shopify" }));
+  expect(mockLogin).toHaveBeenCalledWith("/wallet");
+  expect(screen.queryByText("450 available points")).toBeNull();
+});
+
+it("reviews required terms in Wallet before showing the balance or activity", async () => {
+  mockInternalWalletQa = true;
+  mockState = { ...mockState, accountTerms: sampleAccountTerms("required") };
+  await render(<Wallet />);
+  expect(screen.getByRole("header", { name: "Account terms" })).toBeVisible();
+  expect(screen.getByRole("checkbox")).toBeVisible();
+  expect(screen.queryByText("450 available points")).toBeNull();
+  expect(screen.queryByRole("header", { name: "Recent points activity" })).toBeNull();
+});
+
+it("renders signed original-rate activity separately from credit and clears it when refresh is unavailable", async () => {
+  mockInternalWalletQa = true;
+  if (mockState.wallet?.status !== "ready") throw new Error("Ready QA wallet fixture required");
+  mockState.wallet = {
+    ...mockState.wallet,
+    available: 30,
+    balance: 30,
+    held: 0,
+    activity: [
+      { kind: "reversal", points: -30, occurredAt: observedAt, orderReference: "QA-3", multiplier: 3, pointsPerDollar: 3 },
+      { kind: "earned", points: 20, occurredAt: observedAt, orderReference: "QA-2", multiplier: 2, pointsPerDollar: 2 },
+    ],
+  };
+  const view = await render(<Wallet />);
+  expect(screen.getByText("30 available points")).toBeVisible();
+  expect(screen.getByText("Points reversed")).toBeVisible();
+  expect(screen.getByText("-30 pts")).toBeVisible();
+  expect(screen.getByText("3× points (3 points per eligible dollar)")).toBeVisible();
+  expect(screen.getByText("+20 pts")).toBeVisible();
+  expect(screen.getByText("2× points (2 points per eligible dollar)")).toBeVisible();
+  expect(screen.getByText(/Northside Cash is store credit/)).toBeVisible();
+  await fireEvent.press(screen.getByRole("button", { name: "Refresh wallet" }));
+  expect(mockLoad).toHaveBeenCalledTimes(1);
+
+  mockState = { ...mockState, wallet: undefined };
+  await view.rerender(<Wallet />);
+  expect(screen.getByText("Wallet temporarily unavailable")).toBeVisible();
+  expect(screen.queryByText("30 available points")).toBeNull();
+  expect(screen.queryByText("-30 pts")).toBeNull();
+});
+
+it.each(["/wallet", "/account"] as const)(
+  "routes a validated native return to %s with terms still required",
+  async (destination) => {
+    mockInternalWalletQa = true;
+    mockDestination = destination;
+    mockState = {
+      status: "authenticated",
+      busy: false,
+      accountTerms: sampleAccountTerms("required"),
+    };
+    await renderRouter(
+      {
+        _layout: () => <Slot />,
+        "auth/return": AuthReturn,
+        wallet: () => <Text>Wallet tab active</Text>,
+        account: () => <Text>Account tab active</Text>,
+      },
+      { initialUrl: "/auth/return" },
+    );
+    expect(routerScreen).toHavePathname(destination);
+  },
+);

@@ -31,7 +31,8 @@ function harness() {
     exchangeCount = 0,
     renewCount = 0,
     offline = false,
-    unauthorized = false;
+    unauthorized = false,
+    walletUnavailable = false;
   const values = new Map<string, string>();
   const accountsRequiringTerms = new Set<string>();
   let termsUnavailable = false,
@@ -61,7 +62,8 @@ function harness() {
     );
   const request = jest.fn<typeof fetch>(async (url, init) => {
     if (offline) throw Error("synthetic private network details");
-    const path = new URL(String(url)).pathname,
+    const requestUrl = new URL(String(url));
+    const path = requestUrl.pathname,
       body = init?.body ? JSON.parse(String(init.body)) : undefined;
     if (path.endsWith("/intents")) {
       const savedIntent = { ...mobileIntentRequestSchema.parse(body), intentId: opaque(++counter) };
@@ -150,6 +152,26 @@ function harness() {
         },
         sessionExpiresAt: new Date(now + 3600000).toISOString(),
       });
+    if (path.endsWith("/wallet") && requestUrl.searchParams.get("view") === "activity") {
+      expect(new Headers(init?.headers).get("Authorization")).toMatch(/^Bearer [A-Z]{43}$/);
+      if (walletUnavailable) return error("service_unavailable", 503);
+      const primary = customerId === idA;
+      const balance = primary ? 30 : 7;
+      return response({
+        contractVersion,
+        kind: "wallet",
+        status: "ready",
+        balance,
+        held: 0,
+        available: balance,
+        tier: null,
+        rewards: [],
+        observedAt: new Date(now).toISOString(),
+        activity: primary ? [
+          { kind: "reversal", points: -30, occurredAt: new Date(now).toISOString(), orderReference: "#QA-3", multiplier: 3, pointsPerDollar: 3 },
+        ] : [],
+      });
+    }
     if (path.endsWith("/orders"))
       return response({
         contractVersion,
@@ -198,12 +220,13 @@ function harness() {
     2000,
     async () => {},
   );
-  const make = () =>
+  const make = (internalWalletQa = false) =>
     new AuthController(
       api,
       {
-        variant: "development",
+        variant: internalWalletQa ? "preview" : "development",
         returnUri: "northside-synthetic://auth/return",
+        internalWalletQa,
       },
       ports,
     );
@@ -233,6 +256,9 @@ function harness() {
     },
     setUnauthorized: () => {
       unauthorized = true;
+    },
+    setWalletUnavailable: () => {
+      walletUnavailable = true;
     },
     requireTerms: (...ids: string[]) =>
       ids.forEach((id) => accountsRequiringTerms.add(id)),
@@ -1089,4 +1115,43 @@ describe("private card tracking uses existing native authentication", () => {
       code: "invalid_response",
     });
   });
+});
+
+
+it("restores the QA Wallet destination on a cold callback and isolates sessions through logout and refresh", async () => {
+  const h = harness();
+  h.setMode("hold");
+  const first = h.make(true);
+  void first.login("/wallet");
+  for (let i = 0; i < 50 && !h.values.has("pending"); i++) await Promise.resolve();
+  expect(h.values.has("pending")).toBe(true);
+  const restored = h.make(true);
+  await restored.initialize(h.callback());
+  expect(restored.accountDestination()).toBe("/wallet");
+  expect(restored.snapshot().account?.customer.id).toBe(idA);
+  expect(restored.snapshot().wallet).toMatchObject({
+    available: 30,
+    activity: [{ kind: "reversal", points: -30, multiplier: 3, pointsPerDollar: 3 }],
+  });
+  const intents = h.request.mock.calls.filter(([url]) => String(url).endsWith("/intents"));
+  expect(JSON.parse(String(intents[0][1]?.body)).variant).toBe("preview");
+  const unrelated = h.request.mock.calls.filter(([url]) =>
+    /\/me\/(cards|consignments|breaks)$/.test(new URL(String(url)).pathname),
+  );
+  expect(unrelated).toEqual([]);
+  await restored.logout();
+  expect(restored.snapshot().status).toBe("signed_out");
+  expect(restored.snapshot().wallet).toBeUndefined();
+
+  h.setCustomer(idB);
+  h.setMode("success");
+  await restored.login("/account");
+  expect(restored.accountDestination()).toBe("/account");
+  expect(restored.snapshot().account?.customer.id).toBe(idB);
+  expect(restored.snapshot().wallet).toMatchObject({ available: 7, activity: [] });
+  h.setWalletUnavailable();
+  await restored.load();
+  expect(restored.snapshot().status).toBe("authenticated");
+  expect(restored.snapshot().wallet).toBeUndefined();
+  await restored.logout();
 });
