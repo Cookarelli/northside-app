@@ -38,24 +38,41 @@ export function counterQaOrigin(
   now = Date.now(),
 ) {
   if (counterQaLocalEnabled(env)) return env.APP_ORIGIN!;
+  if (env.NORTHSIDE_COUNTER_REHEARSAL !== "hosted-qa") return null;
+  const configured = {
+    preview: env.VERCEL === "1" && env.VERCEL_ENV === "preview",
+    fixturesOff: env.NORTHSIDE_FIXTURES === "0",
+    customerStore:
+      env.DATA_MODE === "postgres" && env.NORTHSIDE_DATA_SCOPE === "customer",
+    approvedWindow: nativeCustomerServicesApproved(env, now),
+    qaStore: qaDatabase(
+      env.NORTHSIDE_DATA_DATABASE_URL,
+      "northside_customer_server",
+    ),
+    qaRuntime: qaDatabase(env.DATABASE_URL, "northside_runtime"),
+    qaAuth: qaDatabase(env.AUTH_DATABASE_URL, "northside_auth"),
+    staffOrigin: env.APP_ORIGIN === staffOrigin,
+    nativeOrigin: env.NORTHSIDE_MOBILE_AUTH_ORIGIN === nativeOrigin,
+  };
+  if (env.NORTHSIDE_COUNTER_QA_DIAGNOSTICS === "1")
+    console.info(
+      "[northside-counter-qa-gate]",
+      JSON.stringify({ surface, ...configured }),
+    );
   if (
-    env.NORTHSIDE_COUNTER_REHEARSAL !== "hosted-qa" ||
-    env.VERCEL !== "1" ||
-    env.VERCEL_ENV !== "preview" ||
-    env.NORTHSIDE_FIXTURES !== "0" ||
-    env.DATA_MODE !== "postgres" ||
-    env.NORTHSIDE_DATA_SCOPE !== "customer" ||
-    !nativeCustomerServicesApproved(env, now) ||
-    !qaDatabase(env.NORTHSIDE_DATA_DATABASE_URL, "northside_customer_server") ||
-    !qaDatabase(env.DATABASE_URL, "northside_runtime") ||
-    !qaDatabase(env.AUTH_DATABASE_URL, "northside_auth")
+    !configured.preview ||
+    !configured.fixturesOff ||
+    !configured.customerStore ||
+    !configured.approvedWindow ||
+    !configured.qaStore ||
+    !configured.qaRuntime ||
+    !configured.qaAuth
   )
     return null;
 
-  if (surface === "staff")
-    return env.APP_ORIGIN === staffOrigin ? staffOrigin : null;
-  return env.NORTHSIDE_MOBILE_AUTH_ORIGIN === nativeOrigin &&
-    (env.APP_ORIGIN === staffOrigin || env.APP_ORIGIN === nativeOrigin)
+  if (surface === "staff") return configured.staffOrigin ? staffOrigin : null;
+  return configured.nativeOrigin &&
+    (configured.staffOrigin || env.APP_ORIGIN === nativeOrigin)
     ? nativeOrigin
     : null;
 }
