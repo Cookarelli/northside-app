@@ -7,6 +7,8 @@ import {
   futurePosRewardUrl,
 } from "../lib/server/loyalty-discounts";
 import { fetchLoyaltyOrder } from "../lib/server/loyalty-orders";
+import { reconcileQaPosLoyaltyEvent } from "../lib/server/loyalty-worker";
+import type { Sql } from "../lib/server/db";
 import { applyDiscount } from "../lib/server/storefront";
 import type { Query } from "../lib/server/storefront";
 import type { VoucherSnapshot } from "../lib/loyalty";
@@ -244,6 +246,132 @@ test("Shopify loyalty order contract: authoritative net line allocation, POS ide
   await assert.rejects(
     fetchLoyaltyOrder(q, raw.id),
     /complete_order_snapshot_required/,
+  );
+});
+test("POS QA sends successful captures split across Central dates to review", async () => {
+  const raw = rawOrder();
+  raw.transactions = [
+    {
+      kind: "CAPTURE",
+      status: "SUCCESS",
+      processedAt: "2027-03-14T00:01:00-06:00",
+    },
+    { kind: "CAPTURE", status: "SUCCESS", processedAt: "2027-03-14T05:59:00Z" },
+  ];
+  const query: Query = async <T>() => ({ order: raw }) as T;
+  const qa = await fetchLoyaltyOrder(query, raw.id, "pos-qa");
+  assert.equal(qa.paidAt, "2027-03-14T05:59:00Z");
+  assert.equal(qa.ambiguousRefund, true);
+  assert.equal((await fetchLoyaltyOrder(query, raw.id)).ambiguousRefund, false);
+  raw.transactions[1].processedAt = "2027-03-14T06:00:00Z";
+  assert.equal(
+    (await fetchLoyaltyOrder(query, raw.id, "pos-qa")).ambiguousRefund,
+    false,
+  );
+});
+test("QA POS order projects verified location, SKU-independent product categories and all discount allocations", async () => {
+  const raw = rawOrder();
+  const original = raw.lineItems.nodes[0];
+  const productKinds = [
+    ["Baseball Hobby", [], "merchandise"],
+    ["Lounge Beverage", ["Northside Lounge"], "lounge"],
+    ["Collectibles", ["Grading", "Northside Lounge"], "service"],
+    ["Uncategorized", ["ns:group:entertainment"], "merchandise"],
+    ["Uncategorized", [], "unknown"],
+  ] as const;
+  const fixture = {
+    ...raw,
+    test: true,
+    retailLocation: { id: "gid://shopify/Location/121087263089" },
+    lineItems: page(
+      productKinds.map(([productType, tags], index) => ({
+        ...original,
+        id: `gid://shopify/LineItem/${index + 1}`,
+        product: {
+          id: `gid://shopify/Product/${index + 1}`,
+          productType,
+          tags,
+        },
+        discountAllocations: [
+          {
+            allocatedAmountSet: bag("5.00"),
+            discountApplication: { __typename: "ManualDiscountApplication" },
+          },
+        ],
+      })),
+    ),
+  };
+  let request = "";
+  const q: Query = async <T>(query: string) => {
+    request = query;
+    return { order: fixture } as T;
+  };
+  const evidence = await fetchLoyaltyOrder(q, raw.id, "pos-qa");
+  assert.match(request, /retailLocation\s*\{\s*id\s*\}/);
+  assert.match(request, /product\s*\{\s*id\s*productType\s*tags\s*\}/);
+  assert.equal(evidence.locationId, "gid://shopify/Location/121087263089");
+  assert.equal(evidence.customerId, raw.customer.id);
+  assert.equal(evidence.ambiguousRefund, false);
+  assert.deepEqual(
+    evidence.lines.map((line) => line.posProductKind),
+    productKinds.map((entry) => entry[2]),
+  );
+  assert.deepEqual(
+    evidence.lines.map((line) => [line.originalNetCents, line.discountCents]),
+    productKinds.map(() => [1500, 500]),
+  );
+  assert.deepEqual(evidence.discounts, []);
+
+  const legacy = await fetchLoyaltyOrder(q, raw.id);
+  assert.doesNotMatch(request, /retailLocation|productType/);
+  assert.equal(legacy.ambiguousRefund, true);
+  assert.equal("locationId" in legacy, false);
+  assert.equal("posProductKind" in legacy.lines[0], false);
+  const withoutLocation: Query = async <T>() =>
+    ({ order: { ...fixture, retailLocation: null } }) as T;
+  assert.equal(
+    (await fetchLoyaltyOrder(withoutLocation, raw.id, "pos-qa")).locationId,
+    null,
+  );
+});
+
+test("QA POS refund status without refund evidence enters review", async () => {
+  for (const status of ["PARTIALLY_REFUNDED", "REFUNDED"]) {
+    const order = {
+      ...rawOrder(),
+      displayFinancialStatus: status,
+      refunds: [],
+    };
+    const query: Query = async <T>() => ({ order }) as T;
+    assert.equal(
+      (await fetchLoyaltyOrder(query, order.id, "pos-qa")).ambiguousRefund,
+      true,
+    );
+    assert.equal(
+      (await fetchLoyaltyOrder(query, order.id)).ambiguousRefund,
+      false,
+    );
+  }
+});
+
+test("QA POS worker refuses a non-loopback database before requesting provider data", async () => {
+  const db: Sql = {
+    async query<T>(sql: string) {
+      assert.match(sql, /inet_server_addr/);
+      return { rows: [{ local: false } as T] };
+    },
+  };
+  const query: Query = async () =>
+    assert.fail("provider query must be skipped");
+  await assert.rejects(
+    reconcileQaPosLoyaltyEvent(db, query, {
+      orderId: "gid://shopify/Order/1",
+      topic: "orders/paid",
+      delivery: "11111111-1111-4111-8111-111111111111",
+      apiVersion: "2026-07",
+      bodyHash: "0".repeat(64),
+    }),
+    /pos_qa_loopback_database_required/,
   );
 });
 test("Storefront reward application: owner token, applicability, stacking and unsupported cart errors", async () => {

@@ -2,8 +2,14 @@ import "server-only";
 import { transaction, type Sql } from "./db";
 import { TENANT } from "./providers";
 import { adminQuery } from "./admin-shopify";
-import { loyaltyGate, reconcileLoyaltyOrder } from "./loyalty";
+import {
+  loyaltyGate,
+  reconcileLoyaltyOrder,
+  type LoyaltyMode,
+} from "./loyalty";
 import { fetchLoyaltyOrder } from "./loyalty-orders";
+import type { verifyDelivery } from "./order-jobs";
+import type { Query } from "./storefront";
 import { ShopifyLoyaltyDiscountAdapter } from "./loyalty-discounts";
 import { AccessError } from "./security";
 import {
@@ -25,6 +31,44 @@ export async function enqueueLoyaltyOrder(
     [TENANT, orderId, sourceId],
   );
 }
+async function reconcileWorkerOrder(
+  db: Sql,
+  query: Query,
+  orderId: string,
+  mode: LoyaltyMode,
+) {
+  await db.query("select pg_advisory_xact_lock(hashtext($1))", [
+    TENANT + "/loyalty-order/" + orderId,
+  ]);
+  const order = await fetchLoyaltyOrder(
+    query,
+    orderId,
+    mode === "sample" ? "pos-qa" : "existing",
+  );
+  if (mode === "live") await recordVoucherUsage(db, order);
+  return reconcileLoyaltyOrder(db, order, mode, TENANT, {
+    requirePosQa: mode === "sample",
+  });
+}
+
+export async function reconcileQaPosLoyaltyEvent(
+  db: Sql,
+  query: Query,
+  event: ReturnType<typeof verifyDelivery>,
+) {
+  loyaltyGate("sample", "earning");
+  if (
+    !["orders/paid", "orders/updated", "refunds/create"].includes(event.topic)
+  )
+    throw new AccessError(400, "unsupported_pos_qa_topic");
+  const { rows } = await db.query<{ local: boolean }>(
+    "select inet_server_addr() in ('127.0.0.1'::inet, '::1'::inet) as local",
+  );
+  if (rows[0]?.local !== true)
+    throw new AccessError(403, "pos_qa_loopback_database_required");
+  return reconcileWorkerOrder(db, query, event.orderId, "sample");
+}
+
 export async function runLoyaltyJobs(limit = 10) {
   if (!loyaltyGate("live", "earning") && !loyaltyGate("live", "redemption"))
     return { state: "program_not_launched", attempted: 0, failed: 0 };
@@ -60,12 +104,12 @@ export async function runLoyaltyJobs(limit = 10) {
       if (job.kind === "order") {
         await transaction("loyalty", async (db) => {
           if (!(await validJob(db, job))) return;
-          await db.query("select pg_advisory_xact_lock(hashtext($1))", [
-            TENANT + "/loyalty-order/" + job.object_id,
-          ]);
-          const order = await fetchLoyaltyOrder(query, job.object_id);
-          await recordVoucherUsage(db, order);
-          const result = await reconcileLoyaltyOrder(db, order);
+          const result = await reconcileWorkerOrder(
+            db,
+            query,
+            job.object_id,
+            "live",
+          );
           await finishJob(
             db,
             job,

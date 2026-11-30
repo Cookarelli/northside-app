@@ -104,6 +104,7 @@ export function safeReturn(value: unknown) {
       "/account/breaks",
       "/my-cards",
       "/rewards",
+      "/wallet",
       "/staff",
       "/my-cards/grading",
       "/my-cards/consignment",

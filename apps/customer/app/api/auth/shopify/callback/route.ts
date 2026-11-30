@@ -92,6 +92,7 @@ export async function GET(request: Request) {
       returnTo.startsWith("/my-cards") ||
       returnTo.startsWith("/account/") ||
       returnTo === "/rewards" ||
+      returnTo === "/wallet" ||
       returnTo.startsWith("/services/request");
     const mayContinue =
       !opensAccountData ||

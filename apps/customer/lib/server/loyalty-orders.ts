@@ -2,7 +2,7 @@ import "server-only";
 import { type Query } from "./storefront";
 import { cents, gid } from "./shopify-config";
 import { AccessError } from "./security";
-import type { LoyaltyOrder } from "../loyalty";
+import type { LoyaltyOrder, LoyaltyOrderLine } from "../loyalty";
 import { integer } from "./loyalty";
 type Bag = { shopMoney: { amount: string; currencyCode: string } };
 type Page<T> = { nodes: T[]; pageInfo: { hasNextPage: boolean } };
@@ -16,6 +16,7 @@ type Allocation = {
   allocatedAmountSet: Bag;
   discountApplication: { __typename: string; code?: string };
 };
+type RawProduct = { id: string; productType?: string; tags?: string[] };
 type RawOrder = {
   id: string;
   customer: { id: string } | null;
@@ -25,13 +26,14 @@ type RawOrder = {
   cancelledAt: string | null;
   currencyCode: string;
   sourceName: string;
+  retailLocation?: { id: string } | null;
   taxesIncluded: boolean;
   test: boolean;
   customAttributes: { key: string; value: string }[];
   transactions: { kind: string; status: string; processedAt: string | null }[];
   lineItems: Page<{
     id: string;
-    product: { id: string } | null;
+    product: RawProduct | null;
     variant: { id: string } | null;
     isGiftCard: boolean;
     quantity: number;
@@ -50,15 +52,102 @@ type RawOrder = {
     transactions: Page<{ kind: string; status: string; amountSet: Bag }>;
   }[];
 };
+const serviceTypes = new Set([
+  "card show",
+  "gift card",
+  "grading",
+  "group breaks",
+  "northside purchase",
+  "table profit",
+]);
+const loungeTypes = new Set([
+  "appetizers",
+  "beer",
+  "candy snacks",
+  "craft beer",
+  "domestic beer",
+  "draft beer",
+  "drinks",
+  "hard cider",
+  "hard seltzer",
+  "import beer",
+  "lounge beverage",
+  "nonalcoholic beverage",
+  "pizza",
+  "soda pop",
+  "water",
+]);
+const merchandiseTypes = new Set([
+  "accessories",
+  "all sports products",
+  "apparel",
+  "baseball",
+  "basketball",
+  "card supplies",
+  "collectibles",
+  "entertainment",
+  "football",
+  "funko pop",
+  "hobby",
+  "hockey",
+  "lego",
+  "memorabilia",
+  "one touch protectors",
+  "plushstuffed animals",
+  "pokemon",
+  "pokémon",
+  "retail",
+  "singles",
+  "sleeves & bags",
+  "soccer",
+  "sports card single",
+  "sports cards",
+  "star wars",
+  "star wars, ufc, other..",
+  "storage card boxes",
+  "supplies",
+  "top loaders & semi rigids",
+  "ufc / wrestling",
+]);
+const merchandiseTag =
+  /^ns:group:(baseball|basketball|entertainment|football|graded-verified|hockey|other-tcg|pokemon|soccer|supplies|ufc)$/;
+
+function posProductKind(
+  product: RawProduct | null,
+): LoyaltyOrderLine["posProductKind"] {
+  if (!product) return "unknown";
+  const type = (product.productType || "")
+    .trim()
+    .toLowerCase()
+    .replaceAll("\\,", ",");
+  const tags = (product.tags || []).map((tag) => tag.trim().toLowerCase());
+  if (serviceTypes.has(type) || tags.some((tag) => serviceTypes.has(tag)))
+    return "service";
+  if (loungeTypes.has(type) || tags.includes("northside lounge"))
+    return "lounge";
+  if (
+    merchandiseTypes.has(type.replace(/ (hobby|retail)$/, "")) ||
+    type.startsWith("nascar (") ||
+    tags.some((tag) => merchandiseTag.test(tag))
+  )
+    return "merchandise";
+  return "unknown";
+}
 const money = `shopMoney { amount currencyCode }`,
   page = `pageInfo { hasNextPage }`;
+const centralPaymentDay = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago",
+  dateStyle: "short",
+});
 export async function fetchLoyaltyOrder(
   query: Query,
   id: string,
+  scope: "existing" | "pos-qa" = "existing",
 ): Promise<LoyaltyOrder> {
   gid(id, "Order");
+  const posQa = scope === "pos-qa";
   const data = await query<{ order: RawOrder | null }>(
-    `query LoyaltyOrder($id:ID!) { order(id:$id) { id customer { id } createdAt updatedAt displayFinancialStatus cancelledAt currencyCode sourceName taxesIncluded test customAttributes { key value } transactions(first:250) { kind status processedAt } lineItems(first:250) { ${page} nodes { id product { id } variant { id } isGiftCard quantity currentQuantity originalTotalSet { ${money} } priceAfterAllDiscountsBeforeTaxesSet { ${money} } sellingPlan { name } discountAllocations { allocatedAmountSet { ${money} } discountApplication { __typename ... on DiscountCodeApplication { code } } } } } refunds(first:100) { id transactions(first:250) { ${page} nodes { kind status amountSet { ${money} } } } totalRefundedSet { ${money} } refundLineItems(first:250) { ${page} nodes { lineItem { id } quantity subtotalSet { ${money} } totalTaxSet { ${money} } } } refundShippingLines(first:100) { ${page} nodes { subtotalAmountSet { ${money} } taxAmountSet { ${money} } } } orderAdjustments(first:1) { ${page} nodes { id } } } } }`,
+    `query LoyaltyOrder($id:ID!) { order(id:$id) { id customer { id } createdAt updatedAt displayFinancialStatus cancelledAt currencyCode sourceName ${posQa ? "retailLocation { id }" : ""} taxesIncluded test customAttributes { key value } transactions(first:250) { kind status processedAt } lineItems(first:250) { ${page} nodes { id product { id ${posQa ? "productType tags" : ""} } variant { id } isGiftCard quantity currentQuantity originalTotalSet { ${money} } priceAfterAllDiscountsBeforeTaxesSet { ${money} } sellingPlan { name } discountAllocations { allocatedAmountSet { ${money} } discountApplication { __typename ... on DiscountCodeApplication { code } } } } } refunds(first:100) { id transactions(first:250) { ${page} nodes { kind status amountSet { ${money} } } } totalRefundedSet { ${money} } refundLineItems(first:250) { ${page} nodes { lineItem { id } quantity subtotalSet { ${money} } totalTaxSet { ${money} } } } refundShippingLines(first:100) { ${page} nodes { subtotalAmountSet { ${money} } taxAmountSet { ${money} } } } orderAdjustments(first:1) { ${page} nodes { id } } } } }`,
     { id },
   );
   const o = data.order;
@@ -77,7 +166,12 @@ export async function fetchLoyaltyOrder(
   )
     throw new AccessError(503, "invalid_provider_timestamp");
   const refunds = new Map<string, { cents: number; quantity: number }>();
-  let ambiguous = o.taxesIncluded || o.test;
+  let ambiguous =
+    o.taxesIncluded ||
+    (o.test && !posQa) ||
+    (posQa &&
+      o.refunds.length === 0 &&
+      ["PARTIALLY_REFUNDED", "REFUNDED"].includes(o.displayFinancialStatus));
   for (const r of o.refunds) {
     if (
       r.refundLineItems.pageInfo.hasNextPage ||
@@ -147,6 +241,9 @@ export async function fetchLoyaltyOrder(
       currentNetCents: cents(l.priceAfterAllDiscountsBeforeTaxesSet.shopMoney),
       refundedCents: refunded.cents,
       refundedQuantity: refunded.quantity,
+      ...(posQa
+        ? { posProductKind: posProductKind(l.product), discountCents: discount }
+        : {}),
     };
   });
   if (refunds.size) ambiguous = true;
@@ -159,7 +256,16 @@ export async function fetchLoyaltyOrder(
     )
     .map((t) => t.processedAt!)
     .filter((t) => Number.isFinite(Date.parse(t)))
-    .sort();
+    .sort(posQa ? (a, b) => Date.parse(a) - Date.parse(b) : undefined);
+  const latestCapture = paid.at(-1);
+  if (
+    posQa &&
+    paid[0] &&
+    latestCapture &&
+    centralPaymentDay.format(Date.parse(paid[0])) !==
+      centralPaymentDay.format(Date.parse(latestCapture))
+  )
+    ambiguous = true;
   // Only the opaque consent reference written by the server is eligible for later aggregate attribution; not identity.
   const campaign = o.customAttributes.find(
     (x) => x.key === "ns_first_campaign",
@@ -174,6 +280,13 @@ export async function fetchLoyaltyOrder(
     cancelled: !!o.cancelledAt,
     currency: "USD",
     channel: o.sourceName === "pos" ? "pos" : "online_or_other",
+    ...(posQa
+      ? {
+          locationId: o.retailLocation
+            ? gid(o.retailLocation.id, "Location")
+            : null,
+        }
+      : {}),
     lines,
     ambiguousRefund: ambiguous,
     discounts: [...discounts].map(([code, amountCents]) => ({

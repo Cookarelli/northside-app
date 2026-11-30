@@ -1,0 +1,27 @@
+.workspace {
+  max-width: 900px;
+}
+
+.locations {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.locations legend {
+  font-weight: 600;
+}
+
+.cardHeader {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: space-between;
+}
+
+.cardHeader p {
+  color: var(--muted);
+  font-weight: 600;
+}

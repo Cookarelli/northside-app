@@ -12,7 +12,13 @@ const names = {
   consignment: "Consignment terms",
 } as const;
 
-export function AccountTermsReview({ terms }: { terms: AccountTerms }) {
+export function AccountTermsReview({
+  terms,
+  continueToWallet = false,
+}: {
+  terms: AccountTerms;
+  continueToWallet?: boolean;
+}) {
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -42,7 +48,8 @@ export function AccountTermsReview({ terms }: { terms: AccountTerms }) {
         body: JSON.stringify(acceptance),
       });
       if (response.ok) {
-        window.location.reload();
+        if (continueToWallet) window.location.replace("/wallet");
+        else window.location.reload();
         return;
       }
       if (response.status === 409 || response.status === 403) {

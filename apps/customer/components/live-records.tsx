@@ -63,11 +63,16 @@ export async function LiveAccount({
                       returnTo === "/account" ? "/my-cards/grading" : returnTo
                     }
                   >
-                    Continue to your cards →
+                    {returnTo === "/wallet"
+                      ? "Continue to Wallet →"
+                      : "Continue to your cards →"}
                   </Link>
                 </>
               ) : terms ? (
-                <AccountTermsReview terms={terms} />
+                <AccountTermsReview
+                  terms={terms}
+                  continueToWallet={returnTo === "/wallet"}
+                />
               ) : (
                 <p>We couldn’t load the account terms. Refresh to try again.</p>
               )}
@@ -100,8 +105,8 @@ export async function LiveAccount({
           <Link className="account-link" href="/my-cards" prefetch={false}>
             Grading & consignment →
           </Link>
-          <Link className="account-link" href="/rewards" prefetch={false}>
-            Northside Rewards →
+          <Link className="account-link" href="/wallet" prefetch={false}>
+            Wallet →
           </Link>
           <Link className="account-link" href="/staff/login" prefetch={false}>
             Invited staff sign-in →

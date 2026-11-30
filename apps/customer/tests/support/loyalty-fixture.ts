@@ -74,6 +74,12 @@ export async function loyaltyFixture() {
   await f.db.exec(
     await readFile("supabase/migrations/202609120006_loyalty.sql", "utf8"),
   );
+  await f.db.exec(
+    await readFile(
+      "supabase/migrations/20261130183000_loyalty_pos_qa_promotions.sql",
+      "utf8",
+    ),
+  );
   for (const n of [1, 2])
     await f.db.query(
       "insert into ns.shopify_customers(tenant_id,customer_id,shop,shopify_id) values($1,$2,$3,$4)",

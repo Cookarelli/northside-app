@@ -35,6 +35,14 @@ const config: NextConfig = {
         // Native same-origin login POSTs need Origin; external referrers stay hidden.
         headers: [{ key: "Referrer-Policy", value: "same-origin" }],
       },
+      ...(process.env.NODE_ENV === "production"
+        ? []
+        : [
+            {
+              source: "/staff/rewards/promotions",
+              headers: [{ key: "Referrer-Policy", value: "same-origin" }],
+            },
+          ]),
     ];
   },
 };

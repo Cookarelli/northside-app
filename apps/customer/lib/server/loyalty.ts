@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 import { type Actor, type Sql, requireCustomer, requireRole } from "./db";
 import { AccessError } from "./security";
 import { publicFlags } from "../policy.mjs";
+import { resolvePosPromotion } from "./pos-promotions";
 import { SHOP, TENANT } from "./providers";
+import { availableWalletPoints, readOwnedWalletBalance } from "./wallet-ledger";
 import type {
   LoyaltyRules,
   LoyaltyRule,
@@ -14,6 +16,11 @@ import type {
   RewardTerms,
 } from "../loyalty";
 export type LoyaltyMode = "live" | "sample";
+const northsidePosLocations = new Set([
+  "gid://shopify/Location/121087263089",
+  "gid://shopify/Location/128939655537",
+]);
+const paidStatuses = ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"];
 export function loyaltyGate(
   mode: LoyaltyMode,
   purpose: "earning" | "redemption",
@@ -68,6 +75,11 @@ export function validateRules(value: unknown): LoyaltyRules {
     throw new AccessError(400, "rules_required");
   const p = value as LoyaltyRules;
   integer(p.points_per_dollar, 1, 1000);
+  if (
+    p.pos_policy !== undefined &&
+    (p.pos_policy !== "northside_paid_pos_qa" || p.points_per_dollar !== 1)
+  )
+    throw new AccessError(400, "invalid_pos_qa_policy");
   integer(p.qualification_days, 1, 3650);
   if (
     !Array.isArray(p.tiers) ||
@@ -160,6 +172,8 @@ export async function createRule(
 ) {
   requireRole(a, ["owner", "admin"]);
   const p = validateRules(parameters);
+  if (p.pos_policy && mode !== "sample")
+    throw new AccessError(409, "pos_qa_policy_requires_sample");
   shortText(reason);
   loyaltyGate(mode, "earning");
   await db.query("select pg_advisory_xact_lock(hashtext($1))", [
@@ -203,7 +217,9 @@ export async function approveRule(
   ).rows[0];
   if (!draft || draft.approved_by || draft.fixture !== (mode === "sample"))
     throw new AccessError(409, "draft_not_available");
-  validateRules(draft.parameters);
+  const p = validateRules(draft.parameters);
+  if (p.pos_policy && mode !== "sample")
+    throw new AccessError(409, "pos_qa_policy_requires_sample");
   await db.query("select pg_advisory_xact_lock(hashtext($1))", [
     a.tenant_id + "/loyalty-rules",
   ]);
@@ -392,6 +408,7 @@ export function lineAllocation(
   line: LoyaltyOrderLine,
   p: LoyaltyRules,
   original?: { cents: number; points: number; eligible: boolean },
+  pointsPerDollar = p.points_per_dollar,
 ) {
   for (const v of [
     line.quantity,
@@ -409,15 +426,18 @@ export function lineAllocation(
   const registry = p.eligible_products.find((x) => x.id === line.productId);
   const eligible =
     original?.eligible ??
-    (!!registry &&
+    (line.productId !== null &&
       !line.isGiftCard &&
-      !p.excluded_product_ids.includes(registry.id) &&
-      (registry.kind === "retail" ||
-        p.approved_service_kinds.includes(registry.kind)));
+      !p.excluded_product_ids.includes(line.productId) &&
+      (p.pos_policy
+        ? line.posProductKind === "merchandise" ||
+          line.posProductKind === "lounge"
+        : !!registry &&
+          (registry.kind === "retail" ||
+            p.approved_service_kinds.includes(registry.kind))));
   const base = original?.cents ?? line.originalNetCents;
   const points =
-    original?.points ??
-    Number((BigInt(base) * BigInt(p.points_per_dollar)) / 100n);
+    original?.points ?? Number((BigInt(base) * BigInt(pointsPerDollar)) / 100n);
   integer(points);
   const removed = line.quantity - line.currentQuantity - line.refundedQuantity;
   const removedCents = Number(
@@ -458,9 +478,19 @@ export async function openReview(
     [tenant, customer, kind, object, source, details],
   );
 }
+type PosAwardSnapshot = {
+  paidAt: string;
+  multiplier: 1 | 2 | 3;
+  pointsPerDollar: number;
+  ruleVersion: number;
+  promotionId: string | null;
+  promotionVersion: number | null;
+};
+
 type StoredOrder = {
   customer_id: string | null;
   rule_id: string | null;
+  snapshot: LoyaltyOrder & { posAward?: PosAwardSnapshot };
   provider_updated_at: string;
   fingerprint: string;
   revision: number;
@@ -471,6 +501,7 @@ export async function reconcileLoyaltyOrder(
   o: LoyaltyOrder,
   mode: LoyaltyMode = "live",
   tenant = TENANT,
+  options: { requirePosQa?: boolean } = {},
 ) {
   if (tenant !== TENANT)
     throw new AccessError(403, "worker_tenant_not_authorized");
@@ -483,6 +514,7 @@ export async function reconcileLoyaltyOrder(
     new Set(o.lines.map((l) => l.id)).size !== o.lines.length
   )
     throw new AccessError(400, "invalid_verified_order");
+  const canEarn = loyaltyGate(mode, "earning");
   await db.query("select pg_advisory_xact_lock(hashtext($1))", [
     tenant + "/loyalty-order/" + o.id,
   ]);
@@ -492,6 +524,23 @@ export async function reconcileLoyaltyOrder(
       [tenant, o.id],
     )
   ).rows[0];
+  const loadRule = async () =>
+    prior?.rule_id
+      ? (
+          await db.query<LoyaltyRule>(
+            "select * from ns.loyalty_rules where tenant_id=$1 and id=$2",
+            [tenant, prior.rule_id],
+          )
+        ).rows[0]
+      : await activeRule(db, tenant, mode, o.createdAt);
+  const requiredRule = options.requirePosQa ? await loadRule() : undefined;
+  if (
+    options.requirePosQa &&
+    (mode !== "sample" ||
+      requiredRule?.fixture !== true ||
+      requiredRule.parameters.pos_policy !== "northside_paid_pos_qa")
+  )
+    throw new AccessError(409, "pos_qa_rule_required");
   if (
     prior &&
     new Date(prior.provider_updated_at).getTime() > Date.parse(o.updatedAt)
@@ -530,18 +579,35 @@ export async function reconcileLoyaltyOrder(
     );
     return { state: "ownership_review" };
   }
-  const rule = prior?.rule_id
-    ? (
-        await db.query<LoyaltyRule>(
-          "select * from ns.loyalty_rules where tenant_id=$1 and id=$2",
-          [tenant, prior.rule_id],
-        )
-      ).rows[0]
-    : await activeRule(db, tenant, mode, o.createdAt);
+  const rule = requiredRule ?? (await loadRule());
+  const posQa = rule?.parameters.pos_policy === "northside_paid_pos_qa";
+  if (posQa && (mode !== "sample" || !rule?.fixture))
+    return { state: "not_launched" };
+  if (posQa && prior?.revision && prior.snapshot.locationId !== o.locationId) {
+    await openReview(
+      db,
+      tenant,
+      customer,
+      "pos_location",
+      o.id,
+      "pos_location/" + o.id,
+      "Shopify POS location changed after allocation. Preserve the original award pending review.",
+    );
+    return { state: "review" };
+  }
   let state = "reconciled",
     reason: string | null = null;
-  const canEarn = loyaltyGate(mode, "earning");
   if (!rule || (!canEarn && !prior?.rule_id)) state = "not_launched";
+  else if (
+    posQa &&
+    (o.channel !== "pos" || !northsidePosLocations.has(o.locationId ?? ""))
+  )
+    state = "not_eligible_pos_order";
+  else if (posQa && prior?.state === "anonymous_pos_order")
+    state = "anonymous_pos_order";
+  else if (posQa && !o.cancelled && !paidStatuses.includes(o.financialStatus))
+    state = "awaiting_pos_payment";
+  else if (posQa && !o.customerId) state = "anonymous_pos_order";
   else if (!customer) state = "awaiting_verified_owner";
   const account = customer
     ? (
@@ -560,15 +626,35 @@ export async function reconcileLoyaltyOrder(
   if (
     state === "reconciled" &&
     (o.ambiguousRefund ||
-      (!o.cancelled &&
-        !["PAID", "PARTIALLY_REFUNDED", "REFUNDED"].includes(
-          o.financialStatus,
-        )) ||
-      (!o.paidAt && !o.cancelled))
+      (!o.cancelled && !paidStatuses.includes(o.financialStatus)) ||
+      (!o.cancelled && !o.paidAt) ||
+      (posQa && !o.cancelled && !Number.isFinite(Date.parse(o.paidAt ?? ""))))
   ) {
     state = "review";
     reason =
       "Unallocated refund or unsupported payment state. Preserve current points pending evidence.";
+  }
+  let posAward = posQa ? prior?.snapshot.posAward : undefined;
+  if (posQa && state === "reconciled" && rule && o.locationId && !posAward) {
+    const alreadyAllocated = Boolean(prior?.revision);
+    const paidAt = alreadyAllocated
+      ? (prior?.snapshot.paidAt ?? o.paidAt)
+      : o.paidAt;
+    if (paidAt && Number.isFinite(Date.parse(paidAt))) {
+      // Allocations predating the scheduler already earned the regular rate.
+      const promotion = alreadyAllocated
+        ? null
+        : await resolvePosPromotion(db, tenant, o.locationId, paidAt);
+      const multiplier = promotion?.multiplier ?? 1;
+      posAward = {
+        paidAt,
+        multiplier,
+        pointsPerDollar: rule.parameters.points_per_dollar * multiplier,
+        ruleVersion: rule.version,
+        promotionId: promotion?.id ?? null,
+        promotionVersion: promotion?.version ?? null,
+      };
+    }
   }
   await db.query(
     "insert into ns.loyalty_orders(tenant_id,order_id,customer_id,rule_id,created_at,provider_updated_at,fingerprint,snapshot,state,review_reason,channel,campaign_ref) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) on conflict(tenant_id,order_id) do update set customer_id=excluded.customer_id,rule_id=coalesce(ns.loyalty_orders.rule_id,excluded.rule_id),provider_updated_at=excluded.provider_updated_at,fingerprint=excluded.fingerprint,snapshot=excluded.snapshot,state=excluded.state,review_reason=excluded.review_reason,reconciled_at=now()",
@@ -580,7 +666,7 @@ export async function reconcileLoyaltyOrder(
       o.createdAt,
       o.updatedAt,
       hash,
-      JSON.stringify(o),
+      JSON.stringify(posQa ? { ...o, posAward } : o),
       state,
       reason,
       o.channel,
@@ -602,12 +688,14 @@ export async function reconcileLoyaltyOrder(
     return { state };
   }
   const p = validateRules(rule.parameters);
+  const pointsPerDollar = posAward?.pointsPerDollar ?? p.points_per_dollar;
   await lockAccount(db, tenant, customer);
   const existing = (
     await db.query<{
       line_id: string;
       original_cents: string;
       original_points: number;
+      current_cents: string;
       current_points: number;
       eligibility: { eligible: boolean; quantity?: number };
       revision: number;
@@ -639,6 +727,7 @@ export async function reconcileLoyaltyOrder(
               eligible: old.eligibility.eligible,
             }
           : undefined,
+        pointsPerDollar,
       );
     }
   } catch (error) {
@@ -672,10 +761,15 @@ export async function reconcileLoyaltyOrder(
             eligible: old.eligibility.eligible,
           }
         : undefined,
+      pointsPerDollar,
     );
     if (o.cancelled) {
       alloc.target = 0;
       alloc.current = 0;
+    }
+    if (posQa && old) {
+      alloc.target = Math.min(alloc.target, old.current_points);
+      alloc.current = Math.min(alloc.current, Number(old.current_cents));
     }
     if (!canEarn && alloc.target > (old?.current_points || 0))
       alloc.target = old?.current_points || 0;
@@ -694,6 +788,14 @@ export async function reconcileLoyaltyOrder(
             variantId: line.variantId,
             isGiftCard: line.isGiftCard,
             quantity: line.quantity,
+            ...(posQa
+              ? {
+                  locationId: o.locationId,
+                  posProductKind: line.posProductKind,
+                  discountCents: line.discountCents,
+                  posAward,
+                }
+              : {}),
           }),
           alloc.base,
           alloc.points,
@@ -853,16 +955,7 @@ export async function wallet(
 ): Promise<LoyaltyWallet> {
   requireCustomer(a);
   const rule = await activeRule(db, a.tenant_id, mode);
-  const account = (
-    await db.query<{
-      id: string;
-      cached_points: string;
-      enrolled_at: string | null;
-    }>(
-      "select * from ns.loyalty_accounts where tenant_id=$1 and customer_id=$2",
-      [a.tenant_id, a.customer_id],
-    )
-  ).rows[0];
+  const account = await readOwnedWalletBalance(db, a);
   const launched = loyaltyGate(mode, "earning") && !!rule;
   const reservations = (
     await db.query<LoyaltyWallet["reservations"][number]>(
@@ -870,14 +963,7 @@ export async function wallet(
       [a.tenant_id, a.customer_id],
     )
   ).rows;
-  const held = Number(
-    (
-      await db.query<{ held: string }>(
-        "select coalesce(sum(points),0) as held from ns.redemption_reservations where tenant_id=$1 and customer_id=$2 and status in ('held','review')",
-        [a.tenant_id, a.customer_id],
-      )
-    ).rows[0].held,
-  );
+  const held = Number(account?.held ?? 0);
   const balance = account?.enrolled_at ? Number(account.cached_points) : null;
   const rewards = rule
     ? (
@@ -908,7 +994,7 @@ export async function wallet(
     rule,
     balance,
     held,
-    spendable: Math.max(0, (balance || 0) - held),
+    spendable: availableWalletPoints(balance ?? 0, held),
     negative_review: (balance || 0) < 0,
     enrolled_at: account?.enrolled_at || null,
     tier:

@@ -1,6 +1,7 @@
 export type TierRule = { label: string; threshold_cents: number };
 export type LoyaltyRules = {
   points_per_dollar: number;
+  pos_policy?: "northside_paid_pos_qa";
   qualification_days: number;
   tiers: TierRule[];
   eligible_products: {
@@ -47,6 +48,8 @@ export type LoyaltyOrderLine = {
   id: string;
   productId: string | null;
   variantId: string | null;
+  posProductKind?: "merchandise" | "lounge" | "service" | "unknown";
+  discountCents?: number;
   isGiftCard: boolean;
   quantity: number;
   currentQuantity: number;
@@ -65,6 +68,7 @@ export type LoyaltyOrder = {
   cancelled: boolean;
   currency: "USD";
   channel: string;
+  locationId?: string | null;
   lines: LoyaltyOrderLine[];
   ambiguousRefund: boolean;
   discounts: { code: string; amountCents: number }[];
