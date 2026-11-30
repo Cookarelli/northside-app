@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 import path from "node:path";
+import { counterQaLocalEnabled } from "./lib/policy.mjs";
+
 const config: NextConfig = {
+  ...(counterQaLocalEnabled(process.env)
+    ? { allowedDevOrigins: [new URL(process.env.APP_ORIGIN!).hostname] }
+    : {}),
   turbopack: { root: path.resolve(__dirname, "../..") },
   poweredByHeader: false,
   transpilePackages: [
