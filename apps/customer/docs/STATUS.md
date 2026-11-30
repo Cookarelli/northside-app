@@ -1,3 +1,19 @@
+## November 30, 2026 — Hosted counter QA and iPhone Build 23
+
+Preview `dpl_JE3En3nEnhcYzq55CcYPwc7Y6YMp` at `ee12f79` serves the existing
+native QA alias and protected web QA alias. The approved window ends December 1
+at 3:05 p.m. Central. The deployment uses the existing branch-scoped QA database
+credentials and restricted roles. Both fixture barcode formats, the Shopify
+sign-in redirect and callback configuration, protected staff page, and guest
+cart and Wallet denials passed over hosted HTTPS. Live earning remains off.
+
+Internal iOS 0.1.0 (23) is available via the verified Expo build. The hosted
+cashier records isolated QA fixture sales. Signed-in on-device cart and Wallet
+checks and the physical Shopify POS sale and refund remain pending. The previous
+native and web Preview deployments are `dpl_9xwGQx3rDNwexLnZzCrkHd2Z4itx` and
+`dpl_55gSjak86eqwsJBva5AVgBsvYhyJ`, respectively.
+[Expo Build 23](https://expo.dev/accounts/northside-collectibles/projects/northside-customer/builds/0611bb44-e6a1-40ad-9818-daf8e7dbf36f)
+
 ## November 24, 2026 — Local staff account-deletion queue
 
 The isolated candidate based on mobile API source `9cb2583` adds an owner/admin
