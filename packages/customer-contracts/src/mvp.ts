@@ -218,6 +218,14 @@ export const mobileInfoSchema = z.strictObject({
   ]),
   scanLookupConfigured: z.boolean(),
 });
+const walletActivity = z.strictObject({
+  kind: z.enum(["earned", "reversal"]),
+  points: z.number().int().safe(),
+  occurredAt: stamp,
+  orderReference: label(40).nullable(),
+  multiplier: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  pointsPerDollar: z.number().int().positive().safe().optional(),
+});
 export const mobileWalletSchema = z.discriminatedUnion("status", [
   z.strictObject({
     ...base,
@@ -242,6 +250,7 @@ export const mobileWalletSchema = z.discriminatedUnion("status", [
         }),
       )
       .max(100),
+    activity: z.array(walletActivity).max(30).optional(),
     observedAt: stamp,
   }),
 ]);

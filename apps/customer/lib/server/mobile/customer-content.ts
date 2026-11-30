@@ -3,6 +3,8 @@ import { AccessError, appOrigin } from "../security";
 import { liveOnly } from "../providers";
 import { readPublicEventItems } from "../events";
 import { wallet } from "../loyalty";
+import { readOwnedWalletSnapshot } from "../wallet-ledger";
+import type { Actor, Sql } from "../db";
 import { myBreaks } from "../breaks";
 import { withNativeCustomer } from "./service";
 import type { LoyaltyWallet } from "../../loyalty";
@@ -126,7 +128,32 @@ export function projectWallet(value: LoyaltyWallet) {
     observedAt: new Date().toISOString(),
   });
 }
-export function readCustomerWallet(token: string) {
+export async function readOwnedNativeWalletActivity(db: Sql, actor: Actor) {
+  const snapshot = await readOwnedWalletSnapshot(db, actor);
+  if (!snapshot) throw new AccessError(503, "service_unavailable");
+  return mobileWalletSchema.parse({
+    contractVersion: MOBILE_CONTRACT_VERSION,
+    kind: "wallet",
+    status: "ready",
+    balance: snapshot.balance,
+    held: snapshot.held,
+    available: snapshot.points,
+    tier: null,
+    rewards: [],
+    activity: snapshot.activity,
+    observedAt: new Date().toISOString(),
+  });
+}
+
+export function readCustomerWallet(token: string, includeActivity = false) {
+  if (includeActivity) {
+    if (
+      process.env.NORTHSIDE_MOBILE_ENVIRONMENT !== "staging" ||
+      process.env.VERCEL_ENV === "production"
+    )
+      throw new AccessError(404, "not_found");
+    return withNativeCustomer(token, readOwnedNativeWalletActivity);
+  }
   return withNativeCustomer(token, async (db, actor) =>
     projectWallet(await wallet(db, actor, "live")),
   );

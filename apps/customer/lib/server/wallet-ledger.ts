@@ -50,7 +50,7 @@ type WebWalletRow = {
   })[];
 };
 
-export async function readOwnedWebWallet(db: Sql, actor: Actor) {
+export async function readOwnedWalletSnapshot(db: Sql, actor: Actor) {
   requireCustomer(actor);
   if (actor.tenant_id !== TENANT) throw new AccessError(403, "wrong_shop");
 
@@ -95,6 +95,8 @@ export async function readOwnedWebWallet(db: Sql, actor: Actor) {
     throw new AccessError(503, "service_unavailable");
 
   return {
+    balance,
+    held,
     points,
     activity: result.activity.map(
       ({
@@ -124,4 +126,9 @@ export async function readOwnedWebWallet(db: Sql, actor: Actor) {
       }),
     ),
   };
+}
+
+export async function readOwnedWebWallet(db: Sql, actor: Actor) {
+  const snapshot = await readOwnedWalletSnapshot(db, actor);
+  return snapshot && { points: snapshot.points, activity: snapshot.activity };
 }

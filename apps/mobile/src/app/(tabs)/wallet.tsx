@@ -5,9 +5,16 @@ import { CustomerScreen as Screen } from "../../components/CustomerScreen";
 import { ActionLink, Button, Card } from "../../components/Controls";
 import { StatePanel } from "../../components/StatePanel";
 import { useCustomerAuth } from "../../auth/Provider";
+import { AccountTermsPanel } from "../../auth/AccountTermsPanel";
 import { storefrontUi as ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
-import { isNativeAccountConfigured, showsPreviewWallet } from "../../guest-release";
+import { isInternalWalletQa, isNativeAccountConfigured, showsPreviewWallet } from "../../guest-release";
+
+const activityDate = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "America/Chicago",
+});
+const activityPoints = new Intl.NumberFormat("en-US", { signDisplay: "always" });
 
 const unavailableOnServer = () => false;
 export default function WalletScreen() {
@@ -46,6 +53,11 @@ function StoreWalletScreen() {
 
 function ConnectedWalletScreen() {
   const { state, controller } = useCustomerAuth();
+  const internalWalletQa = isInternalWalletQa();
+  const waitingForSignIn = state.status === "booting" || state.status === "authenticating";
+  const signInMessage = state.message === "cancelled"
+    ? "Sign-in was cancelled. You can try again."
+    : "Shopify sign-in could not be completed. Please try again.";
   const wallet = state.wallet;
   const deadline = wallet?.status === "ready"
     ? Date.parse(wallet.observedAt) + 60000
@@ -66,11 +78,25 @@ function ConnectedWalletScreen() {
   return (
     <Screen
       eyebrow="Northside Collectibles"
-      title="Your wallet."
-      description="Your rewards, Northside Cash and consignment proceeds."
+      title={internalWalletQa ? "Your Wallet" : "Your wallet."}
+      description={internalWalletQa ? undefined : "Your rewards, Northside Cash and consignment proceeds."}
     >
       <Text accessibilityRole="header" style={ui.heading}>Northside Rewards</Text>
-      {state.status !== "authenticated" ? (
+      {internalWalletQa && waitingForSignIn ? (
+        <>
+          <StatePanel appearance="storefront" icon="wallet" state={{
+            status: "loading",
+            title: state.status === "booting" ? "Checking your session" : "Continue in your browser",
+            message: state.status === "booting"
+              ? "Checking for an existing account session."
+              : "Enter your email and one-time code on Shopify to return to your Wallet.",
+          }} />
+          {state.status === "authenticating" && (
+            <Button appearance="storefront" secondary label="Cancel sign-in"
+              onPress={() => { void controller.logout(); }} />
+          )}
+        </>
+      ) : state.status !== "authenticated" ? (
         <>
           <StatePanel appearance="storefront"
             icon="wallet"
@@ -84,9 +110,22 @@ function ConnectedWalletScreen() {
                 : "Your rewards balance and loyalty tier are linked to your Northside customer account.",
             }}
           />
-          <ActionLink appearance="storefront" href="/account" label="Visit your account" />
+          {internalWalletQa ? (
+            <>
+              <Button appearance="storefront" label="Sign in with Shopify"
+                disabled={state.status === "unconfigured"}
+                onPress={() => { void controller.login("/wallet"); }} />
+              {state.message && (
+                <Text accessibilityRole="alert" style={ui.copy}>{signInMessage}</Text>
+              )}
+            </>
+          ) : (
+            <ActionLink appearance="storefront" href="/account" label="Visit your account" />
+          )}
         </>
-      ) : state.accountTerms?.status !== "accepted" ? (
+      ) : internalWalletQa && !state.busy && state.accountTerms?.status !== "accepted" ? (
+        <AccountTermsPanel />
+      ) : state.accountTerms?.status !== "accepted" && !internalWalletQa ? (
         <>
           <StatePanel
             appearance="storefront"
@@ -116,9 +155,9 @@ function ConnectedWalletScreen() {
       ) : wallet?.status === "ready" && fresh ? (
         <>
           <Card appearance="storefront">
-            <Text style={ui.heading}>
-              {wallet.tier ?? "Tier not available"}
-            </Text>
+            {!internalWalletQa && (
+              <Text style={ui.heading}>{wallet.tier ?? "Tier not available"}</Text>
+            )}
             <Text style={ui.heading}>
               {wallet.available.toLocaleString("en-US")} available points
             </Text>
@@ -130,8 +169,37 @@ function ConnectedWalletScreen() {
               <Text style={ui.copy}>Your ledger balance is under review.</Text>
             )}
           </Card>
-          <Text style={ui.heading}>Rewards</Text>
-          {wallet.rewards.length ? (
+          {internalWalletQa && (
+            <>
+              <Text accessibilityRole="header" style={ui.heading}>Recent points activity</Text>
+              {wallet.activity?.length ? wallet.activity.map((entry, index) => {
+                const reversal = entry.kind === "reversal";
+                const points = Math.abs(entry.points) * (reversal ? -1 : 1);
+                return (
+                  <Card appearance="storefront" key={`${entry.occurredAt}-${index}`}>
+                    <Text style={ui.label}>{reversal ? "Points reversed" : "Points earned"}</Text>
+                    <Text style={ui.label}>{activityPoints.format(points)} pts</Text>
+                    <Text style={ui.copy}>
+                      {activityDate.format(new Date(entry.occurredAt))}
+                      {entry.orderReference && ` · Order ${entry.orderReference}`}
+                    </Text>
+                    {entry.multiplier && entry.pointsPerDollar && (
+                      <Text style={ui.copy}>
+                        {entry.multiplier}× points ({entry.pointsPerDollar}{" "}
+                        {entry.pointsPerDollar === 1 ? "point" : "points"} per eligible dollar)
+                      </Text>
+                    )}
+                  </Card>
+                );
+              }) : (
+                <Text style={ui.copy}>
+                  {wallet.activity ? "There’s no points activity yet." : "Points activity is unavailable."}
+                </Text>
+              )}
+            </>
+          )}
+          {!internalWalletQa && <Text style={ui.heading}>Rewards</Text>}
+          {!internalWalletQa && (wallet.rewards.length ? (
             wallet.rewards.map((reward) => (
               <Card appearance="storefront" key={reward.id}>
                 <Text style={ui.label}>{reward.title}</Text>
@@ -142,7 +210,7 @@ function ConnectedWalletScreen() {
             ))
           ) : (
             <Text style={ui.copy}>No active rewards were returned.</Text>
-          )}
+          ))}
         </>
       ) : (
         <StatePanel appearance="storefront"
@@ -155,7 +223,7 @@ function ConnectedWalletScreen() {
                 ? "Wallet enrollment unavailable"
                 : wallet?.status === "ready"
                   ? "Refresh your wallet"
-                  : "Wallet not connected",
+                  : internalWalletQa ? "Wallet temporarily unavailable" : "Wallet not connected",
             message:
               wallet?.status === "unavailable" &&
               wallet.reason === "not_launched"
@@ -173,6 +241,12 @@ function ConnectedWalletScreen() {
           }}
         />
       )}
+      {internalWalletQa ? (
+        <ExternalAction appearance="storefront"
+          url="https://northsidecollectibles.com/pages/northside-consignment"
+          label="Read about Northside Consignment" />
+      ) : (
+      <>
       <Card appearance="storefront">
         <Text accessibilityRole="header" style={ui.heading}>Membership tiers</Text>
         <Text style={ui.copy}>Rookie · Vet · HOF · GOAT</Text>
@@ -189,9 +263,20 @@ function ConnectedWalletScreen() {
         <Text style={ui.copy}>Follow your card in My Cards. Staff can confirm any sale proceeds and payout.</Text>
         <ActionLink appearance="storefront" secondary href={{ pathname: "/account/my-cards", params: { service: "consignment" } }} label="View my consigned cards" />
       </Card>
+      </>
+      )}
       <Card appearance="storefront">
         <Text accessibilityRole="header" style={ui.heading}>Northside Cash</Text>
-        <Text style={ui.copy}>Northside Cash is store credit at Northside Collectibles. Balances are unavailable in this Wallet.</Text>
+        <Text style={ui.copy}>
+          {internalWalletQa
+            ? "Rewards points and Northside Cash are tracked separately. Northside Cash is store credit. Contact Northside to check your credit balance."
+            : "Northside Cash is store credit at Northside Collectibles. Balances are unavailable in this Wallet."}
+        </Text>
+        {internalWalletQa && (
+          <ExternalAction appearance="storefront"
+            url="https://northsidecollectibles.com/pages/contact"
+            label="Ask about Northside Cash" />
+        )}
       </Card>
     </Screen>
   );

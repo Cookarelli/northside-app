@@ -7,6 +7,7 @@ import {
   reconcileLoyaltyOrder,
 } from "../lib/server/loyalty";
 import { TENANT } from "../lib/server/providers";
+import { readOwnedNativeWalletActivity } from "../lib/server/mobile/customer-content";
 import { readOwnedWebWallet } from "../lib/server/wallet-ledger";
 import {
   fail,
@@ -68,7 +69,14 @@ test("the sample POS rule freezes eligible spend, applied discounts, location an
     const applyState = async (order: LoyaltyOrder, state: string) =>
       assert.equal((await apply(order)).state, state);
     const points = async (who = "b") =>
-      (await f.run(who, (db, actor) => readOwnedWebWallet(db, actor)))!.points;
+      f.run(who, async (db, actor) => {
+        const web = (await readOwnedWebWallet(db, actor))!;
+        const native = await readOwnedNativeWalletActivity(db, actor);
+        assert.equal(native.status, "ready");
+        assert.equal(native.available, web.points);
+        assert.deepEqual(native.activity, web.activity);
+        return web.points;
+      });
     const sale = (
       id: number,
       locationId: string,

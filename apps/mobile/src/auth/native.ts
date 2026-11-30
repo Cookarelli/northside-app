@@ -6,12 +6,17 @@ import { Platform } from "react-native";
 import { MobileApi, MobileFailure } from "../api/client";
 import { AuthController, type AuthPorts } from "./controller";
 import { mobileVariantSchema } from "@northside/customer-contracts/mobile";
+import { isInternalWalletQa } from "../guest-release";
 
 const base64url = (s: string) =>
   s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export function createNativeAuth() {
   const config = Constants.expoConfig?.extra?.mobile;
-  const variant = mobileVariantSchema.safeParse(config?.variant);
+  const internalWalletQa = isInternalWalletQa();
+  const variant = mobileVariantSchema.safeParse(
+    internalWalletQa ? "preview" : config?.variant,
+  );
+  const origin = internalWalletQa ? config?.authApiOrigin : config?.apiOrigin;
   let api: MobileApi | null = null;
   const returnUri =
     typeof config?.authReturnUri === "string" ? config.authReturnUri : null;
@@ -19,17 +24,17 @@ export function createNativeAuth() {
     Platform.OS !== "web" &&
     variant.success &&
     returnUri &&
-    config?.apiOrigin
+    typeof origin === "string"
   ) {
     try {
-      api = new MobileApi(config.apiOrigin, fetch, undefined, undefined, {
+      api = new MobileApi(origin, fetch, undefined, undefined, {
         variant: variant.data,
       });
     } catch {}
   }
   const scope = JSON.stringify([
     variant.success ? variant.data : "unconfigured",
-    config?.apiOrigin ?? "",
+    origin ?? "",
   ]);
   let namespace: Promise<string> | undefined;
   const key = async (name: string) => {
@@ -93,7 +98,7 @@ export function createNativeAuth() {
   return new AuthController(
     api,
     api && returnUri && variant.success
-      ? { variant: variant.data, returnUri }
+      ? { variant: variant.data, returnUri, internalWalletQa }
       : null,
     ports,
   );

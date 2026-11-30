@@ -59,6 +59,20 @@ export function createAppConfig(env: Environment): ExpoConfig {
     env.MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED === "true";
   const internalGuest = env.MOBILE_INTERNAL_IOS_GUEST_ONLY === "true";
   const internalAccount = env.MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT === "true";
+  const internalWalletQa = env.MOBILE_INTERNAL_IOS_WALLET_QA === "true";
+  const walletQaOrigin = apiOrigin(env.MOBILE_WALLET_QA_API_ORIGIN, "preview");
+  const protectedPilotOrigin =
+    "https://northside-customer-pilot-git-in-a7ee5f-steves-projects-e37a4ef4.vercel.app";
+  if (
+    (internalWalletQa || walletQaOrigin) &&
+    (!internalWalletQa ||
+      !internalAccount ||
+      walletQaOrigin !== protectedPilotOrigin)
+  ) {
+    throw new Error(
+      "Internal Wallet QA requires the approved protected pilot API and iOS preview profile.",
+    );
+  }
   const guestRelease = productionGuest || internalGuest;
   const productionAndroidAccount =
     productionGuest && productionNativeAccount && buildPlatform === "android";
@@ -308,17 +322,20 @@ export function createAppConfig(env: Environment): ExpoConfig {
       "EAS build requires approved variant identifiers, scheme, API origin, company Expo owner and project ID.",
     );
   }
+  const appScheme = internalWalletQa ? "northside-collectibles-preview" : scheme;
   return {
     name:
-      selected === "production" && !internalAccount
-        ? "Northside Collectibles"
-        : `Northside ${selected === "preview" || internalAccount ? "Preview" : "Dev"}`,
+      internalWalletQa
+        ? "Northside QA"
+        : selected === "production" && !internalAccount
+          ? "Northside Collectibles"
+          : `Northside ${selected === "preview" || internalAccount ? "Preview" : "Dev"}`,
     slug: "northside-customer",
     version: "0.1.0",
     orientation: "default",
     userInterfaceStyle: "light",
     icon: "./assets/icon.png",
-    ...(scheme ? { scheme } : {}),
+    ...(appScheme ? { scheme: appScheme } : {}),
     ...(owner ? { owner } : {}),
     ios: {
       supportsTablet: false,
@@ -402,9 +419,12 @@ export function createAppConfig(env: Environment): ExpoConfig {
         ...(breaksUrl ? { breaksUrl } : {}),
         ...(guestRelease ? { guestRelease: true } : {}),
         ...(internalGuest || internalAccount ? { guestScanStockCamera: true } : {}),
-        ...(scheme &&
+        ...(internalWalletQa
+          ? { internalWalletQa: true, authApiOrigin: walletQaOrigin }
+          : {}),
+        ...(appScheme &&
         (productionNativeAccount || (selected !== "production" && !guestRelease))
-          ? { authReturnUri: `${scheme}://auth/return` }
+          ? { authReturnUri: `${appScheme}://auth/return` }
           : {}),
         apiBasePath: "/api/mobile/v1",
         catalogContractVersion: "northside.catalog.v1",

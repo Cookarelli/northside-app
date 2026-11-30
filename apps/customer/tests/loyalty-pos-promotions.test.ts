@@ -8,6 +8,7 @@ import {
   reconcileLoyaltyOrder,
 } from "../lib/server/loyalty";
 import { TENANT } from "../lib/server/providers";
+import { readOwnedNativeWalletActivity } from "../lib/server/mobile/customer-content";
 import { readOwnedWebWallet } from "../lib/server/wallet-ledger";
 import {
   loyaltyFixture,
@@ -98,7 +99,14 @@ test("POS awards use Central paid dates, freeze the original rule and multiplier
         }),
       );
     const read = (who = "b") =>
-      f.run(who, (db, actor) => readOwnedWebWallet(db, actor));
+      f.run(who, async (db, actor) => {
+        const web = (await readOwnedWebWallet(db, actor))!;
+        const native = await readOwnedNativeWalletActivity(db, actor);
+        assert.equal(native.status, "ready");
+        assert.equal(native.available, web.points);
+        assert.deepEqual(native.activity, web.activity);
+        return web;
+      });
     const balance = async (points: number) =>
       assert.equal((await read())!.points, points);
     const getAward = async (order: LoyaltyOrder) => {

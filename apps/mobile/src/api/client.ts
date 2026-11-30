@@ -638,8 +638,9 @@ export class MobileApi {
   events(signal?: AbortSignal) {
     return this.send("/events", publicEventsFeedSchema, { signal });
   }
-  wallet(token: string, signal?: AbortSignal) {
-    return this.send("/me/wallet", mobileWalletSchema, { token, signal });
+  wallet(token: string, signal?: AbortSignal, includeActivity = false) {
+    const path = includeActivity ? "/me/wallet?view=activity" : "/me/wallet";
+    return this.send(path, mobileWalletSchema, { token, signal });
   }
   breaks(token: string, signal?: AbortSignal) {
     return this.send("/me/breaks", mobileBreaksSchema, { token, signal });

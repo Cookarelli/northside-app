@@ -508,8 +508,14 @@ export async function mobileHandler(request: Request) {
           await readNativeTracking(token, service, tracking[2]),
         );
       }
-      if (!url.search && path === "me/wallet")
-        return successMvp(await readCustomerWallet(token));
+      if (path === "me/wallet") {
+        const includeActivity =
+          url.searchParams.size === 1 &&
+          url.searchParams.get("view") === "activity";
+        if (url.search && !includeActivity)
+          throw new AccessError(400, "invalid_request");
+        return successMvp(await readCustomerWallet(token, includeActivity));
+      }
       if (!url.search && path === "me/breaks")
         return successMvp(await readCustomerBreaks(token));
       if (!url.search && path === "me/deletion-request")

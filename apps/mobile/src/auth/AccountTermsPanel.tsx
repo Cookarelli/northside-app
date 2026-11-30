@@ -11,6 +11,7 @@ import { Button, Card } from "../components/Controls";
 import { storefrontUi as ui } from "../mvp/Components";
 import { useCustomerAuth } from "./Provider";
 import { storefront } from "../theme";
+import { isInternalWalletQa } from "../guest-release";
 
 const labels = {
   general: "General account terms",
@@ -20,10 +21,11 @@ const labels = {
 
 function approvedPdf(value: string) {
   const mobile = Constants.expoConfig?.extra?.mobile;
+  const internalWalletQa = isInternalWalletQa();
   try {
     const origin = apiOrigin(
-      mobile?.apiOrigin,
-      mobile?.variant ?? "production",
+      internalWalletQa ? mobile?.authApiOrigin : mobile?.apiOrigin,
+      internalWalletQa ? "preview" : (mobile?.variant ?? "production"),
     );
     const path = accountTermDocumentSchema.shape.pdfUrl.safeParse(value);
     return origin && path.success ? new URL(path.data, origin).href : null;

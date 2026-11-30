@@ -30,6 +30,7 @@ import {
 } from "@northside/customer-contracts/service-requests";
 export const accountDestinations = [
   "/account",
+  "/wallet",
   "/account/my-cards?service=grading",
   "/account/my-cards?service=consignment",
   "/my-cards?service=grading",
@@ -118,6 +119,7 @@ export class AuthController {
     private readonly settings: {
       variant: MobileVariant;
       returnUri: string;
+      internalWalletQa?: boolean;
     } | null,
     private readonly ports: AuthPorts,
   ) {
@@ -749,7 +751,8 @@ export class AuthController {
     if (!this.visible || !this.api || !this.session || this.state.busy) return;
     const g = this.generation,
       previous = this.state.orders;
-    const accountOnly = this.settings?.variant === "production";
+    const internalWalletQa = this.settings?.internalWalletQa === true;
+    const accountOnly = this.settings?.variant === "production" || internalWalletQa;
     this.update({
       status: "authenticated",
       busy: true,
@@ -786,7 +789,9 @@ export class AuthController {
           }
         : undefined;
       const extras = await Promise.allSettled([
-        accountOnly ? undefined : this.api.wallet(access, this.abort.signal),
+        !accountOnly || internalWalletQa
+          ? this.api.wallet(access, this.abort.signal, internalWalletQa)
+          : undefined,
         accountOnly ? undefined : this.api.breaks(access, this.abort.signal),
         this.api.deletionStatus(access, this.abort.signal),
       ]);

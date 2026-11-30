@@ -117,6 +117,16 @@
         }
       }
     },
+    "internal-wallet-qa": {
+      "extends": "internal-account",
+      "ios": {
+        "env": {
+          "MOBILE_INTERNAL_IOS_WALLET_QA": "true",
+          "MOBILE_WALLET_QA_API_ORIGIN": "https://northside-customer-pilot-git-in-a7ee5f-steves-projects-e37a4ef4.vercel.app",
+          "MOBILE_IOS_BUILD_NUMBER": "19"
+        }
+      }
+    },
     "internal-rc": {
       "extends": "base",
       "distribution": "internal",
