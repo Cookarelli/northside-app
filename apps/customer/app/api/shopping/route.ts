@@ -1,5 +1,6 @@
 import { getStore, requireRole as fixtureStaff } from "@northside/data";
-import { counterQaLocalEnabled, fixturesAllowed } from "@/lib/policy.mjs";
+import { counterQaOrigin } from "@/lib/counter-qa-host";
+import { fixturesAllowed } from "@/lib/policy.mjs";
 import {
   counterQaCart,
   counterQaGate,
@@ -39,10 +40,10 @@ function gate(request: Request) {
   storeGate("scanner");
 }
 function handle(request: Request) {
-  if (counterQaLocalEnabled(process.env))
+  if (counterQaOrigin("staff"))
     return shoppingHttp(request, {
-      gate: counterQaGate,
-      sameOrigin: (r) => counterQaGate(r, true),
+      gate: (r) => counterQaGate(r, "staff"),
+      sameOrigin,
       service: counterQaCart,
       owner: async () => {
         throw new AccessError(404, "not_found");

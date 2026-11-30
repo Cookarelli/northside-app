@@ -175,6 +175,8 @@ function setup() {
     return { token: started.sessionToken, cart };
   };
   return {
+    service,
+    store,
     nativeCall,
     staffCall,
     signInStaff,
@@ -377,4 +379,17 @@ test("the counter route is enabled only for a local sandbox, with production, ho
   ]) {
     assert.equal(counterQaLocalEnabled({ ...settings, ...overrides }), false);
   }
+});
+
+
+test("a QA guest stock read leaves the commerce aggregate untouched", async (t) => {
+  const { service, store } = setup();
+  let writes = 0;
+  t.mock.method(store, "transact", () => {
+    writes++;
+    throw new Error("A guest lookup must not write checkout state");
+  });
+  assert.equal(await service.counterQaStock(fixtures[0].id), 1);
+  assert.equal(await service.counterQaStock("unknown"), 0);
+  assert.equal(writes, 0);
 });

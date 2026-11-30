@@ -1,15 +1,13 @@
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import {
-  counterQaLocalEnabled,
-  fixturesAllowed,
-  publicFlags,
-} from "@/lib/policy.mjs";
+import { counterQaOrigin } from "@/lib/counter-qa-host";
+import { fixturesAllowed, publicFlags } from "@/lib/policy.mjs";
 import { StaffShoppingHandoff } from "@/components/shopping-workspace";
 export default async function Page() {
-  if (counterQaLocalEnabled(process.env)) {
+  const origin = counterQaOrigin("staff");
+  if (origin) {
     const host = (await headers()).get("host");
-    if (host !== new URL(process.env.APP_ORIGIN!).host) notFound();
+    if (host !== new URL(origin).host) notFound();
     return <StaffShoppingHandoff sample counterQa />;
   }
   const sample = fixturesAllowed(process.env);

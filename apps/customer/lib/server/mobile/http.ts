@@ -16,6 +16,7 @@ import {
 } from "./approved-native-catalog";
 import { lookupActiveScan, lookupApprovedGuestScan } from "./active-scan";
 import {
+  NORTHSIDE_NATIVE_API_PREVIEW_HOST,
   isNativeAccountPath,
   isProductionMobileApiHost,
   productionNativeAccountIngressAllowed,
@@ -51,7 +52,7 @@ import {
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { AccessError, SESSION_COOKIE, validToken } from "../security";
-import { counterQaLocalEnabled } from "../../policy.mjs";
+import { counterQaOrigin } from "../../counter-qa-host";
 import {
   counterQaCart,
   counterQaCode,
@@ -430,14 +431,16 @@ export async function mobileHandler(request: Request) {
         );
       }
       if (path === "shopping") {
-        if (counterQaLocalEnabled(process.env))
+        if (counterQaOrigin("native"))
           return mobileShoppingHandler(request, body, {
-            gate: () => counterQaGate(request),
+            gate: () => counterQaGate(request, "native"),
             service: counterQaCart,
             owner: counterQaOwner,
             canonicalCode: async (code, format) =>
               counterQaCode(code, format).code,
           });
+        if (process.env.NORTHSIDE_COUNTER_REHEARSAL === "hosted-qa")
+          throw new AccessError(404, "not_found");
         return mobileShoppingHandler(request, body);
       }
       if (path === "shop-cart") return mobileShopCartHandler(request, body);
@@ -445,10 +448,15 @@ export async function mobileHandler(request: Request) {
         return successMvp(await acceptNativeTerms(bearer(request), body));
       if (path === "scan") {
         const scan = input(scanInputSchema, body);
-        if (counterQaLocalEnabled(process.env)) {
-          counterQaGate(request);
+        if (counterQaOrigin("native")) {
+          counterQaGate(request, "native");
           return successMvp(await counterQaScan(scan.code, scan.format));
         }
+        if (
+          process.env.NORTHSIDE_COUNTER_REHEARSAL === "hosted-qa" &&
+          url.hostname === NORTHSIDE_NATIVE_API_PREVIEW_HOST
+        )
+          throw new AccessError(503, "not_configured");
         if (productionGuest) {
           if (process.env.NORTHSIDE_MOBILE_ENVIRONMENT !== "production")
             throw new AccessError(503, "not_configured");

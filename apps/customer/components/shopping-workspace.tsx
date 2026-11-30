@@ -379,7 +379,7 @@ export function StaffShoppingHandoff({
         </h1>
         <p>
           {counterQa
-            ? "Use this local rehearsal to claim a cart and record a test payment."
+            ? "Claim a QA cart and record a simulated payment. No payment is collected."
             : "Staff assistance: verify the physical items, current stock, price and tax at the register before taking payment."}
         </p>
       </div>

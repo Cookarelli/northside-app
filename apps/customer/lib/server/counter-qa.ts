@@ -5,7 +5,7 @@ import {
   mobileProductSchema,
   type MobileProduct,
 } from "../../../../packages/customer-contracts/src/mvp";
-import { counterQaLocalEnabled } from "../policy.mjs";
+import { counterQaOrigin } from "../counter-qa-host";
 import type { ScanResult } from "../store";
 import { requireRole } from "./db";
 import { privateRequest } from "./http";
@@ -31,18 +31,12 @@ const catalog = items.map(([code, title, price, quantity], index) => ({
   handle: `qa-counter-item-${index + 1}`,
 }));
 
-export function counterQaGate(request: Request, browser = false) {
-  if (!counterQaLocalEnabled(process.env))
-    throw new AccessError(404, "counter_rehearsal_disabled");
-  const origin = new URL(process.env.APP_ORIGIN!);
+export function counterQaGate(request: Request, surface: "native" | "staff") {
+  const expected = counterQaOrigin(surface);
+  if (!expected) throw new AccessError(404, "counter_rehearsal_disabled");
+  const origin = new URL(expected);
   const host = request.headers.get("host") ?? new URL(request.url).host;
   if (host !== origin.host) throw new AccessError(404, "not_found");
-  if (
-    browser &&
-    request.method !== "GET" &&
-    request.headers.get("origin") !== origin.origin
-  )
-    throw new AccessError(403, "invalid_origin");
 }
 
 export function counterQaCode(code: string, format?: string) {
@@ -127,13 +121,12 @@ export async function counterQaScan(
     kind: "product-detail",
     observedAt: new Date(now).toISOString(),
     expiresAt: new Date(now + 30_000).toISOString(),
-    // This deliberately labeled fixture projection exists only on the local
-    // QA origin. It stands in for Shopify without using provider credentials.
+    // The labeled QA fixture never reads or writes Shopify inventory.
     product: {
       id: item.productId,
       handle: item.handle,
       title: item.title,
-      description: "Local counter rehearsal product",
+      description: "Counter QA rehearsal product",
       productType: "QA",
       publication: "published",
       availableForSale: available,

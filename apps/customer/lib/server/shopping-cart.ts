@@ -3,7 +3,8 @@ import type { Store } from "@northside/data";
 import { initialCommerceState, type CommerceState } from "@northside/domain";
 import type { ScanResult } from "../store";
 import type { ShoppingCart, ShoppingLine } from "../shopping";
-import { counterQaLocalEnabled, fixturesAllowed } from "../policy.mjs";
+import { counterQaOrigin } from "../counter-qa-host";
+import { fixturesAllowed } from "../policy.mjs";
 import {
   AccessError,
   hashToken,
@@ -59,6 +60,9 @@ type State = {
   handoffs: Record<string, HandoffRow>;
   counterQa?: { stock: Record<string, number>; nextOrder: number };
 };
+type Aggregate = CommerceState & {
+  shoppingLists?: Partial<Record<"sample" | "live" | "counterQa", State>>;
+};
 const initial = (): State => ({ carts: {}, handoffs: {} });
 const COUNTER_QA_HOLD_MS = 300_000;
 function fail(code: string, status = 409): never {
@@ -83,9 +87,6 @@ export class ShoppingCartService {
     // Reuse the customer server's already-authorized aggregate. Keep an additive
     // encrypted property so rehearsal sessions and their schema remain intact;
     // no customer/control-plane role or RLS policy is widened.
-    type Aggregate = CommerceState & {
-      shoppingLists?: Partial<Record<"sample" | "live" | "counterQa", State>>;
-    };
     return this.store.transact<Aggregate, T>(
       "commerce",
       initialCommerceState,
@@ -400,7 +401,10 @@ export class ShoppingCartService {
     return this.options.counterQa;
   }
   private counterQaEnabled() {
-    return fixturesAllowed(process.env) || counterQaLocalEnabled(process.env);
+    return (
+      fixturesAllowed(process.env) ||
+      Boolean(counterQaOrigin("native") || counterQaOrigin("staff"))
+    );
   }
   private counterQaState(state: State) {
     return (state.counterQa ??= {
@@ -419,8 +423,13 @@ export class ShoppingCartService {
       fail("quantity_unavailable");
   }
   async counterQaStock(variantId: string) {
-    this.counterQaConfig();
-    return this.tx((state) => this.counterQaState(state).stock[variantId] ?? 0);
+    const config = this.counterQaConfig();
+    const { shoppingLists } = await this.store.read<Aggregate>(
+      "commerce",
+      initialCommerceState,
+    );
+    const stock = shoppingLists?.counterQa?.counterQa?.stock ?? config.stock;
+    return stock[variantId] ?? 0;
   }
   async counterQaClaim(reference: string, staff: CounterQaStaff) {
     this.counterQaConfig();
