@@ -59,8 +59,17 @@ export function createAppConfig(env: Environment): ExpoConfig {
     env.MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED === "true";
   const internalGuest = env.MOBILE_INTERNAL_IOS_GUEST_ONLY === "true";
   const internalAccount = env.MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT === "true";
-  const internalWalletQa = env.MOBILE_INTERNAL_IOS_WALLET_QA === "true";
-  const internalCounterQa = env.MOBILE_INTERNAL_IOS_COUNTER_QA === "true";
+  const androidCounterQa = env.MOBILE_INTERNAL_ANDROID_COUNTER_QA === "true";
+  if (androidCounterQa && (
+    (buildPlatform && buildPlatform !== "android") ||
+    selected !== "production" || !productionGuest || !productionNativeAccount ||
+    env.MOBILE_PRODUCTION_ANDROID_PACKAGE !== "com.northsidecollectibles.customer.preview" ||
+    env.MOBILE_EXPO_OWNER !== "northside-collectibles" ||
+    env.MOBILE_EAS_PROJECT_ID !== "ecfde92e-a01e-4158-b0ce-13908afa39ab" ||
+    internalAccount || shopCheckout
+  )) throw new Error("Android counter QA requires the Northside internal Android identity.");
+  const internalWalletQa = androidCounterQa || env.MOBILE_INTERNAL_IOS_WALLET_QA === "true";
+  const internalCounterQa = androidCounterQa || env.MOBILE_INTERNAL_IOS_COUNTER_QA === "true";
   if (internalCounterQa && !internalWalletQa) {
     throw new Error("Internal counter rehearsal requires the iOS Wallet QA profile.");
   }
@@ -70,7 +79,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
   if (
     (internalWalletQa || walletQaOrigin) &&
     (!internalWalletQa ||
-      !internalAccount ||
+      (!internalAccount && !androidCounterQa) ||
       walletQaOrigin !== nativeQaOrigin)
   ) {
     throw new Error(
@@ -373,7 +382,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
       favicon: "./assets/icon.png",
     },
     plugins: [
-      ...(internalGuest || internalAccount ? [] : ["./plugins/withNorthsideBarcodeCamera.cjs"]),
+      ...(internalGuest || internalAccount || androidCounterQa ? [] : ["./plugins/withNorthsideBarcodeCamera.cjs"]),
       "expo-router",
       [
         "expo-camera",
@@ -422,7 +431,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
         ...(shopCheckout ? { shopCheckout: true } : {}),
         ...(breaksUrl ? { breaksUrl } : {}),
         ...(guestRelease ? { guestRelease: true } : {}),
-        ...(internalGuest || internalAccount ? { guestScanStockCamera: true } : {}),
+        ...(internalGuest || internalAccount || androidCounterQa ? { guestScanStockCamera: true } : {}),
         ...(internalWalletQa
           ? { internalWalletQa: true, authApiOrigin: walletQaOrigin }
           : {}),

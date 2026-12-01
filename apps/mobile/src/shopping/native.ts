@@ -9,7 +9,7 @@ import type { CartHandleStore } from "./controller";
 export function configuredCounterQaApi() {
   const config = Constants.expoConfig?.extra?.mobile;
   if (
-    Platform.OS !== "ios" ||
+    (Platform.OS !== "ios" && Platform.OS !== "android") ||
     !isInternalWalletQa() ||
     !isGuestRelease() ||
     config?.internalCounterQa !== true ||

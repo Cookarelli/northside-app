@@ -161,6 +161,22 @@
           "MOBILE_IOS_BUILD_NUMBER": "15"
         }
       }
+    },
+    "android-counter-qa": {
+      "extends": "production",
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk",
+        "env": {
+          "MOBILE_INTERNAL_ANDROID_COUNTER_QA": "true",
+          "MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED": "true",
+          "MOBILE_PRODUCTION_ANDROID_PACKAGE": "com.northsidecollectibles.customer.preview",
+          "MOBILE_ANDROID_VERSION_CODE": "23",
+          "MOBILE_IDENTIFIERS_APPROVED": "true",
+          "MOBILE_WALLET_QA_API_ORIGIN": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app"
+        }
+      }
     }
   },
   "submit": {
