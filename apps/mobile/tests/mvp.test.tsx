@@ -1791,7 +1791,7 @@ describe("customer mobile MVP with simulated services", () => {
     expect(screen.getByText("Saturday, January 30, 2027")).toBeVisible();
     expect(screen.queryByText("Legacy info event")).toBeNull();
     expect(
-      screen.getByText("6800 Forest Hills Road, Unit 3, Loves Park, IL."),
+      screen.getByText("6800 Forest Hills Road, Suite 3, Loves Park, IL 61111"),
     ).toBeVisible();
     expect(screen.queryByText(/Checkout now/)).toBeNull();
   });

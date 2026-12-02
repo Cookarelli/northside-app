@@ -46,6 +46,8 @@ const categories = [
 const categoryKey = (value: string) =>
   value.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase("en-US");
 
+const storeAddress = "6800 Forest Hills Road, Suite 3, Loves Park, IL 61111";
+
 export default function HomeScreen() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const lounge = useRef<ComponentRef<typeof View>>(null);
@@ -327,8 +329,13 @@ export default function HomeScreen() {
         <Card appearance="storefront">
           <Text style={styles.heading}>Visit Northside</Text>
           <Text style={styles.copy}>
-            {"6800 Forest Hills Road, Unit 3, Loves Park, IL."}
+            {storeAddress}
           </Text>
+          <ExternalAction
+            appearance="storefront"
+            label="Get directions"
+            url={`https://www.google.com/maps/dir//${encodeURIComponent(storeAddress)}`}
+          />
           {info.data?.store.hours.length ? (
             info.data.store.hours.map((hours, i) => (
               <Text key={i} style={styles.copy}>

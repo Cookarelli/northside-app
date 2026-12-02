@@ -233,7 +233,10 @@ describe("public native configuration boundary", () => {
     ]) {
       expect(() => createAppConfig({ ...numbered, EAS_BUILD: "1", ...override })).toThrow(/approved variant identifiers/);
     }
-    expect(() => createAppConfig({ ...numbered, MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "false" })).toThrow(/Guest release/);
+    const guestAndroid = { ...numbered, MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "false" };
+    expect(createAppConfig(guestAndroid).extra?.mobile.authReturnUri).toBeUndefined();
+    expect(createAppConfig(guestAndroid).extra?.mobile.shopCheckout).toBeUndefined();
+    expect(() => createAppConfig({ ...guestAndroid, MOBILE_PRODUCTION_API_ORIGIN: "https://other.example.test" })).toThrow(/Guest release/);
     expect(createAppConfig({ MOBILE_APP_VARIANT: "production" }).android?.versionCode).toBeUndefined();
     for (const variant of ["development", "preview"]) {
       expect(createAppConfig({ MOBILE_APP_VARIANT: variant, MOBILE_ANDROID_VERSION_CODE: "15" }).android?.versionCode).toBe(1);

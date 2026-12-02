@@ -87,8 +87,13 @@ export function createAppConfig(env: Environment): ExpoConfig {
     );
   }
   const guestRelease = productionGuest || internalGuest;
-  const productionAndroidAccount =
-    productionGuest && productionNativeAccount && buildPlatform === "android";
+  const productionAndroidGuest =
+    productionGuest && buildPlatform === "android" &&
+    (productionNativeAccount || (
+      origin === "https://api.northsidecollectibles.com" &&
+      env.MOBILE_PRODUCTION_SCHEME === "northside-collectibles" &&
+      env.MOBILE_IDENTIFIERS_APPROVED === "true"
+    ));
   if (
     guestRelease &&
     (selected !== (internalGuest ? "preview" : "production") ||
@@ -98,9 +103,9 @@ export function createAppConfig(env: Environment): ExpoConfig {
         (productionGuest || origin !== "https://api.northsidecollectibles.com")) ||
       ((easBuild || buildPlatform) &&
         buildPlatform !== "ios" &&
-        !productionAndroidAccount))
+        !productionAndroidGuest))
   )
-    throw new Error("Guest release requires the approved iOS API and checkout disabled.");
+    throw new Error("Guest release requires an approved platform, API origin and disabled checkout.");
   if (shopCheckout && !origin)
     throw new Error("Shop checkout requires a connected customer API.");
   const breaksUrl = env[`${prefix}_BREAKS_URL`];
