@@ -119,6 +119,7 @@ export function ScanProduct({
               </Text>
             )}
             <Text style={styles.price}>{money(variant.price.amountCents)}</Text>
+            <Text style={ui.copy}>Quantity per add: 1</Text>
             <Text style={ui.copy}>
               {available
                 ? "Available online · in-store availability checked when adding"

@@ -64,7 +64,7 @@ function scanMessage(error: string) {
   if (error === "invalid_request" || error === "unsupported_qr")
     return "Enter a product barcode, up to 255 characters.";
   if (error === "not_found")
-    return "Product not found. No active product matches this barcode. Check the product barcode on the ESL display or original box, or ask an associate.";
+    return "Product not found. No active product matches this barcode. Scan the UPC on the package or the matching product barcode on the shelf display.";
   if (error === "server_error" || error === "scan_endpoint_unavailable")
     return "The store lookup service returned an error. Retry the barcode lookup or ask an associate.";
   if (error === "rate_limited")
@@ -553,8 +553,9 @@ function BarcodeLookupScreen({
           v.identifiers.barcode !== null &&
           candidates.includes(v.identifiers.barcode),
       );
+      if (matches.length > 1) throw new MobileFailure("ambiguous_scan");
       if (
-        matches.length !== 1 ||
+        matches.length === 0 ||
         (data.product.selectedVariantId &&
           data.product.selectedVariantId !== matches[0].id)
       ) {
@@ -982,9 +983,8 @@ function BarcodeLookupScreen({
                 Product found
               </Text>
               <Text style={ui.label}>{counterItem.title}</Text>
-              {counterItem.variantTitle !== "Default Title" && (
-                <Text style={ui.copy}>{counterItem.variantTitle}</Text>
-              )}
+              <Text style={ui.copy}>{counterItem.variantTitle}</Text>
+              <Text style={ui.copy}>Quantity: 1</Text>
               <Text style={ui.copy}>
                 {money(counterItem.price.amountCents)}
               </Text>

@@ -695,6 +695,7 @@ describe("customer barcode scanner", () => {
     expect(await screen.findByText("$12.34")).toBeVisible();
     expect(mockPrepareCamera).not.toHaveBeenCalled();
     expect(h.shoppingActions).toEqual([]);
+    expect(screen.getByText("Quantity per add: 1")).toBeVisible();
     await fireEvent.press(screen.getByRole("button", { name: "Add to cart" }));
     await waitFor(() =>
       expect(
@@ -2281,8 +2282,10 @@ describe("customer mobile MVP with simulated services", () => {
     await fireEvent.press(
       screen.getByRole("button", { name: "Retry barcode lookup" }),
     );
-    await waitFor(() => expect(h.scans).toHaveLength(2));
+    expect(await screen.findByText(/matches more than one variant/)).toBeVisible();
+    expect(h.scans).toHaveLength(2);
     expect(screen.queryByText("REVIEW YOUR ITEM")).toBeNull();
+    expect(h.shoppingActions).toEqual([]);
   });
   it("retries a temporary lookup failure without adding or opening a cart", async () => {
     const h = harness();
