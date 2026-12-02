@@ -8,6 +8,7 @@ try {
   const profile = process.argv[4] ?? variant;
   if (
     profile !== variant &&
+    !(profile === "device-v1" && variant === "production" && (platform === "ios" || platform === "android")) &&
     !(profile === "android-counter-qa" && variant === "production" && platform === "android") &&
     !(
       (profile === "internal-rc" || profile === "internal-guest") &&

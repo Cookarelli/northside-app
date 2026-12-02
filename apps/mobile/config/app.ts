@@ -87,11 +87,16 @@ export function createAppConfig(env: Environment): ExpoConfig {
     );
   }
   const guestRelease = productionGuest || internalGuest;
+  const previewDeviceIdentity =
+    env.MOBILE_PRODUCTION_SCHEME === "northside-collectibles-preview" &&
+    env.MOBILE_PRODUCTION_ANDROID_PACKAGE === "com.northsidecollectibles.customer.preview" &&
+    env.MOBILE_PRODUCTION_IOS_BUNDLE_ID === "com.northsidecollectibles.customer.preview" &&
+    env.MOBILE_EAS_PROJECT_ID === "ecfde92e-a01e-4158-b0ce-13908afa39ab";
   const productionAndroidGuest =
     productionGuest && buildPlatform === "android" &&
     (productionNativeAccount || (
       origin === "https://api.northsidecollectibles.com" &&
-      env.MOBILE_PRODUCTION_SCHEME === "northside-collectibles" &&
+      (env.MOBILE_PRODUCTION_SCHEME === "northside-collectibles" || previewDeviceIdentity) &&
       env.MOBILE_IDENTIFIERS_APPROVED === "true"
     ));
   if (
