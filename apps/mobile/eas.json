@@ -203,6 +203,16 @@
         "MOBILE_IOS_BUILD_NUMBER": "24",
         "MOBILE_ANDROID_VERSION_CODE": "24"
       }
+    },
+    "testflight-v1": {
+      "extends": "production",
+      "developmentClient": false,
+      "ios": {
+        "simulator": false,
+        "env": {
+          "MOBILE_IOS_BUILD_NUMBER": "24"
+        }
+      }
     }
   },
   "submit": {
