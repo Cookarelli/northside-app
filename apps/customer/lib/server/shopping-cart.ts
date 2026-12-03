@@ -1,4 +1,5 @@
 import "server-only";
+import { randomInt } from "node:crypto";
 import type { Store } from "@northside/data";
 import { initialCommerceState, type CommerceState } from "@northside/domain";
 import type { ScanResult } from "../store";
@@ -46,10 +47,11 @@ type Saved = {
   sample: boolean;
   version: number;
   lines: (ShoppingLine & { code: string })[];
-  handoff: { reference: string; expiresAt: number } | null;
+  handoff: ShoppingCart["handoff"];
   counterQa?: CounterQaHandoff;
 };
 type HandoffRow = {
+  barcodeHash?: string;
   cart: string;
   expiresAt: number;
   reserved?: Pick<ShoppingLine, "variantId" | "quantity">[];
@@ -123,6 +125,25 @@ export class ShoppingCartService {
     return { key, cart };
   }
   private save(state: State, key: string, cart: Saved): ShoppingCart {
+    // Backfill active handoffs created by an earlier build. Allocation and the
+    // collision check share the same transaction as the encrypted cart.
+    const handoff = cart.handoff;
+    if (handoff && !handoff.barcodeReference && handoff.expiresAt > this.now() &&
+        (this.options.posQa || this.options.counterQa)) {
+      const row = state.handoffs[hashToken(handoff.reference)];
+      if (row && row.cart === key) {
+        const hashes = new Set(Object.values(state.handoffs).map(h => h.barcodeHash));
+        for (;;) {
+          const digits = () => String(randomInt(100_000_000)).padStart(8, "0");
+          const barcode = digits() + digits();
+          const hash = hashToken(barcode);
+          if (hashes.has(hash)) continue;
+          handoff.barcodeReference = barcode;
+          row.barcodeHash = hash;
+          break;
+        }
+      }
+    }
     state.carts[key] = {
       encrypted: seal(cart, key),
       expiresAt: cart.expiresAt,
@@ -387,13 +408,17 @@ export class ShoppingCartService {
     tenant: string,
     allowPaid = false,
   ) {
-    if (!validToken(reference)) fail("handoff_not_found", 404);
-    const row = state.handoffs[hashToken(reference)];
+    const isBarcode = this.options.posQa && /^[0-9]{16}$/.test(reference);
+    if (!isBarcode && !validToken(reference)) fail("handoff_not_found", 404);
+    const hash = hashToken(reference);
+    const row = isBarcode
+      ? Object.values(state.handoffs).find(entry => entry.barcodeHash === hash)
+      : state.handoffs[hash];
     if (!row) fail("handoff_not_found", 404);
     const saved = state.carts[row.cart];
     if (!saved || saved.expiresAt <= this.now()) fail("handoff_expired", 410);
     const cart = unseal<Saved>(saved.encrypted, row.cart);
-    if (cart.owner.tenant !== tenant || cart.handoff?.reference !== reference)
+    if (cart.owner.tenant !== tenant || (isBarcode ? cart.handoff?.barcodeReference : cart.handoff?.reference) !== reference)
       fail("handoff_not_found", 404);
     if (row.expiresAt <= this.now() && !(allowPaid && cart.counterQa?.order))
       fail("handoff_expired", 410);

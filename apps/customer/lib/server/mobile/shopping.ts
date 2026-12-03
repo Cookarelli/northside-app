@@ -328,7 +328,10 @@ export async function mobileShoppingHandler(
       else cart = await service.cancel(token, owner, action.version);
     }
     const safe = projection(cart);
-    const qr = safe.handoff
+    const wantsBarcode = request.headers.get("X-Northside-Handoff-Format") === "code128";
+    // Earlier native builds validate a strict handoff object.
+    if (!wantsBarcode && safe.handoff) delete safe.handoff.barcodeReference;
+    const qr = !wantsBarcode && safe.handoff
       ? await (
           deps.encodeQr ??
           ((value) => QRCode.toDataURL(value, { width: 288, margin: 4 }))

@@ -13,7 +13,7 @@ const settings = z.object({
   registers: z.array(z.object({ device: id, location: id, subject: z.string(), staff: id })),
 });
 const input = z.strictObject({
-  action: z.enum(["review", "claim", "ack"]), reference: z.string().refine(validToken),
+  action: z.enum(["review", "claim", "ack"]), reference: z.string().refine(value => validToken(value) || /^[0-9]{16}$/.test(value)),
   location: id, device: id, staff: id, digest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
 const query = `query BasketLine($search:String!, $location:ID!, $publication:ID!) {

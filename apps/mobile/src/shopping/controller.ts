@@ -33,7 +33,6 @@ export type ShoppingSnapshot = {
   status: "unconfigured" | "idle" | "ready" | "paused" | "error";
   busy: boolean;
   cart?: ShoppingCart;
-  qr?: string;
   error?: string;
   needsRefresh?: boolean;
   handoffExpired?: boolean;
@@ -97,7 +96,6 @@ class CartController<Action extends ScanAction | RemoteAction> {
       status: "ready",
       busy: false,
       cart: response.cart,
-      qr: expired ? undefined : response.qr,
       handoffExpired: expired,
       ...(response.checkoutStatus
         ? { checkoutStatus: response.checkoutStatus }
@@ -109,7 +107,7 @@ class CartController<Action extends ScanAction | RemoteAction> {
       this.expiry = setTimeout(
         () => {
           if (this.state.cart?.handoff?.reference === reference) {
-            this.update({ ...this.state, qr: undefined, handoffExpired: true });
+            this.update({ ...this.state, handoffExpired: true });
           }
         },
         Math.min(2147483647, Math.max(0, handoff.expiresAt - this.now())),

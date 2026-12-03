@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
+import { BasketBarcode } from "./BasketBarcode";
 import {
   ActionLink,
   Button,
@@ -244,21 +245,17 @@ export function CartView(props: CartViewProps) {
           <Text style={ui.copy}>
             {state.handoffExpired
               ? "Cancel this handoff to prepare a new code."
-              : "Show this code to an associate. Payment is completed separately at the register."}
+              : cart.handoff.barcodeReference
+                ? "Show this barcode to the cashier. If the scanner cannot read it, the cashier can enter the number below."
+                : "Ask the cashier to enter the basket reference below."}
           </Text>
-          {!state.handoffExpired && state.qr && (
-            <Image
-              source={{ uri: state.qr }}
-              alt="Unpaid counter handoff QR"
-              contentFit="contain"
-              style={styles.qr}
-              accessibilityLabel="Unpaid counter handoff QR"
-            />
+          {!state.handoffExpired && cart.handoff.barcodeReference && (
+            <BasketBarcode reference={cart.handoff.barcodeReference} />
           )}
           {!state.handoffExpired && (
             <>
               <Text selectable style={styles.reference}>
-                {cart.handoff.reference}
+                {cart.handoff.barcodeReference ?? cart.handoff.reference}
               </Text>
               <Text style={ui.copy}>
                 Valid until{" "}
@@ -329,7 +326,6 @@ export function CartView(props: CartViewProps) {
 const styles = StyleSheet.create({
   list: { gap: 20 },
   image: { width: "100%", height: 140 },
-  qr: { width: "100%", height: 232 },
   title: {
     fontSize: 20,
     lineHeight: 27,

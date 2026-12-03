@@ -15,6 +15,6 @@ export type ShoppingCart = {
   subtotalCents: number;
   currency: "USD";
   paymentStatus: "unpaid";
-  handoff: { reference: string; expiresAt: number } | null;
+  handoff: { reference: string; barcodeReference?: string; expiresAt: number } | null;
 };
 export type ShoppingResponse = ShoppingCart & { qr?: string };

@@ -120,8 +120,8 @@ function Basket(){
   },[]);
   return <s-page heading="Open Northside Basket"><s-scroll-box><s-stack direction="block">
     <s-button disabled={busy} onClick={()=>void checkRegister()}>Check QA register</s-button>
-    <s-button disabled={busy} onClick={()=>shopify.scanner.showCameraScanner()}>Scan handoff QR</s-button>
-    <s-text-field label="Basket reference" value={code} disabled={busy} onInput={e=>{setCode(e.currentTarget.value ?? "");setReview(undefined);}} />
+    <s-button disabled={busy} onClick={()=>shopify.scanner.showCameraScanner()}>Scan basket barcode with camera</s-button>
+    <s-text-field label="Basket barcode number" value={code} disabled={busy} onInput={e=>{setCode(e.currentTarget.value ?? "");setReview(undefined);}} />
     <s-button disabled={busy || !code} onClick={()=>void run(code,false)}>Look up basket</s-button>
     {review && <><s-text>{review.customer?"Shopify customer "+review.customer:"Guest basket"}</s-text>
     {review.lines.map(l=><s-stack key={l.variantId} direction="block"><s-text>{l.title} · {l.variant} × {l.quantity} · {money(l.cents)} each</s-text>

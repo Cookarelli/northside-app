@@ -86,8 +86,9 @@ function setup() {
       shopifyCustomers: { [customerId]: customerGid },
     },
   });
-  const nativeCall = async (body: object, token = "", auth = nativeSession) => {
+  const nativeCall = async (body: object, token = "", auth = nativeSession, barcode = false) => {
     const headers = new Headers();
+    if (barcode) headers.set("X-Northside-Handoff-Format", "code128");
     if (token) headers.set(SHOPPING_SESSION_HEADER, token);
     if (auth) headers.set("authorization", "Bearer " + auth);
     return mobileShoppingHandler(
@@ -177,6 +178,7 @@ function setup() {
   return {
     service,
     store,
+    resolve,
     nativeCall,
     staffCall,
     signInStaff,
@@ -392,4 +394,52 @@ test("a QA guest stock read leaves the commerce aggregate untouched", async (t) 
   assert.equal(await service.counterQaStock(fixtures[0].id), 1);
   assert.equal(await service.counterQaStock("unknown"), 0);
   assert.equal(writes, 0);
+});
+
+test("native barcode handoff negotiates the new response and preserves older clients", async () => {
+  const p = setup();
+  const { token, cart } = await p.list([fixtures[0]]);
+  const legacy = await ok(await p.nativeCall({action:"ready", version:cart.version}, token));
+  assert.ok(legacy.qr);
+  assert.equal(legacy.cart.handoff.barcodeReference, undefined);
+  const current = await ok(await p.nativeCall({action:"read"}, token, nativeSession, true));
+  assert.equal(current.qr, undefined);
+  assert.equal(current.cart.handoff.reference, legacy.cart.handoff.reference);
+  assert.match(current.cart.handoff.barcodeReference, /^[0-9]{16}$/);
+  const retry = await ok(await p.nativeCall({action:"ready", version:cart.version}, token, nativeSession, true));
+  assert.deepEqual(retry.cart.handoff, current.cart.handoff);
+});
+
+test("cashier barcode and legacy reference share cancellation, expiry and one-time claim", async t => {
+  const env = { ...process.env };
+  t.after(() => { process.env = env; });
+  Object.assign(process.env, {
+    NORTHSIDE_FIXTURES:"0", NORTHSIDE_COUNTER_CATALOG:"shopify", NORTHSIDE_COUNTER_REHEARSAL:"1",
+    NORTHSIDE_MOBILE_ENVIRONMENT:"staging", APP_ORIGIN:"https://northside-qa.test",
+    DATABASE_URL:"postgresql://local@127.0.0.1/qa", AUTH_DATABASE_URL:"postgresql://local@127.0.0.1/qa",
+  });
+  const p = setup();
+  const pos = new ShoppingCartService(p.store, async code => {
+    const result = await p.resolve(code);
+    return {...result, product:{...result.product,fixture:false}, availability:{...result.availability,source:"shopify"}};
+  }, false, () => p.now, {posQa:true});
+  const owner = {tenant, customerId, shopifyCustomerId:customerGid};
+  const start = await pos.start(owner);
+  const cart = await pos.add(start.token, owner, start.cart.version, fixtures[0].code,fixtures[0].id,1200);
+  const first = await pos.ready(start.token, owner, cart.version);
+  const firstCode = first.handoff!.barcodeReference!;
+  assert.match(firstCode, /^[0-9]{16}$/);
+  assert.deepEqual(await pos.posBasket(firstCode, tenant), await pos.posBasket(first.handoff!.reference, tenant));
+  await assert.rejects(pos.posBasket(firstCode, "another-tenant"), /handoff_not_found/);
+  const reopened = await pos.cancel(start.token, owner, first.version);
+  await assert.rejects(pos.posBasket(firstCode,tenant), /handoff_not_found/);
+  const second = await pos.ready(start.token, owner, reopened.version);
+  const code = second.handoff!.barcodeReference!;
+  assert.notEqual(code,firstCode);
+  await pos.claimPosBasket(code, tenant, second.version, "retail");
+  await assert.rejects(pos.claimPosBasket(second.handoff!.reference, tenant, second.version, "lounge"), /handoff_already_claimed/);
+  await assert.rejects(pos.acknowledgePosBasket(code, tenant, "lounge"), /handoff_claim_required/);
+  await pos.acknowledgePosBasket(code, tenant, "retail");
+  p.advance(300000);
+  await assert.rejects(pos.posBasket(code, tenant), /handoff_expired/);
 });

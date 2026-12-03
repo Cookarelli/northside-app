@@ -74,6 +74,7 @@ function harness() {
           phase: "ready_for_staff",
           handoff: {
             reference: "R".repeat(43),
+            barcodeReference: "0012345678901234",
             expiresAt: Date.now() + 600000,
           },
         };
@@ -91,7 +92,6 @@ function harness() {
         kind: "shopping",
         cart,
         ...(action.action === "start" ? { sessionToken: token } : {}),
-        ...(cart.handoff ? { qr: "data:image/png;base64,YQ==" } : {}),
       };
       if (hold) return hold.promise;
       if (uncertain && action.action !== "read") {
@@ -149,7 +149,7 @@ describe("ephemeral unpaid shopping controller", () => {
     await expect(h.controller.startAfterHandoff()).rejects.toThrow("offline");
     await h.controller.read();
     expect(h.calls.at(-1)).toMatchObject({ action: { action: "read" }, token });
-    expect(h.controller.snapshot().qr).toBeDefined();
+    expect(h.controller.snapshot().cart?.handoff?.barcodeReference).toBeDefined();
     h.controller.dispose();
   });
   it("adds only on explicit action, merges intentional quantity, edits/removes and freezes unpaid handoff", async () => {
@@ -171,9 +171,9 @@ describe("ephemeral unpaid shopping controller", () => {
       subtotalCents: 3702,
       phase: "ready_for_staff",
     });
-    expect(h.controller.snapshot().qr).toBeDefined();
+    expect(h.controller.snapshot().cart?.handoff?.barcodeReference).toBeDefined();
     await h.controller.cancel();
-    expect(h.controller.snapshot().qr).toBeUndefined();
+    expect(h.controller.snapshot().cart?.handoff?.barcodeReference).toBeUndefined();
     await h.controller.set(variantId, 0);
     expect(h.controller.snapshot().cart?.lines).toEqual([]);
     expect(JSON.stringify(h.controller.snapshot())).not.toContain(token);
@@ -200,7 +200,7 @@ describe("ephemeral unpaid shopping controller", () => {
     ).rejects.toThrow("offline");
     expect(h.controller.snapshot().needsRefresh).toBe(true);
     expect(h.controller.snapshot().cart).toBeUndefined();
-    expect(h.controller.snapshot().qr).toBeUndefined();
+    expect(h.controller.snapshot().cart?.handoff?.barcodeReference).toBeUndefined();
     await expect(
       h.controller.add("036000291452", variantId, 1234),
     ).rejects.toThrow("cart_changed_reload");
@@ -260,7 +260,7 @@ describe("ephemeral unpaid shopping controller", () => {
     await h.controller.start();
     expect(h.calls).toHaveLength(2);
   });
-  it("expires the counter QR without claiming payment or retaining an active reference in UI", async () => {
+  it("expires the counter barcode without claiming payment or retaining an active reference in UI", async () => {
     jest.useFakeTimers();
     const h = harness();
     await h.controller.add("036000291452", variantId, 1234);
@@ -268,7 +268,6 @@ describe("ephemeral unpaid shopping controller", () => {
     jest.advanceTimersByTime(600001);
     expect(h.controller.snapshot()).toMatchObject({
       handoffExpired: true,
-      qr: undefined,
       cart: { paymentStatus: "unpaid" },
     });
     h.controller.dispose();
@@ -355,6 +354,7 @@ describe("versioned mobile shopping transport", () => {
         headers: expect.objectContaining({
           Authorization: `Bearer ${"A".repeat(43)}`,
           "X-Northside-Shopping-Session": token,
+          "X-Northside-Handoff-Format": "code128",
         }),
       }),
     ]);

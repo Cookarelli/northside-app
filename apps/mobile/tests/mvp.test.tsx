@@ -263,6 +263,7 @@ function harness(variant: "development" | "production" = "development") {
           phase: "ready_for_staff",
           handoff: {
             reference: "R".repeat(43),
+            barcodeReference: "0012345678901234",
             expiresAt: Date.now() + 600000,
           },
         };
@@ -278,7 +279,6 @@ function harness(variant: "development" | "production" = "development") {
         kind: "shopping",
         cart: shoppingCart,
         ...(action.action === "start" ? { sessionToken: "S".repeat(43) } : {}),
-        ...(shoppingCart.handoff ? { qr: "data:image/png;base64,YQ==" } : {}),
       });
     }
     if (path.endsWith("/events"))
@@ -1539,7 +1539,8 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       expect(screen.getByText("Take your items to the counter")).toBeVisible(),
     );
     expect(screen.getByText("UNPAID · COUNTER HANDOFF")).toBeVisible();
-    expect(screen.getByLabelText("Unpaid counter handoff QR")).toBeVisible();
+    expect(screen.getByLabelText("Unpaid counter handoff barcode")).toBeVisible();
+    expect(screen.getByText("0012345678901234")).toBeVisible();
     expect(increase()).toBeDisabled();
     expect(h.shoppingCart().paymentStatus).toBe("unpaid");
     expect(screen.queryByText(/Payment successful|Order confirmed/)).toBeNull();

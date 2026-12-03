@@ -81,6 +81,7 @@ export const shoppingCartSchema = z
     handoff: z
       .strictObject({
         reference: token,
+        barcodeReference: z.string().regex(/^[0-9]{16}$/).optional(),
         expiresAt: z.number().int().positive().safe(),
       })
       .nullable(),

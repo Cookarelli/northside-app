@@ -34,6 +34,10 @@ function setup() {
   return { api, backend, bridge: createPosBridge(api, backend, origin) };
 }
 describe("POS bridge prototype (mock APIs only)", () => {
+  it("preserves all 16 basket digits and rejects product UPCs", () => {
+    expect(parseHandoff(" 0012345678901234\r", origin)).toBe("0012345678901234");
+    expect(() => parseHandoff("793397728021", origin)).toThrow("basket barcode");
+  });
   it("accepts the Build 23 QR and the same manually entered reference", () => {
     const token = "A".repeat(41) + "_-";
     expect(parseHandoff("northside-handoff:v1:" + token, origin)).toBe(token);

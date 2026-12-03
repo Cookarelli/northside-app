@@ -41,8 +41,10 @@ export interface HandoffBackend {
 }
 export function parseHandoff(value: string, appOrigin: string) {
   const input = value.trim();
+  if (/^[0-9]{16}$/.test(input)) return input;
   const mobile = /^(?:northside-handoff:v1:)?([A-Za-z0-9_-]{43})$/.exec(input);
   if (mobile) return mobile[1];
+  if (!input.startsWith("https://") && !input.startsWith("http://")) throw new Error("Scan or enter the basket barcode from the customer’s phone.");
   const url = new URL(input);
   if (
     url.origin !== new URL(appOrigin).origin ||

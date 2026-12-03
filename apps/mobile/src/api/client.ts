@@ -145,6 +145,7 @@ export class MobileApi {
           method: options.body === undefined ? "GET" : "POST",
           headers: {
             Accept: "application/json",
+            ...(path === "/shopping" ? { "X-Northside-Handoff-Format": "code128" } : {}),
             ...(options.body === undefined
               ? {}
               : { "Content-Type": "application/json" }),
