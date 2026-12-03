@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { jwtVerify } from "jose";
+import { adminToken } from "../../../../lib/server/admin-shopify";
 import { z } from "zod";
 import { counterQaCart, counterQaGate } from "../../../../lib/server/counter-qa";
 import { AccessError, validToken } from "../../../../lib/server/security";
@@ -9,7 +10,7 @@ const id = z.number().int().positive().safe();
 const settings = z.object({
   shop: z.string().regex(/^[a-z0-9-]+\.myshopify\.com$/),
   publication: z.string().regex(/^gid:\/\/shopify\/Publication\/[1-9]\d*$/),
-  registers: z.array(z.object({ device: id, location: id, subject: z.string(), staff: id })).min(1),
+  registers: z.array(z.object({ device: id, location: id, subject: z.string(), staff: id })),
 });
 const input = z.strictObject({
   action: z.enum(["review", "claim", "ack"]), reference: z.string().refine(validToken),
@@ -47,23 +48,39 @@ export function OPTIONS(request: Request) {
 export async function POST(request: Request) {
   try {
     counterQaGate(request, "native");
-    const raw = process.env.NORTHSIDE_POS_BASKET_QA;
-    const secret = process.env.NORTHSIDE_POS_CLIENT_SECRET;
-    const client = process.env.NORTHSIDE_POS_CLIENT_ID;
-    const access = process.env.NORTHSIDE_POS_QA_ADMIN_TOKEN;
-    if (!raw || !secret || !client || !access) throw new AccessError(503,"qa_register_not_configured");
-    const config = settings.parse(JSON.parse(raw));
-    const parsed = input.safeParse(await request.json());
-    if (!parsed.success) throw new AccessError(400,"invalid_request");
-    const b = parsed.data;
     const token = request.headers.get("authorization")?.match(/^Bearer ([\w.-]+)$/)?.[1];
-    if (!token) throw new AccessError(401,"pos_login_required");
-    const origin = "https://"+config.shop;
-    const {payload} = await jwtVerify(token,new TextEncoder().encode(secret),{
-      algorithms:["HS256"], audience:client, issuer:[origin,origin+"/admin"], requiredClaims:["dest","sub","exp","nbf"]
-    }).catch(()=>{throw new AccessError(401,"pos_login_required");});
-    if (payload.dest!==origin || !config.registers.some(r=>r.subject===payload.sub && r.device===b.device && r.location===b.location && r.staff===b.staff))
-      throw new AccessError(403,"register_not_authorized");
+    if (!token) throw new AccessError(401, "pos_login_required");
+
+    const client = process.env.NORTHSIDE_POS_CLIENT_ID;
+    const sameApp = Boolean(client && client === process.env.SHOPIFY_APP_CLIENT_ID);
+    const secret = process.env.NORTHSIDE_POS_CLIENT_SECRET ||
+      (sameApp ? process.env.SHOPIFY_APP_CLIENT_SECRET : undefined);
+    const raw = process.env.NORTHSIDE_POS_BASKET_QA;
+    if (!raw || !secret || !client) throw new AccessError(503, "qa_register_not_configured");
+    const config = settings.parse(JSON.parse(raw));
+    const origin = "https://" + config.shop;
+    const {payload} = await jwtVerify(token, new TextEncoder().encode(secret), {
+      algorithms: ["HS256"], audience: client, issuer: [origin, origin + "/admin"],
+      requiredClaims: ["dest", "sub", "exp", "nbf"],
+    }).catch(() => { throw new AccessError(401, "pos_login_required"); });
+    if (payload.dest !== origin) throw new AccessError(403, "register_not_authorized");
+
+    const body = await request.json().catch(() => null);
+    const setup = z.strictObject({action:z.literal("register"), device:id, location:id, staff:id}).safeParse(body);
+    if (setup.success) {
+      const { device, location, staff } = setup.data;
+      if (config.shop !== SHOP || ![121087263089, 128939655537].includes(location))
+        throw new AccessError(403, "register_not_authorized");
+      const authorized = config.registers.some(r => r.subject === payload.sub &&
+        r.device === device && r.location === location && r.staff === staff);
+      return reply({subject:payload.sub, device, location, staff, authorized});
+    }
+    const parsed = input.safeParse(body);
+    if (!parsed.success) throw new AccessError(400, "invalid_request");
+    const b = parsed.data;
+    if (!config.registers.some(r => r.subject === payload.sub &&
+      r.device === b.device && r.location === b.location && r.staff === b.staff))
+      throw new AccessError(403, "register_not_authorized");
     const owner = [config.shop,payload.sub,b.device,b.location,b.staff,b.digest].join("/");
     const cart = counterQaCart();
     if (b.action==="ack") {
@@ -74,6 +91,9 @@ export async function POST(request: Request) {
     const basket = await cart.posBasket(b.reference,TENANT);
     // Build 23 customer identities belong to the Northside shop. Never reuse them in another shop.
     if (basket.customerId && config.shop!==SHOP) throw new AccessError(409,"test_shop_customer_link_required");
+    const access = process.env.NORTHSIDE_POS_QA_ADMIN_TOKEN ||
+      (config.shop === SHOP ? await adminToken() : undefined);
+    if (!access) throw new AccessError(503, "shopify_read_not_configured");
     const lines = [];
     for (const line of basket.lines) {
       if (!/^[A-Za-z0-9_-]{1,100}$/.test(line.code)) throw new AccessError(409,"barcode_requires_review");

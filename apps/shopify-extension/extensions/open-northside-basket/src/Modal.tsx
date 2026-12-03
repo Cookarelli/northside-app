@@ -24,7 +24,7 @@ function registerMatches(customer:number|null){
 async function request(action:string,reference:string,actor:ReturnType<typeof identity>,digest?:string){
   const token=await shopify.session.getSessionToken();
   if(!token || !actor.staff || JSON.stringify(actor)!==JSON.stringify(identity())) throw Error("Sign in again on this register.");
-  const response=await fetch(cashierOrigin+"/api/pos/basket",{method:"POST",redirect:"error",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({...actor,action,reference,digest})});
+  const response=await fetch(cashierOrigin+"/api/pos/basket",{method:"POST",redirect:"error",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({...actor,action,reference:action==="register"?undefined:reference,digest})});
   if(!response.ok) {
     const error=await response.json().catch(()=>({}));
     throw Error(String(error.error ?? "Basket lookup failed").replaceAll("_"," "));
@@ -94,6 +94,21 @@ function Basket(){
       setNotice((error instanceof Error?error.message:"Basket unavailable.")+(claimed?" Check the register cart before doing anything else. An interrupted import requires reconciliation.":""));
     }finally{lock.current=false;setBusy(false);}
   }
+  async function checkRegister(){
+    if(lock.current)return;
+    lock.current=true;
+    setBusy(true);
+    setReview(undefined);
+    try {
+      const actor=identity();
+      const details=await request("register","",actor);
+      if(JSON.stringify(actor)!==JSON.stringify(identity()))throw Error("Register session changed.");
+      setNotice((details.authorized?"Ready for QA. ":"Awaiting QA approval. ")+
+        "Device "+details.device+" · Location "+details.location+" · Staff "+details.staff+" · Shopify user "+details.subject);
+    } catch(error) {
+      setNotice(error instanceof Error?error.message:"Could not check this register.");
+    } finally {lock.current=false;setBusy(false);}
+  }
   scan.current=(value)=>{if(!lock.current){setCode(value);shopify.scanner.hideCameraScanner();void run(value,false);}};
   useEffect(()=>{
     const current=shopify.scanner.scannerData.current;
@@ -104,6 +119,7 @@ function Basket(){
     return ()=>{active=false;generation.current++;staff();stop();shopify.scanner.hideCameraScanner();};
   },[]);
   return <s-page heading="Open Northside Basket"><s-scroll-box><s-stack direction="block">
+    <s-button disabled={busy} onClick={()=>void checkRegister()}>Check QA register</s-button>
     <s-button disabled={busy} onClick={()=>shopify.scanner.showCameraScanner()}>Scan handoff QR</s-button>
     <s-text-field label="Basket reference" value={code} disabled={busy} onInput={e=>{setCode(e.currentTarget.value ?? "");setReview(undefined);}} />
     <s-button disabled={busy || !code} onClick={()=>void run(code,false)}>Look up basket</s-button>

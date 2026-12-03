@@ -128,3 +128,32 @@ test("expired hosted QA never falls through to the old storefront cart", async (
   assert.equal(scan.status, 503);
   assert.equal((await scan.json()).error.code, "not_configured");
 });
+
+test("a signed QA register can identify itself without permission to import a basket", async (t) => {
+  const { POST, OPTIONS } = await import("../app/api/pos/basket/route");
+  const { SignJWT } = await import("jose");
+  const { randomBytes } = await import("node:crypto");
+  const secret = randomBytes(32).toString("hex");
+  const shop = "9i3hnb-jw.myshopify.com";
+  const now = Date.now();
+  const env = process.env;
+  process.env = { ...env, ...preview, NORTHSIDE_MOBILE_QA_APPROVED_AT: new Date(now - 60000).toISOString(),
+    NORTHSIDE_MOBILE_QA_EXPIRES_AT: new Date(now + 60000).toISOString(), NORTHSIDE_POS_CLIENT_ID: "qa-app",
+    NORTHSIDE_POS_CLIENT_SECRET: secret, NORTHSIDE_POS_BASKET_QA: JSON.stringify({ shop,
+      publication:"gid://shopify/Publication/365847052657", registers:[] }) };
+  t.after(() => { process.env = env; });
+  const url = nativeOrigin + "/api/pos/basket";
+  const register = { device:22, location:121087263089, staff:71 };
+  const token = await new SignJWT({dest:"https://" + shop}).setProtectedHeader({alg:"HS256"})
+    .setIssuer("https://" + shop + "/admin").setAudience("qa-app").setSubject("qa-user")
+    .setNotBefore("0s").setExpirationTime("1m").sign(new TextEncoder().encode(secret));
+  const call = (body:unknown, bearer?:string) => POST(new Request(url,{method:"POST",
+    headers:bearer?{Authorization:"Bearer " + bearer}:{}, body:JSON.stringify(body)}));
+  assert.equal(OPTIONS(new Request(url)).status,204);
+  assert.equal((await call({action:"register",...register})).status,401);
+  const check = await call({action:"register",...register},token);
+  assert.equal(check.status,200);
+  assert.deepEqual(await check.json(),{...register,subject:"qa-user",authorized:false});
+  assert.equal((await call({action:"review",...register,reference:"A".repeat(43)},token)).status,403);
+  assert.equal((await call({action:"register",...register,location:99},token)).status,403);
+});
