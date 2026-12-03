@@ -1,0 +1,1 @@
+{"name":"northside-pos-basket","private":true,"dependencies":{"@shopify/ui-extensions":"2026.10.0","preact":"^10.28.1","@preact/signals":"^2.5.1"}}

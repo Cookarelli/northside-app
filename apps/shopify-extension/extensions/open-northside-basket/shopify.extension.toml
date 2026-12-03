@@ -1,0 +1,12 @@
+api_version = "2026-10"
+[[extensions]]
+type = "ui_extension"
+name = "Open Northside Basket"
+handle = "open-northside-basket"
+uid = "ff3ded62-0489-3e5e-b0e5-70d2b85675eba99a8c94"
+[[extensions.targeting]]
+target = "pos.home.tile.render"
+module = "./src/Tile.tsx"
+[[extensions.targeting]]
+target = "pos.home.modal.render"
+module = "./src/Modal.tsx"

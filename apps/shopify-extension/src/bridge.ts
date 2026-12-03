@@ -40,7 +40,10 @@ export interface HandoffBackend {
   ): Promise<void>;
 }
 export function parseHandoff(value: string, appOrigin: string) {
-  const url = new URL(value);
+  const input = value.trim();
+  const mobile = /^(?:northside-handoff:v1:)?([A-Za-z0-9_-]{43})$/.exec(input);
+  if (mobile) return mobile[1];
+  const url = new URL(input);
   if (
     url.origin !== new URL(appOrigin).origin ||
     url.pathname !== "/in-store/staff" ||

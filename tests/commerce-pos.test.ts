@@ -34,6 +34,12 @@ function setup() {
   return { api, backend, bridge: createPosBridge(api, backend, origin) };
 }
 describe("POS bridge prototype (mock APIs only)", () => {
+  it("accepts the Build 23 QR and the same manually entered reference", () => {
+    const token = "A".repeat(41) + "_-";
+    expect(parseHandoff("northside-handoff:v1:" + token, origin)).toBe(token);
+    expect(parseHandoff("  " + token + "  ", origin)).toBe(token);
+    expect(() => parseHandoff("northside-handoff:v2:" + token, origin)).toThrow();
+  });
   it("checks the exact QR origin/path and refuses foreign or collection URLs", () => {
     expect(parseHandoff(url, origin)).toBe(reference);
     expect(() =>

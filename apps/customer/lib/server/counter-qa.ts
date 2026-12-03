@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveShoppingScan } from "./mobile/shopping";
 import { getStore } from "@northside/data";
 import { MOBILE_CONTRACT_VERSION } from "../../../../packages/customer-contracts/src/mobile";
 import {
@@ -96,6 +97,7 @@ async function resolve(code: string): Promise<ScanResult> {
 }
 
 export function counterQaCart() {
+  if (process.env.NORTHSIDE_POS_BASKET_QA) return new ShoppingCartService(getStore(), async code => (await resolveShoppingScan(code)).scan, false, Date.now, { posQa: true });
   return new ShoppingCartService(getStore(), resolve, true, Date.now, {
     counterQa: {
       stock: Object.fromEntries(

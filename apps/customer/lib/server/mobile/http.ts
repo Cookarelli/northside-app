@@ -1,3 +1,4 @@
+import { resolveShoppingScan } from "./shopping";
 import {
   readCatalog,
   readReleases,
@@ -437,7 +438,7 @@ export async function mobileHandler(request: Request) {
             service: counterQaCart,
             owner: counterQaOwner,
             canonicalCode: async (code, format) =>
-              counterQaCode(code, format).code,
+              process.env.NORTHSIDE_POS_BASKET_QA ? (await resolveShoppingScan(code, format)).canonicalCode : counterQaCode(code, format).code,
           });
         if (process.env.NORTHSIDE_COUNTER_REHEARSAL === "hosted-qa")
           throw new AccessError(404, "not_found");
@@ -450,7 +451,7 @@ export async function mobileHandler(request: Request) {
         const scan = input(scanInputSchema, body);
         if (counterQaOrigin("native")) {
           counterQaGate(request, "native");
-          return successMvp(await counterQaScan(scan.code, scan.format));
+          return successMvp(process.env.NORTHSIDE_POS_BASKET_QA ? await readScannedProduct(scan.code, scan.format) : await counterQaScan(scan.code, scan.format));
         }
         if (
           process.env.NORTHSIDE_COUNTER_REHEARSAL === "hosted-qa" &&

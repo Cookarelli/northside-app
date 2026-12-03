@@ -54,6 +54,7 @@ type HandoffRow = {
   expiresAt: number;
   reserved?: Pick<ShoppingLine, "variantId" | "quantity">[];
   paid?: boolean;
+  posClaim?: { key: string; imported: boolean };
 };
 type State = {
   carts: Record<string, { encrypted: string; expiresAt: number }>;
@@ -61,7 +62,7 @@ type State = {
   counterQa?: { stock: Record<string, number>; nextOrder: number };
 };
 type Aggregate = CommerceState & {
-  shoppingLists?: Partial<Record<"sample" | "live" | "counterQa", State>>;
+  shoppingLists?: Partial<Record<"sample" | "live" | "counterQa" | "posQa", State>>;
 };
 const initial = (): State => ({ carts: {}, handoffs: {} });
 const COUNTER_QA_HOLD_MS = 300_000;
@@ -78,8 +79,9 @@ export class ShoppingCartService {
     private resolve: (code: string) => Promise<ScanResult>,
     private sample: boolean,
     private now = Date.now,
-    private options: { counterQa?: CounterQaConfig } = {},
+    private options: { counterQa?: CounterQaConfig; posQa?: boolean } = {},
   ) {
+    if (options.posQa && (sample || options.counterQa || !this.counterQaEnabledForPos())) fail("pos_qa_disabled", 403);
     if (options.counterQa && (!sample || !this.counterQaEnabled()))
       fail("counter_rehearsal_disabled", 404);
   }
@@ -92,7 +94,7 @@ export class ShoppingCartService {
       initialCommerceState,
       (aggregate) => {
         const lists = (aggregate.shoppingLists ??= {});
-        const mode = this.options.counterQa
+        const mode = this.options.posQa ? "posQa" : this.options.counterQa
           ? "counterQa"
           : this.sample
             ? "sample"
@@ -158,7 +160,7 @@ export class ShoppingCartService {
       for (const [key, row] of Object.entries(state.handoffs))
         if (
           !state.carts[row.cart] ||
-          (!row.paid && row.expiresAt <= this.now())
+          (!row.paid && !row.posClaim && row.expiresAt <= this.now())
         )
           delete state.handoffs[key];
       if (Object.keys(state.carts).length >= 500)
@@ -317,7 +319,7 @@ export class ShoppingCartService {
       const reference = opaqueToken(),
         expiresAt = Math.min(
           cart.expiresAt,
-          now + (this.options.counterQa ? COUNTER_QA_HOLD_MS : 600_000),
+          now + (this.options.posQa || this.options.counterQa ? COUNTER_QA_HOLD_MS : 600_000),
         );
       const row: HandoffRow = { cart: key, expiresAt };
       if (this.options.counterQa) {
@@ -352,6 +354,7 @@ export class ShoppingCartService {
             : null,
         };
       }
+      if (this.options.posQa && cart.owner.customerId) cart.owner.shopifyCustomerId = gid(owner.shopifyCustomerId, "Customer");
       cart.handoff = { reference, expiresAt };
       state.handoffs[hashToken(reference)] = row;
       return this.save(state, key, cart);
@@ -361,6 +364,7 @@ export class ShoppingCartService {
     return this.tx((state) => {
       const { key, cart } = this.load(state, token, owner);
       if (cart.version !== version) fail("cart_changed_reload");
+      if (cart.handoff && state.handoffs[hashToken(cart.handoff.reference)]?.posClaim) fail("handoff_already_claimed");
       if (cart.counterQa?.order) fail("counter_payment_complete");
       if (cart.handoff)
         delete state.handoffs[hashToken(cart.handoff.reference)];
@@ -431,6 +435,41 @@ export class ShoppingCartService {
     const stock = shoppingLists?.counterQa?.counterQa?.stock ?? config.stock;
     return stock[variantId] ?? 0;
   }
+  private counterQaEnabledForPos() {
+    return !!process.env.NORTHSIDE_POS_BASKET_QA && Boolean(counterQaOrigin("native") || counterQaOrigin("staff"));
+  }
+  async posBasket(reference: string, tenant: string) {
+    if (!this.options.posQa || !this.counterQaEnabledForPos()) fail("pos_qa_disabled", 403);
+    return this.tx((state) => {
+      const { row, cart } = this.loadHandoff(state, reference, tenant);
+      if (row.posClaim)
+        fail("handoff_already_claimed");
+      return {
+        lines: cart.lines.map(({ code, quantity, priceCents, title, variantTitle, variantId }) =>
+          ({ code, quantity, priceCents, title, variantTitle, variantId })),
+        customerId: cart.owner.shopifyCustomerId ?? null,
+        version: cart.version,
+      };
+    });
+  }
+  async claimPosBasket(reference: string, tenant: string, version: number, key: string) {
+    if (!this.options.posQa || !this.counterQaEnabledForPos()) fail("pos_qa_disabled", 403);
+    return this.tx((state) => {
+      const { row, cart } = this.loadHandoff(state, reference, tenant);
+      if (row.posClaim)
+        fail("handoff_already_claimed");
+      if (cart.version !== version) fail("cart_changed_reload");
+      row.posClaim = { key, imported: false };
+    });
+  }
+  async acknowledgePosBasket(reference: string, tenant: string, key: string) {
+    if (!this.options.posQa || !this.counterQaEnabledForPos()) fail("pos_qa_disabled", 403);
+    return this.tx((state) => {
+      const { row } = this.loadHandoff(state, reference, tenant);
+      if (row.posClaim?.key !== key) fail("handoff_claim_required");
+      row.posClaim.imported = true;
+    });
+  }
   async counterQaClaim(reference: string, staff: CounterQaStaff) {
     this.counterQaConfig();
     return this.tx((state) => {
@@ -440,6 +479,7 @@ export class ShoppingCartService {
         staff.tenant,
         true,
       );
+      if (row.posClaim) fail("handoff_already_claimed");
       const claim = cart.counterQa;
       if (!claim) fail("handoff_not_found", 404);
       if (claim.staffId && claim.staffId !== staff.staffId)
@@ -466,6 +506,7 @@ export class ShoppingCartService {
         staff.tenant,
         true,
       );
+      if (row.posClaim) fail("handoff_already_claimed");
       const claim = cart.counterQa;
       if (!claim?.staffId) fail("handoff_claim_required");
       if (claim.staffId !== staff.staffId) fail("handoff_already_claimed");
