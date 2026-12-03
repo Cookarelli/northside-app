@@ -14,6 +14,11 @@ export const colors = {
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
 export type Appearance = "default" | "storefront";
 
+// Core Text measures Avenir Next Condensed Heavy at 1 em ascent and 0.366 em descent.
+export function displayTextSize(fontSize: number, lineHeight: number) {
+  return { fontSize, lineHeight: Platform.OS === "ios" ? Math.ceil(fontSize * 1.37) : lineHeight };
+}
+
 // Northside customer website preview and supplied screenshots, November 4, 2026.
 // Shared customer appearance; defaults remain available for existing utility screens.
 export const storefront = {
@@ -39,9 +44,9 @@ export const storefront = {
   displayFamily: Platform.select({ ios: "AvenirNextCondensed-Heavy", android: "sans-serif-condensed", default: 'Impact, "Arial Black", Arial, sans-serif' }),
   type: {
     eyebrow: { fontSize: 12, lineHeight: 17, letterSpacing: 1.3, fontWeight: "700" as const },
-    hero: { fontSize: 56, lineHeight: 56, letterSpacing: -1.4, fontWeight: "900" as const },
-    pageTitle: { fontSize: 38, lineHeight: 42, letterSpacing: -0.8, fontWeight: "900" as const },
-    heading: { fontSize: 28, lineHeight: 33, letterSpacing: -0.6, fontWeight: "800" as const },
+    hero: { ...displayTextSize(56, 56), letterSpacing: -1.4, fontWeight: "900" as const },
+    pageTitle: { ...displayTextSize(38, 42), letterSpacing: -0.8, fontWeight: "900" as const },
+    heading: { ...displayTextSize(28, 33), letterSpacing: -0.6, fontWeight: "800" as const },
     body: { fontSize: 16, lineHeight: 26 },
     button: { fontSize: 16, lineHeight: 23, fontWeight: "700" as const },
   },

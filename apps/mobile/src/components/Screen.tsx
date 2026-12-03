@@ -14,7 +14,7 @@ import {
 import { Image } from "expo-image";
 import Constants from "expo-constants";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, storefront, type Appearance } from "../theme";
+import { colors, displayTextSize, storefront, type Appearance } from "../theme";
 import { usePrivatePreview } from "../private-preview/context";
 
 export function Screen({
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   compactIntro: { paddingTop: storefront.space.xl, paddingBottom: storefront.space.xl, gap: 12 },
   compactTitle: { ...storefront.type.pageTitle, textTransform: "uppercase" },
   minimalIntro: { paddingTop: 16, paddingBottom: 16, gap: 6 },
-  minimalTitle: { fontSize: 32, lineHeight: 36 },
+  minimalTitle: { ...displayTextSize(32, 36) },
   storefrontSafe: { backgroundColor: storefront.colors.hero },
   storefrontHeader: { backgroundColor: storefront.colors.hero, borderBottomWidth: 0, minHeight: 82 },
   storefrontLogo: { width: 180, height: 50 },

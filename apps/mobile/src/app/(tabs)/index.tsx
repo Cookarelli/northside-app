@@ -19,7 +19,7 @@ import { useResource } from "../../mvp/Provider";
 import { ProductTile, ResourceState, ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
 import { EventsSection } from "../../mvp/EventsSection";
-import { storefront } from "../../theme";
+import { displayTextSize, storefront } from "../../theme";
 import { isGuestRelease, showsPreviewWallet } from "../../guest-release";
 
 // Approved website category artwork is navigation imagery, not stock evidence.
@@ -479,8 +479,7 @@ const styles = StyleSheet.create({
   categoryImage: { width: "100%", height: 142 },
   categoryTitle: {
     fontFamily: storefront.displayFamily,
-    fontSize: 20,
-    lineHeight: 25,
+    ...displayTextSize(20, 25),
     fontWeight: "800",
     textTransform: "uppercase",
     color: storefront.colors.white,
@@ -501,8 +500,7 @@ const styles = StyleSheet.create({
   },
   loungeTitle: {
     ...storefront.type.heading,
-    fontSize: 34,
-    lineHeight: 38,
+    ...displayTextSize(34, 38),
     fontFamily: storefront.displayFamily,
     color: storefront.colors.white,
   },

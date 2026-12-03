@@ -46,7 +46,7 @@ import {
 } from "../../shopping/ScanProduct";
 import { shoppingMessage } from "../../shopping/messages";
 import { BarcodeCamera } from "../../shopping/BarcodeCamera";
-import { storefront } from "../../theme";
+import { displayTextSize, storefront } from "../../theme";
 import {
   barcodeCandidates,
   isProductBarcode,
@@ -1150,8 +1150,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   cameraTitle: {
-    fontSize: 24,
-    lineHeight: 30,
+    ...displayTextSize(24, 30),
     fontFamily: storefront.displayFamily,
     textTransform: "uppercase",
     color: storefront.colors.white,
