@@ -53,7 +53,7 @@ import {
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { AccessError, SESSION_COOKIE, validToken } from "../security";
-import { counterQaOrigin } from "../../counter-qa-host";
+import { counterQaOrigin, counterQaUsesShopifyCatalog } from "../../counter-qa-host";
 import {
   counterQaCart,
   counterQaCode,
@@ -438,7 +438,7 @@ export async function mobileHandler(request: Request) {
             service: counterQaCart,
             owner: counterQaOwner,
             canonicalCode: async (code, format) =>
-              process.env.NORTHSIDE_POS_BASKET_QA ? (await resolveShoppingScan(code, format)).canonicalCode : counterQaCode(code, format).code,
+              counterQaUsesShopifyCatalog() ? (await resolveShoppingScan(code, format)).canonicalCode : counterQaCode(code, format).code,
           });
         if (process.env.NORTHSIDE_COUNTER_REHEARSAL === "hosted-qa")
           throw new AccessError(404, "not_found");
@@ -451,7 +451,7 @@ export async function mobileHandler(request: Request) {
         const scan = input(scanInputSchema, body);
         if (counterQaOrigin("native")) {
           counterQaGate(request, "native");
-          return successMvp(process.env.NORTHSIDE_POS_BASKET_QA ? await readScannedProduct(scan.code, scan.format) : await counterQaScan(scan.code, scan.format));
+          return successMvp(counterQaUsesShopifyCatalog() ? await readScannedProduct(scan.code, scan.format) : await counterQaScan(scan.code, scan.format));
         }
         if (
           process.env.NORTHSIDE_COUNTER_REHEARSAL === "hosted-qa" &&

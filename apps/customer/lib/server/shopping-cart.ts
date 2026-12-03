@@ -3,7 +3,7 @@ import type { Store } from "@northside/data";
 import { initialCommerceState, type CommerceState } from "@northside/domain";
 import type { ScanResult } from "../store";
 import type { ShoppingCart, ShoppingLine } from "../shopping";
-import { counterQaOrigin } from "../counter-qa-host";
+import { counterQaOrigin, counterQaUsesShopifyCatalog } from "../counter-qa-host";
 import { fixturesAllowed } from "../policy.mjs";
 import {
   AccessError,
@@ -436,7 +436,7 @@ export class ShoppingCartService {
     return stock[variantId] ?? 0;
   }
   private counterQaEnabledForPos() {
-    return !!process.env.NORTHSIDE_POS_BASKET_QA && Boolean(counterQaOrigin("native") || counterQaOrigin("staff"));
+    return counterQaUsesShopifyCatalog() && Boolean(counterQaOrigin("native") || counterQaOrigin("staff"));
   }
   async posBasket(reference: string, tenant: string) {
     if (!this.options.posQa || !this.counterQaEnabledForPos()) fail("pos_qa_disabled", 403);

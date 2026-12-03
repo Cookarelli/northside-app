@@ -76,3 +76,8 @@ export function counterQaOrigin(
     ? nativeOrigin
     : null;
 }
+
+/** A register rehearsal always uses real variants, including during register setup. */
+export function counterQaUsesShopifyCatalog(env: Environment = process.env) {
+  return Boolean(env.NORTHSIDE_POS_BASKET_QA) || env.NORTHSIDE_COUNTER_CATALOG === "shopify";
+}

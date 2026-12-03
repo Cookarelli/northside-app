@@ -6,7 +6,7 @@ import {
   mobileProductSchema,
   type MobileProduct,
 } from "../../../../packages/customer-contracts/src/mvp";
-import { counterQaOrigin } from "../counter-qa-host";
+import { counterQaOrigin, counterQaUsesShopifyCatalog } from "../counter-qa-host";
 import type { ScanResult } from "../store";
 import { requireRole } from "./db";
 import { privateRequest } from "./http";
@@ -97,7 +97,7 @@ async function resolve(code: string): Promise<ScanResult> {
 }
 
 export function counterQaCart() {
-  if (process.env.NORTHSIDE_POS_BASKET_QA) return new ShoppingCartService(getStore(), async code => (await resolveShoppingScan(code)).scan, false, Date.now, { posQa: true });
+  if (counterQaUsesShopifyCatalog()) return new ShoppingCartService(getStore(), async code => (await resolveShoppingScan(code)).scan, false, Date.now, { posQa: true });
   return new ShoppingCartService(getStore(), resolve, true, Date.now, {
     counterQa: {
       stock: Object.fromEntries(
