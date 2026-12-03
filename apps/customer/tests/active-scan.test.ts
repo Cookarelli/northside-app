@@ -501,3 +501,47 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
   process.env.NORTHSIDE_MOBILE_DELETION_URL = override;
   assert.equal((await info(settings.APP_ORIGIN)).links.deletion, override);
 });
+
+test("QA cart preserves the exact approved variant, canonical barcode, price and register stock", async () => {
+  const { resolveCounterCartScan } = await import("../lib/server/mobile/counter-cart-scan");
+  const handle = "northside-app-catalog";
+  const approved = { node: { ...visible, product: { ...visible.product,
+    collections: { nodes: [{ handle }], pageInfo: { hasNextPage: false } } } } };
+  const retail = "gid://shopify/Location/121087263089";
+  const lounge = "gid://shopify/Location/128939655537";
+  function level(id: string, name: string, quantity: number) {
+    return { location: { id, name }, quantities: [{ name: "available", quantity }] };
+  }
+  const stock = {
+    id, price: claim.price, product: { ...product, publishedOnPublication: true },
+    inventoryItem: { tracked: true, retail: level(retail, "Northside Retail Floor", 3),
+      lounge: level(lounge, "Northside Lounge", 2) },
+  };
+  function adminFor(stockRow: unknown): Query {
+    return async <T>(doc: string, vars: object) => {
+      if (doc.includes("ActiveScanVariants")) return page([claim]) as T;
+      assert.deepEqual(vars, { id, retail, lounge, publication: "gid://shopify/Publication/365847052657" });
+      return { shop: { currencyCode: "USD" }, productVariant: stockRow } as T;
+    };
+  }
+  const scan = await resolveCounterCartScan("0" + barcode, returns(approved), adminFor(stock), handle);
+  assert.equal(scan.resolved_code, barcode);
+  assert.equal(scan.selected_variant, id);
+  assert.equal(scan.product.fixture, false);
+  assert.deepEqual(scan.product.variants[0].locations.map(l => l.label), ["Northside Retail Floor", "Northside Lounge"]);
+  assert.deepEqual(scan.availability.variants[0], { id, title: visible.title, available: true, quantity: 3,
+    price: { amount: "29.95", currencyCode: "USD" } });
+  const privateProduct = { node: { ...approved.node, product: { ...approved.node.product,
+    collections: { nodes: [], pageInfo: { hasNextPage: false } } } } };
+  await assert.rejects(resolveCounterCartScan(barcode, returns(privateProduct), adminFor(stock), handle), { code: "not_found" });
+  await assert.rejects(resolveCounterCartScan(barcode, returns({ node: null }), adminFor(stock), handle), { code: "not_found" });
+  await assert.rejects(resolveCounterCartScan(barcode, returns(approved), adminFor(stock), "other-collection"), { code: "not_configured" });
+  await assert.rejects(resolveCounterCartScan(barcode, returns(approved), adminFor({ ...stock, price: "27.99" }), handle),
+    { code: "scan_price_changed_review_required" });
+  await assert.rejects(resolveCounterCartScan(barcode, returns(approved),
+    adminFor({ ...stock, product: { ...stock.product, publishedOnPublication: false } }), handle), { code: "quantity_unavailable" });
+  const untracked = await resolveCounterCartScan(barcode, returns(approved),
+    adminFor({ ...stock, inventoryItem: { ...stock.inventoryItem, tracked: false } }), handle);
+  assert.equal(untracked.availability.variants[0].quantity, null);
+  assert.equal(untracked.availability.variants[0].available, false);
+});

@@ -191,6 +191,23 @@ async function lookupCatalogScan(
   });
 }
 
+/** The counter uses the same published collection and exact barcode proof as the iPhone catalog. */
+export async function lookupCounterCatalogScan(
+  code: string,
+  format?: string,
+  publicQuery?: Query,
+  admin?: Query,
+  approval = approvedCollection(),
+) {
+  if (approval !== "northside-app-catalog") throw new AccessError(503, "not_configured");
+  const result = await lookupCatalogScan(code, format, publicQuery, admin, undefined, approval);
+  if (result.kind !== "product-detail") throw new AccessError(404, "not_found");
+  const variant = result.product.variants.nodes.find(v => v.id === result.product.selectedVariantId);
+  if (!variant || variant.identifiers.state !== "observed" || !variant.identifiers.barcode)
+    throw new AccessError(503, "invalid_provider_data");
+  return { result, variant, canonicalCode: variant.identifiers.barcode };
+}
+
 export async function lookupActiveScan(
   code: string,
   format?: string,

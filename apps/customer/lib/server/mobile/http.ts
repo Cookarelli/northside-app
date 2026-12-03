@@ -1,4 +1,4 @@
-import { resolveShoppingScan } from "./shopping";
+import { lookupCounterCatalogScan } from "./active-scan";
 import {
   readCatalog,
   readReleases,
@@ -438,7 +438,7 @@ export async function mobileHandler(request: Request) {
             service: counterQaCart,
             owner: counterQaOwner,
             canonicalCode: async (code, format) =>
-              counterQaUsesShopifyCatalog() ? (await resolveShoppingScan(code, format)).canonicalCode : counterQaCode(code, format).code,
+              counterQaUsesShopifyCatalog() ? (await lookupCounterCatalogScan(code, format)).canonicalCode : counterQaCode(code, format).code,
           });
         if (process.env.NORTHSIDE_COUNTER_REHEARSAL === "hosted-qa")
           throw new AccessError(404, "not_found");
@@ -451,7 +451,7 @@ export async function mobileHandler(request: Request) {
         const scan = input(scanInputSchema, body);
         if (counterQaOrigin("native")) {
           counterQaGate(request, "native");
-          return successMvp(counterQaUsesShopifyCatalog() ? await readScannedProduct(scan.code, scan.format) : await counterQaScan(scan.code, scan.format));
+          return successMvp(counterQaUsesShopifyCatalog() ? (await lookupCounterCatalogScan(scan.code, scan.format)).result : await counterQaScan(scan.code, scan.format));
         }
         if (
           process.env.NORTHSIDE_COUNTER_REHEARSAL === "hosted-qa" &&

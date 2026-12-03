@@ -1,5 +1,5 @@
 import "server-only";
-import { resolveShoppingScan } from "./mobile/shopping";
+import { resolveCounterCartScan } from "./mobile/counter-cart-scan";
 import { getStore } from "@northside/data";
 import { MOBILE_CONTRACT_VERSION } from "../../../../packages/customer-contracts/src/mobile";
 import {
@@ -97,7 +97,7 @@ async function resolve(code: string): Promise<ScanResult> {
 }
 
 export function counterQaCart() {
-  if (counterQaUsesShopifyCatalog()) return new ShoppingCartService(getStore(), async code => (await resolveShoppingScan(code)).scan, false, Date.now, { posQa: true });
+  if (counterQaUsesShopifyCatalog()) return new ShoppingCartService(getStore(), resolveCounterCartScan, false, Date.now, { posQa: true });
   return new ShoppingCartService(getStore(), resolve, true, Date.now, {
     counterQa: {
       stock: Object.fromEntries(
