@@ -8,7 +8,7 @@ try {
   const profile = process.argv[4] ?? variant;
   if (
     profile !== variant &&
-    !(profile === "testflight-v1" && variant === "production" && platform === "ios") &&
+    !((profile === "testflight-v1" || profile === "testflight-counter-qa") && variant === "production" && platform === "ios") &&
     !(profile === "device-v1" && variant === "production" && (platform === "ios" || platform === "android")) &&
     !(profile === "android-counter-qa" && variant === "production" && platform === "android") &&
     !(
@@ -49,6 +49,7 @@ try {
     ...process.env,
     ...profileEnv,
     EAS_BUILD: "true",
+    EAS_BUILD_PROFILE: profile,
     MOBILE_APP_VARIANT: variant,
     ...(platform ? { EAS_BUILD_PLATFORM: platform } : {}),
   });

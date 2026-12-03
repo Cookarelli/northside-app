@@ -213,6 +213,23 @@
           "MOBILE_IOS_BUILD_NUMBER": "24"
         }
       }
+    },
+    "testflight-counter-qa": {
+      "extends": "testflight-v1",
+      "environment": "preview",
+      "env": {
+        "MOBILE_TESTFLIGHT_COUNTER_QA": "true"
+      },
+      "ios": {
+        "env": {
+          "MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT": "true",
+          "MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED": "true",
+          "MOBILE_INTERNAL_IOS_WALLET_QA": "true",
+          "MOBILE_INTERNAL_IOS_COUNTER_QA": "true",
+          "MOBILE_WALLET_QA_API_ORIGIN": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
+          "MOBILE_IOS_BUILD_NUMBER": "25"
+        }
+      }
     }
   },
   "submit": {

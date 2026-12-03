@@ -371,3 +371,15 @@ test("customer-service opt-in never opens staff, browser, private, checkout or f
     false,
   );
 });
+
+test("only a windowed QA POS request can reach the cashier handler on the native alias", () => {
+  const url = "https://" + host + "/api/pos/basket";
+  for (const method of ["POST", "OPTIONS"]) {
+    assert.equal(nativeIngressAllowed(url, method, host, host, true), true);
+    assert.equal(nativeIngressAllowed(url, method, host, host, false), false);
+    assert.equal(nativeIngressAllowed(url + "?debug=1", method, host, host, true), false);
+    assert.equal(productionIngressAllowed("https://api.northsidecollectibles.com/api/pos/basket", method), false);
+  }
+  for (const method of ["GET", "PUT", "DELETE"])
+    assert.equal(nativeIngressAllowed(url, method, host, host, true), false);
+});

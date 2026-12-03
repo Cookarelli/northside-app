@@ -59,6 +59,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
     env.MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED === "true";
   const internalGuest = env.MOBILE_INTERNAL_IOS_GUEST_ONLY === "true";
   const internalAccount = env.MOBILE_INTERNAL_IOS_NATIVE_ACCOUNT === "true";
+  const testFlightCounterQa = env.MOBILE_TESTFLIGHT_COUNTER_QA === "true";
   const androidCounterQa = env.MOBILE_INTERNAL_ANDROID_COUNTER_QA === "true";
   if (androidCounterQa && (
     (buildPlatform && buildPlatform !== "android") ||
@@ -260,16 +261,27 @@ export function createAppConfig(env: Environment): ExpoConfig {
   const projectId = env.MOBILE_EAS_PROJECT_ID;
   const owner = env.MOBILE_EXPO_OWNER;
   if (
+    testFlightCounterQa &&
+    (!internalAccount || !internalCounterQa || androidCounterQa ||
+      env.MOBILE_IDENTIFIERS_APPROVED !== "true" ||
+      (env.EAS_BUILD_PROFILE && env.EAS_BUILD_PROFILE !== "testflight-counter-qa"))
+  ) {
+    throw new Error("TestFlight counter QA requires the designated iOS profile with Wallet and counter enabled.");
+  }
+  const internalAccountBundle = testFlightCounterQa
+    ? "com.northsidecollectibles.customer"
+    : "com.northsidecollectibles.customer.preview";
+  if (
     internalAccount &&
     (selected !== "production" ||
       !productionNativeAccount ||
       !iosBuildNumber ||
       (buildPlatform !== undefined && buildPlatform !== "ios") ||
-      iosId !== "com.northsidecollectibles.customer.preview" ||
+      iosId !== internalAccountBundle ||
       appleTeamId !== "NF42JBZCBW" ||
       owner !== "northside-collectibles" ||
       projectId !== "ecfde92e-a01e-4158-b0ce-13908afa39ab" ||
-      env.MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED !== "true")
+      (!testFlightCounterQa && env.MOBILE_IOS_PREVIEW_IDENTIFIERS_APPROVED !== "true"))
   ) {
     throw new Error("Internal Account requires the verified Northside iOS preview identity and an explicit build number.");
   }

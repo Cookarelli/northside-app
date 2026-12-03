@@ -208,6 +208,8 @@ export function nativeIngressAllowed(
   // Existing authenticated native endpoints are exposed only by an explicit
   // staging opt-in. Their own bearer/PKCE/parent-session/RLS checks still apply.
   if (!customerServices) return false;
+  if (path === "/api/pos/basket" && !target.search)
+    return method === "OPTIONS" || method === "POST";
   const base = "/api/mobile/v1/";
   if (
     method === "POST" &&

@@ -5,7 +5,8 @@ import {render} from "preact";
 import {useEffect,useRef,useState} from "preact/hooks";
 import {parseHandoff} from "../../../src/bridge";
 declare const shopify:Api;
-const origin="https://northside-customer-pilot-git-in-a7ee5f-steves-projects-e37a4ef4.vercel.app";
+const handoffOrigin="https://northside-customer-pilot-git-in-a7ee5f-steves-projects-e37a4ef4.vercel.app";
+const cashierOrigin = "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app";
 type Line={variantId:number;title:string;variant:string;originalTitle:string;originalVariant:string;quantity:number;originalCents:number;cents:number;available:number;canImport:boolean};
 type Review={version:number;customer:number|null;digest:string;lines:Line[]};
 const money=(c:number)=>"$"+(c/100).toFixed(2);
@@ -23,7 +24,7 @@ function registerMatches(customer:number|null){
 async function request(action:string,reference:string,actor:ReturnType<typeof identity>,digest?:string){
   const token=await shopify.session.getSessionToken();
   if(!token || !actor.staff || JSON.stringify(actor)!==JSON.stringify(identity())) throw Error("Sign in again on this register.");
-  const response=await fetch(origin+"/api/pos/basket",{method:"POST",redirect:"error",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({...actor,action,reference,digest})});
+  const response=await fetch(cashierOrigin+"/api/pos/basket",{method:"POST",redirect:"error",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({...actor,action,reference,digest})});
   if(!response.ok) {
     const error=await response.json().catch(()=>({}));
     throw Error(String(error.error ?? "Basket lookup failed").replaceAll("_"," "));
@@ -52,7 +53,7 @@ function Basket(){
     };
     let claimed=false;
     try{
-      const ref=parseHandoff(value,origin);
+      const ref=parseHandoff(value,handoffOrigin);
       if(!importing){
         setReview(undefined);
         const checked:Review=await request("review",ref,actor);

@@ -39,6 +39,38 @@ describe("public native configuration boundary", () => {
     }
   });
 
+  it("uses the Store bundle with the dedicated QA Wallet and callback only in the counter TestFlight profile", () => {
+    const eas = require("../eas.json").build;
+    const profile = eas["testflight-counter-qa"];
+    const settings = {
+      ...eas.production.env, ...eas.production.ios.env,
+      ...profile.env, ...profile.ios.env,
+      EAS_BUILD: "true", EAS_BUILD_PLATFORM: "ios", EAS_BUILD_PROFILE: "testflight-counter-qa",
+    };
+    const config = createAppConfig(settings);
+    expect(profile.extends).toBe("testflight-v1");
+    expect(profile.environment).toBe("preview");
+    expect(config.ios?.bundleIdentifier).toBe("com.northsidecollectibles.customer");
+    expect(config.ios?.buildNumber).toBe("25");
+    expect(config.extra?.mobile).toMatchObject({
+      guestRelease: true, internalCounterQa: true, internalWalletQa: true,
+      authApiOrigin: "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
+      authReturnUri: "northside-collectibles-preview://auth/return",
+    });
+    expect(config.scheme).toBe("northside-collectibles-preview");
+    expect(config.extra?.mobile.shopCheckout).toBeUndefined();
+    for (const override of [
+      { EAS_BUILD_PLATFORM: "android" }, { EAS_BUILD_PROFILE: "production" },
+      { MOBILE_TESTFLIGHT_COUNTER_QA: "false" }, { MOBILE_INTERNAL_IOS_COUNTER_QA: "false" },
+      { MOBILE_INTERNAL_IOS_WALLET_QA: "false" }, { MOBILE_IDENTIFIERS_APPROVED: "false" },
+      { MOBILE_PRODUCTION_IOS_BUNDLE_ID: "com.northsidecollectibles.customer.preview" },
+      { MOBILE_WALLET_QA_API_ORIGIN: "https://api.northsidecollectibles.com" },
+      { MOBILE_PRODUCTION_SHOP_CHECKOUT: "true" },
+    ]) {
+      expect(() => createAppConfig({ ...settings, ...override })).toThrow();
+    }
+  });
+
   it("uses the verified preview identity for internal iOS guest browsing", () => {
     const settings = {
       MOBILE_APP_VARIANT: "preview",

@@ -36,12 +36,17 @@ const resultSchema = z.object({shop:z.object({currencyCode:z.literal("USD")}), p
 function reply(body: unknown, status=200) {
   return Response.json(body,{status,headers:{"Cache-Control":"no-store","Access-Control-Allow-Origin":"*"}});
 }
-export function OPTIONS() {
+export function OPTIONS(request: Request) {
+  try {
+    counterQaGate(request, "native");
+  } catch {
+    return new Response(null, { status: 404 });
+  }
   return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type"}});
 }
 export async function POST(request: Request) {
   try {
-    counterQaGate(request,"staff");
+    counterQaGate(request, "native");
     const raw = process.env.NORTHSIDE_POS_BASKET_QA;
     const secret = process.env.NORTHSIDE_POS_CLIENT_SECRET;
     const client = process.env.NORTHSIDE_POS_CLIENT_ID;

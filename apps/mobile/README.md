@@ -92,6 +92,20 @@ manual submission profile points to App Store Connect record `6835580583`.
 Automatic submission, remote version allocation and OTA updates are disabled.
 Build and physical-device results are recorded separately.
 
+## Cashier rehearsal in internal TestFlight
+
+Build 25 uses the `testflight-counter-qa` profile and the App Store bundle
+`com.northsidecollectibles.customer`. Public catalog requests use the normal
+catalog API. Sign-in, Wallet and basket handoff use the hosted QA API and its
+approved time window. Both the older ad hoc QA app and this build register
+`northside-collectibles-preview://auth/return`. Use a test phone with only one
+of these installed to keep the callback unambiguous.
+
+Run `pnpm build:check production ios testflight-counter-qa` before building.
+Distribute this candidate through the NS Internal Testers group. The cashier
+rehearsal requires a configured QA register and open QA window. Keep live
+earning off throughout the rehearsal.
+
 ## Native authentication
 
 The native backend/session integration is implemented locally. See
