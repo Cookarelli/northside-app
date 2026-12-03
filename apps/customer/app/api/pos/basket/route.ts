@@ -20,14 +20,14 @@ const query = `query BasketLine($search:String!, $location:ID!, $publication:ID!
   shop { currencyCode }
   productVariants(first:2,query:$search) {
     pageInfo { hasNextPage }
-    nodes { id barcode title price product { title status publishedOnPublication(publicationId:$publication) }
+    nodes { id barcodes(first:20) { nodes { value } pageInfo { hasNextPage } } title price product { title status publishedOnPublication(publicationId:$publication) }
       inventoryItem { tracked inventoryLevel(locationId:$location) { quantities(names:["available"]) { name quantity } } }
     }
   }
 }`;
 const variant = z.object({
   id: z.string().regex(/^gid:\/\/shopify\/ProductVariant\/[1-9]\d*$/),
-  barcode: z.string(), title: z.string(), price: z.string().regex(/^\d+(\.\d{1,2})?$/),
+  barcodes: z.object({ nodes:z.array(z.object({value:z.string()})), pageInfo:z.object({hasNextPage:z.boolean()}) }), title: z.string(), price: z.string().regex(/^\d+(\.\d{1,2})?$/),
   product: z.object({ title:z.string(), status:z.string(), publishedOnPublication:z.boolean() }),
   inventoryItem:z.object({ tracked:z.boolean(), inventoryLevel:z.object({quantities:z.array(z.object({name:z.string(),quantity:z.number().int()}))}).nullable() })
 });
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
     const lines = [];
     for (const line of basket.lines) {
       if (!/^[A-Za-z0-9_-]{1,100}$/.test(line.code)) throw new AccessError(409,"barcode_requires_review");
-      const response = await fetch(origin+"/admin/api/2026-07/graphql.json",{
+      const response = await fetch(origin+"/admin/api/2026-10/graphql.json",{
         method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000),
         headers:{"Content-Type":"application/json","X-Shopify-Access-Token":access},
         body:JSON.stringify({query,variables:{search:'barcode:"'+line.code+'"',location:"gid://shopify/Location/"+b.location,publication:config.publication}})
@@ -106,7 +106,7 @@ export async function POST(request: Request) {
       const data=await response.json();
       if(data.errors) throw new AccessError(503,"shopify_read_failed");
       const {productVariants:v}=resultSchema.parse(data.data);
-      if(v.pageInfo.hasNextPage || v.nodes.length!==1 || v.nodes[0].barcode!==line.code) throw new AccessError(409,"unique_shopify_barcode_required");
+      if(v.pageInfo.hasNextPage || v.nodes.length!==1 || v.nodes[0].barcodes.pageInfo.hasNextPage || !v.nodes[0].barcodes.nodes.some(b => b.value === line.code)) throw new AccessError(409,"unique_shopify_barcode_required");
       const item=v.nodes[0];
       if(item.id!==line.variantId) throw new AccessError(409,"scanned_variant_changed");
       const available=item.inventoryItem.inventoryLevel?.quantities.find(q=>q.name==="available")?.quantity ?? 0;
