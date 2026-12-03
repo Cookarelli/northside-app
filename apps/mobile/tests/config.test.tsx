@@ -51,7 +51,7 @@ describe("public native configuration boundary", () => {
     expect(profile.extends).toBe("testflight-v1");
     expect(profile.environment).toBe("preview");
     expect(config.ios?.bundleIdentifier).toBe("com.northsidecollectibles.customer");
-    expect(config.ios?.buildNumber).toBe("25");
+    expect(config.ios?.buildNumber).toBe("26");
     expect(config.extra?.mobile).toMatchObject({
       guestRelease: true, internalCounterQa: true, internalWalletQa: true,
       authApiOrigin: "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
