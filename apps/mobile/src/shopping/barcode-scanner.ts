@@ -1,5 +1,6 @@
-/** Camera formats for the customer Scan tab. Independent QR workflows stay separate. */
+/** Camera formats for the customer Scan tab. Includes Northside slab QR labels. */
 export const RETAIL_BARCODE_FORMATS = [
+  "qr",
   "upc_a",
   "upc_e",
   "ean13",

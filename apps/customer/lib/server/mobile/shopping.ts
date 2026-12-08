@@ -1,3 +1,7 @@
+import {
+  slabQrVariantId,
+  slabQrSku,
+} from "../../../../../packages/customer-contracts/src/native-scan";
 import "server-only";
 import { getStore } from "@northside/data";
 import QRCode from "qrcode";
@@ -155,6 +159,12 @@ const live: MobileShoppingDependencies = {
         const v = product.variants.nodes.find(
           (v) => v.id === product.selectedVariantId,
         );
+        const slab = slabQrVariantId(code);
+        if (
+          (slab && v?.id === slab) ||
+          (slabQrSku(code) && v?.identifiers.sku === code)
+        )
+          return code;
         if (!v?.identifiers.barcode)
           throw new AccessError(409, "missing_or_unverified_variant");
         return v.identifiers.barcode;

@@ -1,3 +1,4 @@
+import { isSlabQr } from "../../../../../packages/customer-contracts/src/native-scan";
 import {
   readCatalog,
   readReleases,
@@ -367,8 +368,8 @@ export async function mobileHandler(request: Request) {
         const scan = input(scanInputSchema, body);
         if (
           process.env.NORTHSIDE_MOBILE_ENVIRONMENT === "production" &&
-          scan.format !== "qr" &&
-          !/^https?:/i.test(scan.code)
+          ((scan.format !== "qr" && !/^https?:/i.test(scan.code)) ||
+            isSlabQr(scan.code))
         ) {
           return await productionBarcodeScan(scan.code, scan.format);
         }

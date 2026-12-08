@@ -657,3 +657,46 @@ test("native cart accepts a newly public variant absent from the historical sour
     false,
   );
 });
+
+test("a repeated slab QR add stays quantity one without another Shopify write", async () => {
+  const h = setup(),
+    service = h.service(),
+    started = await service.start(owner);
+  const qr = `https://northsidecollectibles.com/pages/slab-scan#${identity.variantId.split("/").at(-1)}`;
+  const originalScan = h.ports.scan;
+  h.ports.scan = async (...args) => {
+    const result = await originalScan(...args);
+    result.product.variants.nodes[0].identifiers.barcode = null;
+    return result;
+  };
+  const first = await service.add(
+    started.token,
+    owner,
+    started.cart.version,
+    qr,
+    identity.variantId,
+    6995,
+  );
+  const again = await service.add(
+    started.token,
+    owner,
+    first.version,
+    qr,
+    identity.variantId,
+    6995,
+  );
+  assert.equal(again.lines[0].quantity, 1);
+  assert.equal(h.calls(), 1);
+  h.price();
+  await assert.rejects(
+    service.add(
+      started.token,
+      owner,
+      again.version,
+      qr,
+      identity.variantId,
+      6995,
+      ),
+  );
+  assert.equal(h.calls(), 1);
+});

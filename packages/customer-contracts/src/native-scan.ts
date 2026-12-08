@@ -61,6 +61,23 @@ export const NORTHSIDE_NATIVE_SELECTION = Object.freeze(
   ),
 );
 
+/** Exact Northside slab QR. Never fetch or follow the scanned URL. */
+export function slabQrVariantId(code: string): string | null {
+  const match =
+    /^https:\/\/northsidecollectibles\.com\/pages\/slab-scan#([1-9][0-9]{0,29})$/.exec(
+      code,
+    );
+  return match ? `gid://shopify/ProductVariant/${match[1]}` : null;
+}
+
+/** Existing approved half-inch labels contain an exact NS slab SKU. */
+export function slabQrSku(code: string): string | null {
+  return /^NS[0-9]{12}$/.test(code) ? code : null;
+}
+export function isSlabQr(code: string): boolean {
+  return !!(slabQrVariantId(code) || slabQrSku(code));
+}
+
 export const NATIVE_SCAN_FORMATS = [
   "ean13",
   "ean8",
@@ -161,7 +178,20 @@ export function matchCatalogScan(
   let matched: { product: CatalogProductV1; variantId: string }[] = [];
   // Existing November 10 Monopoly ESL label. Resolve locally against fresh
   // approved data; never follow a scanned URL or guess a redirect destination.
-  if (code === "https://9i3hnb-jw.myshopify.com/m") {
+  const slabVariant = slabQrVariantId(code);
+  const slabSku = slabQrSku(code);
+  if (slabVariant || slabSku) {
+    for (const product of products)
+      if (product.publication === "published")
+        for (const variant of product.variants.nodes)
+          if (
+            (slabVariant
+              ? variant.id === slabVariant
+              : variant.identifiers.sku === slabSku) &&
+            variant.productId === product.id
+          )
+            matched.push({ product, variantId: variant.id });
+  } else if (code === "https://9i3hnb-jw.myshopify.com/m") {
     const expected = NORTHSIDE_NATIVE_SELECTION.find(
       (p) => p.variantId === "gid://shopify/ProductVariant/64521956655473",
     );

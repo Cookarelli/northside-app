@@ -1,3 +1,29 @@
+# December 8, 2026 — slab QR scanner and Expo Go camera repair
+
+Recognized slab QR links resolve an exact published Shopify variant. The existing
+approved half-inch label payload NS000163999273 resolves by exact unique published
+SKU; no arbitrary scanned URL is fetched. Sealed-product barcode behavior remains.
+The scanner camera accepts QR, revalidates the returned variant, and retains QR
+identity through cart verification. Native preview cart repeats remain quantity
+one. Production shopping gates are unchanged.
+
+Expo Go uses its standard camera because it cannot contain the Northside native
+camera extension. Signed builds retain that extension and measured zoom controls.
+Expo is running on port 8081 with the existing production API configuration.
+
+Validation: shared scan contract 58 passed; customer suite 491 passed (serial);
+root typecheck, customer lint, mobile typecheck and all three app builds passed.
+Root lint has one pre-existing unused-variable warning. Full mobile suite passed
+431/432; the sole navigation timeout passed all 7 navigation tests on isolated
+recheck with 15-second timeout. Targeted QR/navigation tests 98 passed; subsequent
+Expo Go camera regression run 17 passed. Root core suite previously 320 passed.
+
+API deployment dpl_G79wQJ4dqybNKsVgTGvLbdy57xsb was built and promoted to the existing
+api.northsidecollectibles.com project. Protected live smoke checks resolved both
+Shough SKU QR and variant URL QR to variant 69301056700785, price $375; sealed
+helmet UPC 793397728021 also resolved correctly. No Shopify merchandise was written.
+Physical device QR acceptance is awaiting the user's verification after reload.
+
 # November 13, 2026 — helmet exclusion diagnosed; source-only fix
 
 Helmet16135959970161 is absent from signed10's seven-product test selection and

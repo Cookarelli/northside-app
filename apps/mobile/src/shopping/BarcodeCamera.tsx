@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CameraView, type BarcodeScanningResult } from "expo-camera";
 import {
@@ -52,6 +53,8 @@ export function BarcodeCamera({
   onError: (code: string) => void;
   onBarcodeScanned: (event: BarcodeScanningResult) => void;
 }) {
+  // StoreClient includes custom dev clients; appOwnership identifies stock Expo Go.
+  const expoGo = Constants.appOwnership === "expo";
   const camera = useRef<CameraView>(null);
   const alive = useRef(true),
     revision = useRef(0),
@@ -99,7 +102,7 @@ export function BarcodeCamera({
     const current = () => valid(epoch) && setup.current === operation;
     const view = camera.current;
     if (!view) throw Error("camera_setup_unavailable");
-    if (Platform.OS === "ios") {
+    if (Platform.OS === "ios" && !expoGo) {
       if (!lensDiscoveryDone.current && !lens) {
         const lenses = await view.getAvailableLensesAsync();
         if (!current()) return;
@@ -162,65 +165,72 @@ export function BarcodeCamera({
   const value = nativeZoom(zoom, caps) ?? 0;
   return (
     <>
-      <View
-        style={styles.controls}
-        accessibilityRole="toolbar"
-        accessibilityLabel="Camera controls"
-      >
-        {[1, 1.5, 2].map((level) => (
+      {!expoGo && (
+        <View
+          style={styles.controls}
+          accessibilityRole="toolbar"
+          accessibilityLabel="Camera controls"
+        >
+          {[1, 1.5, 2].map((level) => (
+            <Pressable
+              key={level}
+              accessibilityRole="button"
+              accessibilityLabel={`Zoom ${level}×`}
+              accessibilityState={{
+                selected: zoom === level,
+                disabled: !caps || nativeZoom(level, caps) === null,
+              }}
+              disabled={!caps || nativeZoom(level, caps) === null}
+              onPress={() => setZoom(level)}
+              style={[
+                styles.control,
+                zoom === level && styles.selected,
+                (!caps || nativeZoom(level, caps) === null) && styles.disabled,
+              ]}
+            >
+              <Text
+                style={[styles.label, zoom === level && styles.selectedLabel]}
+              >
+                {level}×
+              </Text>
+            </Pressable>
+          ))}
           <Pressable
-            key={level}
             accessibilityRole="button"
-            accessibilityLabel={`Zoom ${level}×`}
+            accessibilityLabel={torch ? "Turn torch off" : "Turn torch on"}
             accessibilityState={{
-              selected: zoom === level,
-              disabled: !caps || nativeZoom(level, caps) === null,
+              selected: torch,
+              disabled: !caps?.hasTorch || !caps.isTorchAvailable,
             }}
-            disabled={!caps || nativeZoom(level, caps) === null}
-            onPress={() => setZoom(level)}
+            disabled={!caps?.hasTorch || !caps.isTorchAvailable}
+            onPress={() => setTorch((current) => !current)}
             style={[
               styles.control,
-              zoom === level && styles.selected,
-              (!caps || nativeZoom(level, caps) === null) && styles.disabled,
+              styles.torch,
+              torch && styles.selected,
+              (!caps?.hasTorch || !caps.isTorchAvailable) && styles.disabled,
             ]}
           >
-            <Text
-              style={[styles.label, zoom === level && styles.selectedLabel]}
-            >
-              {level}×
+            <Text style={[styles.label, torch && styles.selectedLabel]}>
+              Torch {torch ? "on" : "off"}
             </Text>
           </Pressable>
-        ))}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={torch ? "Turn torch off" : "Turn torch on"}
-          accessibilityState={{
-            selected: torch,
-            disabled: !caps?.hasTorch || !caps.isTorchAvailable,
-          }}
-          disabled={!caps?.hasTorch || !caps.isTorchAvailable}
-          onPress={() => setTorch((current) => !current)}
-          style={[
-            styles.control,
-            styles.torch,
-            torch && styles.selected,
-            (!caps?.hasTorch || !caps.isTorchAvailable) && styles.disabled,
-          ]}
-        >
-          <Text style={[styles.label, torch && styles.selectedLabel]}>
-            Torch {torch ? "on" : "off"}
-          </Text>
-        </Pressable>
-      </View>
+        </View>
+      )}
       <Text style={styles.guidance}>
-        Aim at the barcode on the shelf display or the product box. If it looks
-        blurry, move back and try 2×.
+        {expoGo
+          ? "Aim at the slab QR or product barcode. Move closer or farther until it is sharp."
+          : "Aim at the slab QR or product barcode. If it looks blurry, move back and try 2×."}
       </Text>
       <Text style={styles.note}>
-        Digital zoom · Torch may cause glare on electronic labels.
+        {expoGo
+          ? "Expo Go uses standard camera controls."
+          : "Digital zoom · Torch may cause glare on electronic labels."}
       </Text>
       <Text accessibilityLiveRegion="polite" style={styles.status}>
-        {prepared ? "Ready · Aim at the product barcode" : "Opening camera…"}
+        {prepared
+          ? "Ready · Aim at the slab QR or product barcode"
+          : "Opening camera…"}
       </Text>
       <View
         testID="barcode-camera-frame"

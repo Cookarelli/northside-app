@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  slabQrSku,
   barcodeCandidates,
   isProductBarcode,
 } from "../../../../../packages/customer-contracts/src/native-scan";
@@ -99,7 +100,7 @@ export async function lookupActiveScan(
   admin?: Query,
   observe?: AdminScanDiagnostic,
 ) {
-  if (format === "qr" || /^https?:/i.test(code))
+  if (format === "qr" || slabQrSku(code) || /^https?:/i.test(code))
     return approvedNativeScan(code, format, publicQuery);
   if (!isProductBarcode(code)) throw new AccessError(400, "invalid_request");
   let candidates: string[];

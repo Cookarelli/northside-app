@@ -20,11 +20,18 @@ describe("camera viewport and format policy", () => {
       expect(top + height + 16).toBeLessThanOrEqual(viewport);
     },
   );
-  it.each([[601, 340], [601, 390], [497, 340]])("reserves controls and guidance above a short camera at %s/%s", (viewport, top) => {
-    const height = barcodePreviewHeight(viewport, top);
-    expect(height).toBeGreaterThan(100);
-    expect(top + height + 16).toBeLessThanOrEqual(viewport);
-  });
+  it.each([
+    [601, 340],
+    [601, 390],
+    [497, 340],
+  ])(
+    "reserves controls and guidance above a short camera at %s/%s",
+    (viewport, top) => {
+      const height = barcodePreviewHeight(viewport, top);
+      expect(height).toBeGreaterThan(100);
+      expect(top + height + 16).toBeLessThanOrEqual(viewport);
+    },
+  );
   it.each([
     [300, 190],
     [150, 180],
@@ -33,13 +40,13 @@ describe("camera viewport and format policy", () => {
       Math.max(0, viewport - top - 16),
     );
   });
-  it.each(["upc_a", "upc_e", "ean13", "ean8", "code128"])(
+  it.each(["upc_a", "upc_e", "ean13", "ean8", "code128", "qr"])(
     "accepts retail format %s",
     (format) => {
       expect(isRetailBarcodeFormat(format)).toBe(true);
     },
   );
-  it.each(["qr", "code39", "pdf417", "unknown", ""])(
+  it.each(["code39", "pdf417", "unknown", ""])(
     "ignores unsupported customer camera format %s",
     (format) => {
       expect(isRetailBarcodeFormat(format)).toBe(false);

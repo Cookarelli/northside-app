@@ -33,3 +33,35 @@ describe("verified barcode cart input", () => {
     ).toThrow();
   });
 });
+
+it("retains QR-only slab identity and refuses a substituted selected variant", () => {
+  const qr = "https://northsidecollectibles.com/pages/slab-scan#123";
+  expect(
+    verifiedScanAddInput(qr, "qr", null, "gid://shopify/ProductVariant/123"),
+  ).toEqual({ code: qr, format: "qr" });
+  expect(() =>
+    verifiedScanAddInput(qr, "qr", null, "gid://shopify/ProductVariant/456"),
+  ).toThrow();
+  expect(() => verifiedScanAddInput(qr, "qr", null)).toThrow();
+});
+
+it("verifies the attached legacy SKU QR without inventing a barcode", () => {
+  expect(
+    verifiedScanAddInput(
+      "NS000163999273",
+      "qr",
+      null,
+      "gid://shopify/ProductVariant/123",
+      "NS000163999273",
+    ),
+  ).toEqual({ code: "NS000163999273", format: "qr" });
+  expect(() =>
+    verifiedScanAddInput(
+      "NS000163999273",
+      "qr",
+      null,
+      "gid://shopify/ProductVariant/123",
+      "NS000163999274",
+    ),
+  ).toThrow();
+});

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  slabQrVariantId,
   barcodeCandidates,
   expandUpce,
   matchCatalogScan,
@@ -376,4 +377,49 @@ it("a product QR without variant cannot select one variant from a partial page",
       "qr",
     ).selectedVariantId,
   ).toBe(p.variants.nodes[0].id);
+});
+
+it("resolves QR-only slabs by exact published variant without a barcode", () => {
+  const p = product();
+  const id = p.variants.nodes[0].id;
+  const qr = `https://northsidecollectibles.com/pages/slab-scan#${id.split("/").at(-1)}`;
+  p.variants.nodes[0].identifiers.barcode = null;
+  expect(slabQrVariantId(qr)).toBe(id);
+  expect(matchCatalogScan([p], qr, "qr").selectedVariantId).toBe(id);
+  expect(() => matchCatalogScan([], qr, "qr")).toThrow("not_found");
+  Object.assign(p, { publication: "unknown" });
+  expect(() => matchCatalogScan([p], qr, "qr")).toThrow("not_found");
+});
+it.each([
+  "http://northsidecollectibles.com/pages/slab-scan#123",
+  "https://user@northsidecollectibles.com/pages/slab-scan#123",
+  "https://northsidecollectibles.com:443/pages/slab-scan#123",
+  "https://evil.example/pages/slab-scan#123",
+  "https://northsidecollectibles.com/pages/slab-scan/?x=1#123",
+  "https://northsidecollectibles.com/pages/slab-scan?x=1#123",
+  "https://northsidecollectibles.com/pages/slab-scan#0",
+  "https://northsidecollectibles.com/pages/slab-scan#00123",
+  "https://northsidecollectibles.com/pages/slab-scan#123/456",
+])("rejects malformed or foreign slab QR %s", (qr) => {
+  expect(slabQrVariantId(qr)).toBeNull();
+  expect(() => matchCatalogScan([product()], qr, "qr")).toThrow();
+});
+
+it("resolves the attached legacy slab SKU QR exactly and rejects ambiguity", () => {
+  const p = product();
+  p.variants.nodes[0].identifiers.sku = "NS000163999273";
+  p.variants.nodes[0].identifiers.barcode = null;
+  expect(matchCatalogScan([p], "NS000163999273", "qr").selectedVariantId).toBe(
+    p.variants.nodes[0].id,
+  );
+  expect(() => matchCatalogScan([p], "NS000163999274", "qr")).toThrow(
+    "not_found",
+  );
+  const other = structuredClone(p);
+  other.id = "gid://shopify/Product/999";
+  other.variants.nodes[0].productId = other.id;
+  other.variants.nodes[0].id = "gid://shopify/ProductVariant/999";
+  expect(() => matchCatalogScan([p, other], "NS000163999273", "qr")).toThrow(
+    "ambiguous_scan",
+  );
 });

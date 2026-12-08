@@ -1,3 +1,7 @@
+import {
+  slabQrVariantId,
+  isSlabQr,
+} from "../../../../../packages/customer-contracts/src/native-scan";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Store } from "@northside/data";
@@ -349,10 +353,14 @@ export class NativeStorefrontCartService {
         )
       )
         fail("missing_or_unverified_variant");
-      const quantity =
-        cart.lines.nodes
-          .filter((l) => l.merchandise.id === variantId)
-          .reduce((n, l) => n + l.quantity, 0) + 1;
+      const existingQuantity = cart.lines.nodes
+        .filter((line) => line.merchandise.id === variantId)
+        .reduce((n, line) => n + line.quantity, 0);
+      const slabId = slabQrVariantId(code);
+      const slab = isSlabQr(code);
+      if (slabId && slabId !== variantId) fail("scanned_variant_mismatch");
+      if (slab && existingQuantity > 1) fail("quantity_unavailable");
+      const quantity = slab ? 1 : existingQuantity + 1;
       if (quantity > 99) fail("invalid_quantity");
       if (
         !scan.product.availableForSale ||
@@ -365,6 +373,7 @@ export class NativeStorefrontCartService {
         )) < quantity
       )
         fail("quantity_unavailable");
+      if (slab && existingQuantity === 1) return cart;
       return this.ports.add(cart.id, variantId, 1, price, sent);
     });
   }

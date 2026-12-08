@@ -257,6 +257,9 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
         return Response.json({ data: page(requested) });
       }
       assert.equal(url, `https://${shop}/api/2026-07/graphql.json`);
+      if (query.startsWith("query NativePublicScanProducts")) {
+        return Response.json({data:{products:{nodes:[{...visible.product,variants:{nodes:[{...visible,sku:"NS000163999273",barcode:null}],pageInfo:{hasNextPage:false,endCursor:null}}}],pageInfo:{hasNextPage:false,endCursor:null}}}});
+      }
       assert.match(query, /^query NativeScannedVariant/);
       assert.deepEqual(variables, { id });
       return Response.json({ data: { node } });
@@ -297,6 +300,13 @@ test("production barcode HTTP uses live Shopify with the staging cart flag off",
   assert.equal(equivalent.status, 200);
   assert.equal((await equivalent.json()).product.selectedVariantId, id);
 
+  for (const code of ["NS000163999273", "https://northsidecollectibles.com/pages/slab-scan#12"]) {
+    const qr = await scan(code, "qr");
+    assert.equal(qr.status, 200);
+    const result = await qr.json();
+    assert.equal(result.product.selectedVariantId, id);
+    assert.equal(result.product.variants.nodes[0].identifiers.barcode, null);
+  }
   node = null;
   const scanOnly = await scan();
   assert.equal(scanOnly.status, 200);

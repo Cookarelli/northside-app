@@ -47,6 +47,9 @@ import { storefront } from "../../theme";
 import {
   barcodeCandidates,
   isProductBarcode,
+  slabQrVariantId,
+  slabQrSku,
+  isSlabQr,
   validGtin,
 } from "../../../../../packages/customer-contracts/src/native-scan";
 import {
@@ -59,7 +62,7 @@ function scanMessage(error: string) {
   if (error === "camera_setup_unavailable")
     return "Camera controls could not initialize. Retry the camera or install the updated preview. You can enter the barcode manually.";
   if (error === "invalid_request" || error === "unsupported_qr")
-    return "Enter a product barcode, up to 255 characters.";
+    return "Enter a product barcode or slab QR link, up to 255 characters.";
   if (error === "not_found")
     return "Product not found. No active product matches this barcode. Check the product barcode on the ESL display or original box, or ask an associate.";
   if (error === "server_error" || error === "scan_endpoint_unavailable")
@@ -339,7 +342,8 @@ export default function ScanScreen() {
     }
     setLastLookup(null);
     const value = frame ? raw : raw.trim();
-    if (!isProductBarcode(value)) {
+    const slabVariant = slabQrVariantId(value);
+    if (!isSlabQr(value) && !isProductBarcode(value)) {
       setError("invalid_request");
       return;
     }
@@ -353,7 +357,9 @@ export default function ScanScreen() {
     }
     let candidates: string[];
     try {
-      candidates = barcodeCandidates(input.data.code, input.data.format);
+      candidates = isSlabQr(value)
+        ? []
+        : barcodeCandidates(input.data.code, input.data.format);
     } catch {
       setError("invalid_request");
       return;
@@ -409,10 +415,14 @@ export default function ScanScreen() {
         throw new MobileFailure("invalid_response");
       }
       // Verify the returned Shopify VARIANT BARCODE even against an older backend.
-      const matches = data.product.variants.nodes.filter(
-        (v) =>
-          v.identifiers.barcode !== null &&
-          candidates.includes(v.identifiers.barcode),
+      const matches = data.product.variants.nodes.filter((v) =>
+        isSlabQr(value)
+          ? (slabVariant
+              ? v.id === slabVariant
+              : v.identifiers.sku === slabQrSku(value)) &&
+            v.productId === data.product.id
+          : v.identifiers.barcode !== null &&
+            candidates.includes(v.identifiers.barcode),
       );
       if (
         matches.length !== 1 ||
@@ -472,7 +482,7 @@ export default function ScanScreen() {
     }
   }
   function scanned(event: BarcodeScanningResult) {
-    // Fence queued callbacks as well as the native decoder. QR is not this tab's workflow.
+    // Fence queued callbacks as well as the native decoder. Only supported product formats enter lookup.
     if (
       !focusRef.current ||
       !activeRef.current ||
@@ -572,15 +582,23 @@ export default function ScanScreen() {
       return;
     }
     try {
+      if (
+        isSlabQr(result.code) &&
+        cart.cart?.lines.some((line) => line.variantId === selected)
+      )
+        return;
+      const input = verifiedScanAddInput(
+        result.code,
+        result.format,
+        variant.identifiers.barcode,
+        selected,
+        variant.identifiers.sku,
+      );
       const confirmed = await shopping.add(
-        verifiedScanAddInput(
-          result.code,
-          result.format,
-          variant.identifiers.barcode,
-        ).code,
+        input.code,
         selected,
         variant.price.amountCents,
-        "code128",
+        input.format,
       );
       if (confirmed && valid(g)) setAdded(true);
     } catch (e) {
@@ -616,7 +634,7 @@ export default function ScanScreen() {
       scrollRef={scrollRef}
       introSize="minimal"
       eyebrow="In-store shopping"
-      title="Scan a barcode"
+      title="Scan a product code"
       contentStyle={styles.content}
       onViewportLayout={(event) =>
         setViewportHeight(event.nativeEvent.layout.height)
@@ -769,12 +787,13 @@ export default function ScanScreen() {
             ))}
           {showAimHint && !pending && camera === "running" && (
             <Text accessibilityLiveRegion="polite" style={ui.copy}>
-              Still scanning. Aim at the barcode on the shelf display or box.
+              Still scanning. Aim at the slab QR or the barcode on the shelf
+              display or box.
             </Text>
           )}
           {pending && (
             <Text accessibilityLiveRegion="polite" style={ui.copy}>
-              Barcode detected. Finding your item…
+              Code detected. Finding your item…
             </Text>
           )}
           {error && (
@@ -833,6 +852,12 @@ export default function ScanScreen() {
               canAdd={canAdd}
               busy={cart.busy}
               added={added}
+              alreadyInCart={
+                !!(
+                  isSlabQr(result.code) &&
+                  cart.cart?.lines.some((line) => line.variantId === selected)
+                )
+              }
               onAdd={() => {
                 void add();
               }}
@@ -896,13 +921,15 @@ export default function ScanScreen() {
           </View>
           {manual && (
             <Card appearance="storefront">
-              <Text style={ui.label}>Enter a product barcode</Text>
+              <Text style={ui.label}>
+                Enter a product barcode or slab QR link
+              </Text>
               <TextInput
                 accessibilityLabel="Product barcode"
                 placeholder="Product barcode"
                 value={code}
                 onChangeText={setCode}
-                maxLength={255}
+                maxLength={2048}
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="search"

@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import {
   describe,
   it,
@@ -567,6 +568,7 @@ async function renderApp(
 }
 beforeEach(() => {
   mockLenses.mockImplementation(async () => []);
+  Object.assign(Constants, { appOwnership: null });
   mockPrepareCamera.mockImplementation(async () => cameraCaps);
   mockPermission = {
     granted: true,
@@ -926,7 +928,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     expect(
       screen.getByTestId("product-camera").props.barcodeScannerSettings
         .barcodeTypes,
-    ).toEqual(["upc_a", "upc_e", "ean13", "ean8", "code128"]);
+    ).toEqual(["qr", "upc_a", "upc_e", "ean13", "ean8", "code128"]);
     const camera = screen.getByTestId("product-camera");
     await fireEvent(camera, "cameraReady");
     await fireEvent(camera, "barcodeScanned", {
@@ -1070,14 +1072,14 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       await fireEvent(camera, "cameraReady");
       await waitFor(() =>
         expect(
-          screen.getByText(/Ready · Aim at the product barcode/),
+          screen.getByText(/Ready · Aim at the slab QR or product barcode/),
         ).toBeVisible(),
       );
       await act(async () => {
         jest.advanceTimersByTime(10001);
       });
       expect(
-        screen.getByText(/Ready · Aim at the product barcode/),
+        screen.getByText(/Ready · Aim at the slab QR or product barcode/),
       ).toBeVisible();
       expect(screen.getByTestId("product-camera")).toBeVisible();
     } finally {
@@ -1894,7 +1896,7 @@ describe("customer mobile MVP with simulated services", () => {
     );
     await fireEvent.press(screen.getByRole("button", { name: "Look up code" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Enter a product barcode, up to 255 characters.",
+      "Enter a product barcode or slab QR link, up to 255 characters.",
     );
     expect(h.scans).toEqual([]);
     expect(h.shoppingActions).toEqual([]);
@@ -2425,4 +2427,38 @@ describe("inactive startup and contract-size transport boundaries", () => {
     ).rejects.toThrow("invalid_response");
     expect(read).not.toHaveBeenCalled();
   });
+});
+
+it("scans the supplied legacy slab QR in Expo Go without custom native camera controls", async () => {
+  Object.assign(Constants, { appOwnership: "expo" });
+  const h = harness();
+  h.transformScan((p) => ({
+    ...p,
+    variants: {
+      ...p.variants,
+      nodes: p.variants.nodes.slice(0, 1).map((v) => ({
+        ...v,
+        identifiers: {
+          state: "observed" as const,
+          sku: "NS000163999273",
+          barcode: null,
+        },
+      })),
+    },
+  }));
+  await renderApp(h, "/scan");
+  await waitFor(() =>
+    expect(screen.getByTestId("product-camera")).toBeVisible(),
+  );
+  const camera = screen.getByTestId("product-camera");
+  await fireEvent(camera, "cameraReady");
+  await fireEvent(camera, "barcodeScanned", {
+    data: "NS000163999273",
+    type: "qr",
+  });
+  await waitFor(() =>
+    expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+  );
+  expect(h.scans).toEqual(["NS000163999273"]);
+  expect(h.shoppingActions).toEqual([]);
 });

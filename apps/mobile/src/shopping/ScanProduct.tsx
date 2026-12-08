@@ -26,6 +26,7 @@ export function ScanProduct({
   canAdd,
   busy,
   added,
+  alreadyInCart = false,
   onAdd,
   onNext,
   unavailableReason,
@@ -36,6 +37,7 @@ export function ScanProduct({
   canAdd: boolean;
   busy: boolean;
   added: boolean;
+  alreadyInCart?: boolean;
   onAdd: () => void;
   onNext: () => void;
   unavailableReason?: string;
@@ -129,8 +131,14 @@ export function ScanProduct({
         )}
         <Button
           appearance="storefront"
-          label={added ? "Add one more" : "Add to items"}
-          disabled={!canAdd || !available || busy}
+          label={
+            alreadyInCart
+              ? "Already in cart"
+              : added
+                ? "Add one more"
+                : "Add to items"
+          }
+          disabled={alreadyInCart || !canAdd || !available || busy}
           onPress={onAdd}
         />
         {!canAdd && (
