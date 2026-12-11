@@ -2,6 +2,7 @@ import {
   barcodeCandidates,
   isProductBarcode,
 } from "../../../../packages/customer-contracts/src/native-scan";
+import { slabVariant } from "./barcode-scanner";
 import { MobileFailure } from "../api/client";
 
 /** The old preview backend accepts the exact canonical Shopify barcode.
@@ -10,7 +11,10 @@ export function verifiedScanAddInput(
   raw: string,
   format: string | undefined,
   barcode: string | null,
+  variantId?: string,
 ) {
+  const slab = slabVariant(raw, format);
+  if (slab && slab === variantId && raw === barcode) return { code: raw, format: "qr" as const };
   if (
     !barcode ||
     !isProductBarcode(barcode) ||

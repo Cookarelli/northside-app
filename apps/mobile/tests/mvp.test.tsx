@@ -1101,7 +1101,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     expect(
       screen.getByTestId("product-camera").props.barcodeScannerSettings
         .barcodeTypes,
-    ).toEqual(["upc_a", "upc_e", "ean13", "ean8", "code128"]);
+    ).toEqual(["upc_a", "upc_e", "ean13", "ean8", "code128", "qr"]);
     const camera = screen.getByTestId("product-camera");
     await fireEvent(camera, "cameraReady");
     await fireEvent(camera, "barcodeScanned", {
@@ -1225,35 +1225,23 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       expect(screen.getByTestId("product-camera")).toBeVisible(),
     );
     expect(screen.getByText("Opening camera…")).toBeVisible();
-    jest.useFakeTimers();
-    try {
-      // Restart under the fake clock so the readiness timer is deterministic.
-      await fireEvent.press(
-        screen.getByRole("button", { name: "Pause camera" }),
-      );
-      await fireEvent.press(
-        screen.getByRole("button", { name: "Resume camera" }),
-      );
-      await act(async () => {
-        jest.advanceTimersByTime(10001);
-      });
-      expect(screen.queryByTestId("product-camera")).toBeNull();
-      await fireEvent.press(
-        screen.getByRole("button", { name: "Retry camera" }),
-      );
-      const camera = screen.getByTestId("product-camera");
-      await fireEvent(camera, "cameraReady");
-      await waitFor(() =>
-        expect(screen.getByText("Camera ready")).toBeVisible(),
-      );
-      await act(async () => {
-        jest.advanceTimersByTime(10001);
-      });
-      expect(screen.getByText("Camera ready")).toBeVisible();
-      expect(screen.getByTestId("product-camera")).toBeVisible();
-    } finally {
-      jest.useRealTimers();
-    }
+    await act(async () => {
+      jest.advanceTimersByTime(10001);
+    });
+    expect(screen.queryByTestId("product-camera")).toBeNull();
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Retry camera" }),
+    );
+    const camera = screen.getByTestId("product-camera");
+    await fireEvent(camera, "cameraReady");
+    await waitFor(() =>
+      expect(screen.getByText("Camera ready")).toBeVisible(),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(10001);
+    });
+    expect(screen.getByText("Camera ready")).toBeVisible();
+    expect(screen.getByTestId("product-camera")).toBeVisible();
   });
   it("shows the shelf-tag instructions and uses continuous focus and calibrated zoom", async () => {
     const h = harness();
@@ -1278,7 +1266,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     expect(screen.getByTestId("product-camera").props).toMatchObject({
       autofocus: "off",
       pictureSize: "1920x1080",
-      zoom: 0,
+      zoom: Math.log(1.5) / Math.log(16),
     });
     await fireEvent.press(screen.getByRole("button", { name: "Zoom 1.5×" }));
     expect(screen.getByTestId("product-camera").props.zoom).toBeCloseTo(
@@ -1300,10 +1288,10 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     await fireEvent(screen.getByTestId("product-camera"), "cameraReady");
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Zoom 1×", selected: true }),
+        screen.getByRole("button", { name: "Zoom 1.5×", selected: true }),
       ).not.toBeDisabled(),
     );
-    expect(screen.getByTestId("product-camera").props.zoom).toBe(0);
+    expect(screen.getByTestId("product-camera").props.zoom).toBeCloseTo(Math.log(1.5) / Math.log(16));
     expect(h.shoppingActions).toEqual([]);
   });
   it("selects only an available main rear lens and fences the old camera callback", async () => {
@@ -2157,7 +2145,7 @@ describe("customer mobile MVP with simulated services", () => {
       expect(screen.getByText(/No active product matches/)).toBeVisible(),
     );
   });
-  it("ignores QR and unsupported formats and fences callbacks from an old camera epoch", async () => {
+  it("ignores URL QR and unsupported formats and fences callbacks from an old camera epoch", async () => {
     const h = harness();
     await renderApp(h, "/scan");
     await waitFor(() =>
@@ -2201,6 +2189,7 @@ describe("customer mobile MVP with simulated services", () => {
     ["ean13", "0036000291452", "036000291452"],
     ["ean8", "96385074", "96385074"],
     ["code128", "BOX-001", "BOX-001"],
+    ["qr", "https://northsidecollectibles.com/pages/slab-scan#11", "https://northsidecollectibles.com/pages/slab-scan#11"],
   ])(
     "decodes %s and confirms the actual Shopify variant barcode",
     async (type, code, stored) => {
@@ -2229,7 +2218,9 @@ describe("customer mobile MVP with simulated services", () => {
       );
       const camera = screen.getByTestId("product-camera");
       await fireEvent(camera, "cameraReady");
-      await fireEvent(camera, "barcodeScanned", { data: code, type });
+      await fireEvent(camera, "barcodeScanned", type === "qr"
+        ? { data: "Northside slab", raw: code, type }
+        : { data: code, type });
       await waitFor(() =>
         expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
       );
@@ -2446,23 +2437,18 @@ describe("MVP lifecycle and private-account regression cases", () => {
   it("scanned product prices expire and require a fresh lookup", async () => {
     const h = harness();
     await renderApp(h, "/scan");
-    jest.useFakeTimers();
-    try {
-      await fireEvent.changeText(await manualInput(), "036000291452");
-      await fireEvent.press(
-        screen.getByRole("button", { name: "Look up code" }),
-      );
-      await waitFor(() =>
-        expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
-      );
-      await act(async () => {
-        jest.advanceTimersByTime(60001);
-      });
-      expect(screen.queryByText("REVIEW YOUR ITEM")).toBeNull();
-      expect(screen.getByText(/product information expired/)).toBeVisible();
-    } finally {
-      jest.useRealTimers();
-    }
+    await fireEvent.changeText(await manualInput(), "036000291452");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Look up code" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(60001);
+    });
+    expect(screen.queryByText("REVIEW YOUR ITEM")).toBeNull();
+    expect(screen.getByText(/product information expired/)).toBeVisible();
   });
   it("backgrounding clears a review result without silently resuming or adding", async () => {
     const listeners: ((value: AppStateStatus) => void)[] = [];

@@ -3,6 +3,7 @@ import type { CameraView } from "expo-camera";
 import {
   cameraCapabilities,
   nativeZoom,
+  androidZoom,
   prepareBarcodeCamera,
 } from "../src/shopping/camera-capabilities";
 
@@ -103,4 +104,11 @@ describe("actual camera range and native Expo zoom units", () => {
     );
     expect(mockPrepare).not.toHaveBeenCalled();
   });
+});
+
+it("maps physical zoom ratios to the CameraX range and disables unsupported levels", () => {
+  expect(androidZoom(1.5, 8)).toBe(1.5 / 8);
+  expect(androidZoom(2, 4)).toBe(0.5);
+  expect(androidZoom(1, 1)).toBe(0);
+  expect(androidZoom(2, 1.5)).toBeNull();
 });

@@ -11,6 +11,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import {
+  androidZoom,
+  androidZoomLimit,
   nativeZoom,
   prepareBarcodeCamera,
   type CameraCapabilities,
@@ -69,7 +71,8 @@ export function BarcodeCamera({
   const [lens, setLens] = useState<string>();
   const [caps, setCaps] = useState<CameraCapabilities | null>(null);
   const [prepared, setPrepared] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(enhancedControls ? 1.5 : 1);
+  const [androidMaximum, setAndroidMaximum] = useState<number | null>(null);
   useEffect(() => {
     alive.current = true;
     revision.current = 0;
@@ -126,6 +129,12 @@ export function BarcodeCamera({
         nativeZoom(current, observed) === null ? 1 : current,
       );
     }
+    if (Platform.OS === "android" && enhancedControls) {
+      const maximum = await androidZoomLimit(view).catch(() => 1);
+      if (!current()) return;
+      setAndroidMaximum(maximum);
+      setZoom((level) => androidZoom(level, maximum) === null ? 1 : level);
+    }
     if (current()) {
       ready.current = true;
       setPrepared(true);
@@ -162,7 +171,10 @@ export function BarcodeCamera({
       }
     });
   }
-  const value = nativeZoom(zoom, caps) ?? 0;
+  const cameraZoom = (level: number) => Platform.OS === "android"
+    ? androidZoom(level, androidMaximum)
+    : nativeZoom(level, caps);
+  const value = cameraZoom(zoom) ?? 0;
   return (
     <>
       {enhancedControls && (
@@ -178,14 +190,14 @@ export function BarcodeCamera({
               accessibilityLabel={`Zoom ${level}×`}
               accessibilityState={{
                 selected: zoom === level,
-                disabled: !caps || nativeZoom(level, caps) === null,
+                disabled: cameraZoom(level) === null,
               }}
-              disabled={!caps || nativeZoom(level, caps) === null}
+              disabled={cameraZoom(level) === null}
               onPress={() => setZoom(level)}
               style={[
                 styles.control,
                 zoom === level && styles.selected,
-                (!caps || nativeZoom(level, caps) === null) && styles.disabled,
+                (cameraZoom(level) === null) && styles.disabled,
               ]}
             >
               <Text

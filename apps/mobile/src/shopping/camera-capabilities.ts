@@ -99,3 +99,19 @@ export async function prepareBarcodeCamera(
     await cameraModule.northsidePrepareBarcodeCameraAsync(tag),
   );
 }
+
+/** CameraX uses max(1, normalizedZoom * maxZoomRatio) in Expo Camera 58. */
+export function androidZoom(relative: number, maximum: number | null) {
+  if (!maximum || relative < 1 || relative > maximum) return null;
+  return relative === 1 ? 0 : relative / maximum;
+}
+
+export async function androidZoomLimit(view: CameraView): Promise<number> {
+  const module = requireOptionalNativeModule<{
+    northsideMaxBarcodeZoomAsync?: (tag: number) => Promise<number>;
+  }>("ExpoCamera");
+  const tag = findNodeHandle(view);
+  if (typeof tag !== "number" || !module?.northsideMaxBarcodeZoomAsync) return 1;
+  const maximum = await module.northsideMaxBarcodeZoomAsync(tag);
+  return Number.isFinite(maximum) && maximum >= 1 ? maximum : 1;
+}

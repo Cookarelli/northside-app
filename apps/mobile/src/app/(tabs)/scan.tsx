@@ -54,6 +54,7 @@ import {
 } from "../../../../../packages/customer-contracts/src/native-scan";
 import {
   isRetailBarcodeFormat,
+  slabVariant,
   barcodePreviewHeight,
 } from "../../shopping/barcode-scanner";
 import { verifiedScanAddInput } from "../../shopping/verified-scan";
@@ -467,7 +468,8 @@ function BarcodeLookupScreen({
     }
     setLastLookup(null);
     const value = frame ? raw : raw.trim();
-    if (!isProductBarcode(value)) {
+    const slab = slabVariant(value, format);
+    if (!slab && !isProductBarcode(value)) {
       setError("invalid_request");
       return;
     }
@@ -530,7 +532,7 @@ function BarcodeLookupScreen({
       }
       if (data.kind === "active-item") {
         const item = data.product;
-        if (!candidates.includes(item.barcode)) {
+        if (!candidates.includes(item.barcode) || (slab && item.selectedVariantId !== slab)) {
           throw new MobileFailure("invalid_response");
         }
         const observation = {
@@ -551,7 +553,7 @@ function BarcodeLookupScreen({
       const matches = data.product.variants.nodes.filter(
         (v) =>
           v.identifiers.barcode !== null &&
-          candidates.includes(v.identifiers.barcode),
+          candidates.includes(v.identifiers.barcode) && (!slab || v.id === slab),
       );
       if (matches.length > 1) throw new MobileFailure("ambiguous_scan");
       if (
@@ -613,7 +615,7 @@ function BarcodeLookupScreen({
     }
   }
   function scanned(event: BarcodeScanningResult) {
-    // Fence queued callbacks as well as the native decoder. QR is not this tab's workflow.
+    // Fence queued callbacks as well as the native decoder.
     if (
       !focusRef.current ||
       !activeRef.current ||
@@ -625,7 +627,10 @@ function BarcodeLookupScreen({
       return;
 
     if (!isRetailBarcodeFormat(event.type)) return;
-    const { data, type } = event;
+    const { type } = event;
+    // ML Kit may separately format a QR payload for display.
+    const data = type === "qr" ? event.raw || event.data : event.data;
+    if (type === "qr" && !isProductBarcode(data) && !slabVariant(data, type)) return;
     const frameKey = type + ":" + data;
     if ((recentMisses.current.get(frameKey) ?? 0) > Date.now()) {
       return;
@@ -716,15 +721,12 @@ function BarcodeLookupScreen({
       return;
     }
     try {
+      const input = verifiedScanAddInput(result.code, result.format, variant.identifiers.barcode, selected);
       const confirmed = await shopping.add(
-        verifiedScanAddInput(
-          result.code,
-          result.format,
-          variant.identifiers.barcode,
-        ).code,
+        input.code,
         selected,
         variant.price.amountCents,
-        "code128",
+        input.format,
       );
       if (confirmed && valid(g)) setAdded(true);
     } catch (e) {

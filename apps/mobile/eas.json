@@ -230,6 +230,14 @@
           "MOBILE_IOS_BUILD_NUMBER": "26"
         }
       }
+    },
+    "scanner-device": {
+      "extends": "device-v1",
+      "developmentClient": false,
+      "env": {
+        "MOBILE_IOS_BUILD_NUMBER": "28",
+        "MOBILE_ANDROID_VERSION_CODE": "28"
+      }
     }
   },
   "submit": {

@@ -33,13 +33,13 @@ describe("camera viewport and format policy", () => {
       Math.max(0, viewport - top - 16),
     );
   });
-  it.each(["upc_a", "upc_e", "ean13", "ean8", "code128"])(
+  it.each(["upc_a", "upc_e", "ean13", "ean8", "code128", "qr"])(
     "accepts retail format %s",
     (format) => {
       expect(isRetailBarcodeFormat(format)).toBe(true);
     },
   );
-  it.each(["qr", "code39", "pdf417", "unknown", ""])(
+  it.each(["code39", "pdf417", "unknown", ""])(
     "ignores unsupported customer camera format %s",
     (format) => {
       expect(isRetailBarcodeFormat(format)).toBe(false);

@@ -112,6 +112,28 @@ const REGION_METHOD = String.raw`
 
 const PATCHES = [
   {
+    "file": "android/src/main/java/expo/modules/camera/CameraViewModule.kt",
+    "originalSha256": "dcba7a20d461aa226ca1030d4e851229d39b9a1ee3b672e4b1cb3f062609900a",
+    "patchedSha256": "26a1bd67e8a95c33c947105f94e455570ce9caa5f97238283c58076c1727ca9a",
+    "replacements": [
+      [
+        "    AsyncFunction(\"scanFromURLAsync\")",
+        "    AsyncFunction(\"northsideMaxBarcodeZoomAsync\") { view: ExpoCameraView ->\n      view.northsideMaxBarcodeZoom()\n    }.runOnQueue(Queues.MAIN)\n\n    AsyncFunction(\"scanFromURLAsync\")"
+      ]
+    ]
+  },
+  {
+    "file": "android/src/main/java/expo/modules/camera/ExpoCameraView.kt",
+    "originalSha256": "f212cf1f9509e3c52a31fc82bfa8f20f0a29c8266b9ed41b399a626087061abd",
+    "patchedSha256": "94d729670041ee3aed581725108cddceca1e001ee729e456a884e5d0c4e363fd",
+    "replacements": [
+      [
+        "  private fun setCameraZoom(value: Float) {",
+        "  fun northsideMaxBarcodeZoom(): Float = camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f\n\n  private fun setCameraZoom(value: Float) {"
+      ]
+    ]
+  },
+  {
     file: "ios/CameraViewModule.swift",
     originalSha256: "383e39a5262a31624039055fbd074e3ce5579883cb26eec12c5d2bccfe60f742",
     patchedSha256: "fcfa1644219be1de0861f24d95ece9e8ce8240a445cfe2785edce3a898eaead5",
@@ -212,10 +234,11 @@ function patchProject(projectRootInput, env = process.env) {
 
 function withNorthsideBarcodeCamera(config) {
   const { withDangerousMod } = require("expo/config-plugins");
-  return withDangerousMod(config, ["ios", async (modConfig) => {
+  const patch = async (modConfig) => {
     patchProject(modConfig.modRequest.projectRoot);
     return modConfig;
-  }]);
+  };
+  return withDangerousMod(withDangerousMod(config, ["ios", patch]), ["android", patch]);
 }
 
 module.exports = withNorthsideBarcodeCamera;

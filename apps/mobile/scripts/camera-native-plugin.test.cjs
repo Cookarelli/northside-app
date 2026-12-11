@@ -40,7 +40,7 @@ function assertOriginal(camera) {
 
 test("patches the exact installed native implementation and is idempotent", (t) => {
   const { root, camera, env } = fixture(t);
-  assert.deepEqual(plugin.patchProject(root, env), { version: "58.0.14", filesPatched: 4 });
+  assert.deepEqual(plugin.patchProject(root, env), { version: "58.0.14", filesPatched: plugin.PATCHES.length });
   for (const patch of plugin.PATCHES) {
     assert.equal(digest(fs.readFileSync(path.join(camera, patch.file))), patch.patchedSha256);
   }
@@ -95,7 +95,7 @@ test("the EAS worker guard requires an actual build id and enclosing working dir
     EAS_BUILD: "true",
     EAS_BUILD_ID: "f51831f0-ea30-406a-8c5f-f8e1cc57d39c",
     EAS_BUILD_WORKINGDIR: root,
-  }).filesPatched, 4);
+  }).filesPatched, plugin.PATCHES.length);
 });
 
 test("atomic replacement preserves any shared package-store hard link", (t) => {
@@ -121,7 +121,7 @@ test("the modified Swift files parse (syntax check only, not an iOS compile)", (
   if (compiler.status !== 0) return t.skip("Swift toolchain is unavailable");
   const { root, camera, env } = fixture(t);
   plugin.patchProject(root, env);
-  for (const patch of plugin.PATCHES) {
+  for (const patch of plugin.PATCHES.filter((entry) => entry.file.endsWith(".swift"))) {
     const result = spawnSync(compiler.stdout.trim(), ["-frontend", "-parse", path.join(camera, patch.file)], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
   }
