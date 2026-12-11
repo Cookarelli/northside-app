@@ -1,0 +1,144 @@
+[
+  {
+    "code": "793397728021",
+    "status": 200,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "product-detail",
+      "product": {
+        "id": "gid://shopify/Product/16135959970161",
+        "handle": "2026-fanatics-under-wraps-replica-helmet-full-size-square-mghiqfcx",
+        "title": "2026 Fanatics Underwraps Replica Helmet Full Size",
+        "description": "",
+        "productType": "Football",
+        "publication": "published",
+        "availableForSale": true,
+        "featuredImage": {
+          "url": "https://cdn.shopify.com/s/files/1/1039/6739/2113/files/IMG_3373.jpg?v=1794599622",
+          "altText": null
+        },
+        "minVariantPrice": {
+          "amountCents": 39995,
+          "currencyCode": "USD"
+        },
+        "variants": {
+          "nodes": [
+            {
+              "id": "gid://shopify/ProductVariant/68224353927537",
+              "productId": "gid://shopify/Product/16135959970161",
+              "title": "Default Title",
+              "identifiers": {
+                "state": "observed",
+                "sku": "793397728021",
+                "barcode": "793397728021"
+              },
+              "price": {
+                "amountCents": 39995,
+                "currencyCode": "USD"
+              },
+              "availability": {
+                "state": "unknown",
+                "availableForSale": true,
+                "currentlyNotInStock": false,
+                "quantityAvailable": null
+              }
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "after": null
+        },
+        "selectedVariantId": "gid://shopify/ProductVariant/68224353927537",
+        "productPath": "/shop/2026-fanatics-under-wraps-replica-helmet-full-size-square-mghiqfcx",
+        "onlineStoreUrl": null
+      },
+      "observedAt": "2026-12-11T17:38:16.359Z",
+      "expiresAt": "2026-12-11T17:39:16.359Z"
+    }
+  },
+  {
+    "code": "887521151783",
+    "status": 200,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "product-detail",
+      "product": {
+        "id": "gid://shopify/Product/15993263980913",
+        "handle": "2025-26-topps-holiday-basketball-mega-box-regular",
+        "title": "2025–26 Topps Holiday Basketball Mega Box",
+        "description": "Arriving in time for the Holiday Season, 2025 Topps Holiday Basketball looks to bring all the thrills of the season to collectors everywhere. Featuring the top Rookie and Veteran players from the NBA!Hunt for SSP Base Variations, Inserts, and Autographs of the biggest stars in the NBA!PRODUCT BREAKDOWNBase CardsFeaturing a 200 Card base Set, look for cards from all the top Rookies and Veterans in the league. Designed for the holiday season, this fun base set is sure to be a hit for collectors of all ages.Paallels- Base Holiday Glitter Holiday- Base Holiday Blue Metallic Glitter Holiday- Base Holiday Light Blue and White Metallic Glitter Holiday- Base Holiday Purple Metallic Glitter Holiday - #'d/99- Base Holiday Orange Metallic Glitter Holiday - #'d/25- Base Holiday Red Metallic Glitter Holiday - #'d/10- Base Holiday Green Metallic Glitter Holiday #'d/5- Base Holiday Golden Metallic Glitter Holiday - #'d 1-of-1- Base Holiday Stocking Stuffer Metallic Santa Bag SSP- Base Holiday Stocking Stuffer Metallic Candy Cane SSP- Base Holiday Stocking Stuffer Metallic Ornament SSP- Base Holiday Stocking Stuff Metallic Stocking SSP- Base Holiday Stocking Stuffer Metallic Holly SSPInsert CardsChase all sorts of fun Holiday Themed Inserts in 2025 Topps Holiday! From SSP Base Variations to Oversized Ornaments of all the top players in the NBA! Collectors of All Ages will enjoy the chase of 2025 Topps Holiday.Look for inserts like Frostbite Finishers, Hidden Elf, SSP Base Holiday Variations and Oversized Die-Cut Ornaments!Base Holiday Variation SSPBase Holiday Backs Variation SSPFrostbite FinishersHidden ElfOversized Die-Cut OrnamentsAutographs & RelicsChase Autographs and Relics of the biggest names in basketball!RelicsFind relics of some of the biggest Stars and Hottest Rookies in 2025 Topps Holiday!Player Relics- Player Relics- Player Relics Blue Metallic Glitter Holiday - #'d/299- Player Relics Purple Metallic Glitter Holiday - #'d/199- Player Relics Glitter Holiday - #'d/99- Player Relics Red Glitter Holiday - #'d/10- Player Relics Golden Glitter Holiday - #'d 1-of-1Dual Player Relics- Dual Player Relics- Dual Player Relics Glitter Holiday - #'d/25- Dual Player Relics Red Glitter Holiday - #'d/10- Dual Player Relics Golden Glitter Holiday - #'d 1-of-1Player Holiday Shaped Relics- Player Holiday Shaped Relics- Player Holiday Shaped Relics Glitter Holiday - #'d/25- Player Holiday Shaped Relics Red Glitter Holiday - #'d/10- Player Holiday Shaped Relics Golden Glitter Holiday- #'d 1-of-1Holiday Relics- Holiday Relics- Holiday Relics Glitter Holiday - #'d/25- Holiday Relics Red Glitter Holiday - #'d/10- Holiday Relics Golden Glitter Holiday - #'d 1-of-1Player AutographsLook for autographs of some of the biggest rookies and Stars of the NBA!Player AutographsPlayer Autographs Glitter Holiday - #'d/25Player Autographs Red Glitter Holiday - #'d/10Player Autographs Green Glitter Holiday - #'d/5Player Autographs Gold Glitter Holiday - 1-of-1Configuration: 10 Packs Per Box, 10 Cards Per PackEach Box contains 1 Oversized Die-Cut Ornament, 1 Short Print Card, 1 Base Holiday Light Blue and White Glitter Parallel, 1 Base Holiday Blue Metallic Glitter Parallel, and 6 Base Holiday Glitter Parallels, on average!",
+        "productType": "Basketball Hobby",
+        "publication": "published",
+        "availableForSale": true,
+        "featuredImage": {
+          "url": "https://cdn.shopify.com/s/files/1/1039/6739/2113/files/ecom_25THBK_FGC6666SE_FGC6665EA_MBX.png?v=1794704474",
+          "altText": "2025–26 Topps Holiday Basketball Mega Box packaging"
+        },
+        "minVariantPrice": {
+          "amountCents": 3495,
+          "currencyCode": "USD"
+        },
+        "variants": {
+          "nodes": [
+            {
+              "id": "gid://shopify/ProductVariant/64522031366513",
+              "productId": "gid://shopify/Product/15993263980913",
+              "title": "Default Title",
+              "identifiers": {
+                "state": "observed",
+                "sku": "936634D",
+                "barcode": "887521151783"
+              },
+              "price": {
+                "amountCents": 3495,
+                "currencyCode": "USD"
+              },
+              "availability": {
+                "state": "unknown",
+                "availableForSale": true,
+                "currentlyNotInStock": false,
+                "quantityAvailable": null
+              }
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "after": null
+        },
+        "selectedVariantId": "gid://shopify/ProductVariant/64522031366513",
+        "productPath": "/shop/2025-26-topps-holiday-basketball-mega-box-regular",
+        "onlineStoreUrl": null
+      },
+      "observedAt": "2026-12-11T17:38:17.008Z",
+      "expiresAt": "2026-12-11T17:39:17.008Z"
+    }
+  },
+  {
+    "code": "8003147361",
+    "status": 404,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "error",
+      "error": {
+        "code": "not_found"
+      },
+      "requestId": "76b844b8-3f2c-41ed-90cd-22b494b7cd56"
+    }
+  },
+  {
+    "code": "8012050820",
+    "status": 404,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "error",
+      "error": {
+        "code": "not_found"
+      },
+      "requestId": "67c68cff-644f-4562-80f8-be681025fa7e"
+    }
+  }
+]

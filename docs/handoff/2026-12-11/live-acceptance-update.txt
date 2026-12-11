@@ -1,0 +1,13 @@
+December 11, 2026, 12:40 PM CST — live acceptance update
+
+User requirement: Shopify POS variant base prices must match app and online merchandise prices; no channel markup.
+
+Physical evidence: user opened Expo Go and scanned helmet Shelva tag; lookup was triggered, then app displayed store lookup service error. Decoded value not visible in screenshot. Barcode detection partial confirmation only; product resolution and cart handoff FAIL/BLOCKED.
+
+HTTP verification: native QA alias /api/mobile/v1/scan code 793397728021 format code128 returns 503 not_configured. /shopping action read returns 404 not_found. Production api.northsidecollectibles.com scan returns HTTP 200, helmet variant 68224353927537, USD399.95, matching photographed Shelva tag.
+
+QA deployment remains dpl_4TuzpdDPKEYP5DvKWZwr3Px71FpS, created December10 12:20PM CST. Source contains a maximum24hour approval window whose expiry disables hosted QA scan and shopping. This is a likely explanation for simultaneous endpoint changes; exact deployed expiry not verified. Project-level expiry metadata is stale November17 and cannot establish the deployed override. No gates or expiry were changed.
+
+No markup found in inspected mobile/cart paths; counter scan compares Admin variant price against observed scan price and rejects mismatch. Live app/online checkout price parity still unverified. No orders, charges, or credits issued.
+
+UPDATE: User confirms helmet scanning now works in fresh production-connected Expo Go session (port8082). Scope: user-reported iPhone helmet scan only, not all label sizes or native signed build. User requests simplified Add to Cart, quantity changes and retail barcode checkout. Local UI labels updated; all521 mobile tests, typecheck and lint(0errors,1existing warning) pass; iOS/Android exports pass. Production shopping read remains404. QA restoration and both register import acceptance remain blocked pending deployed QA configuration verification. UI edits not yet loaded by the running Expo session.

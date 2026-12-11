@@ -3,6 +3,8 @@ import { findNodeHandle, Platform } from "react-native";
 import type { CameraView } from "expo-camera";
 
 export type CameraCapabilities = {
+  hasTorch: boolean;
+  isTorchAvailable: boolean;
   minZoomFactor: number;
   maxZoomFactor: number;
   maxAvailableZoomFactor: number;
@@ -38,7 +40,19 @@ export function cameraCapabilities(value: unknown): CameraCapabilities {
     typeof v.continuousAutoExposureSupported !== "boolean"
   )
     throw Error("camera_setup_unavailable");
-  const result = v as CameraCapabilities;
+  if (
+    ["hasTorch", "isTorchAvailable"].some(
+      (key) => v[key] !== undefined && typeof v[key] !== "boolean",
+    )
+  )
+    throw Error("camera_setup_unavailable");
+  // Older signed binaries omit these optional bridge fields: keep scanning,
+  // but do not offer a control whose hardware support cannot be verified.
+  const result = {
+    ...v,
+    hasTorch: v.hasTorch === true,
+    isTorchAvailable: v.isTorchAvailable === true,
+  } as CameraCapabilities;
   const region = result.visibleRegion;
   if (
     !region ||
@@ -107,11 +121,28 @@ export function androidZoom(relative: number, maximum: number | null) {
 }
 
 export async function androidZoomLimit(view: CameraView): Promise<number> {
-  const module = requireOptionalNativeModule<{
+  const cameraModule = requireOptionalNativeModule<{
     northsideMaxBarcodeZoomAsync?: (tag: number) => Promise<number>;
   }>("ExpoCamera");
   const tag = findNodeHandle(view);
-  if (typeof tag !== "number" || !module?.northsideMaxBarcodeZoomAsync) return 1;
-  const maximum = await module.northsideMaxBarcodeZoomAsync(tag);
+  if (typeof tag !== "number" || !cameraModule?.northsideMaxBarcodeZoomAsync)
+    return 1;
+  const maximum = await cameraModule.northsideMaxBarcodeZoomAsync(tag);
   return Number.isFinite(maximum) && maximum >= 1 ? maximum : 1;
+}
+
+/** CameraX reports flash support for the actual bound camera, not the phone model. */
+export async function androidTorchAvailable(
+  view: CameraView,
+): Promise<boolean> {
+  const cameraModule = requireOptionalNativeModule<{
+    northsideBarcodeTorchAvailableAsync?: (tag: number) => Promise<unknown>;
+  }>("ExpoCamera");
+  const tag = findNodeHandle(view);
+  if (
+    typeof tag !== "number" ||
+    !cameraModule?.northsideBarcodeTorchAvailableAsync
+  )
+    return false;
+  return (await cameraModule.northsideBarcodeTorchAvailableAsync(tag)) === true;
 }

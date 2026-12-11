@@ -33,7 +33,7 @@ it("browses the real screens with an isolated Draft DTO, search and product deta
   await waitFor(() => expect(screen.getByText("Not offered for purchase in this private selection.")).toBeVisible());
   expect(screen.getByText(/Catalog snapshot/)).toBeVisible();
   expect(screen.queryByText("Available online")).toBeNull();
-  expect(screen.queryByRole("button", { name: /Checkout|Add to cart|Buy now/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Checkout|Add to [Cc]art|Buy now/ })).toBeNull();
   await fireEvent.press(screen.getByRole("link", { name: "Back to Shop" }));
   await fireEvent.changeText(screen.getByLabelText("Search cards and boxes"), "does-not-match");
   await fireEvent.press(screen.getByRole("button", { name: "Search catalog" }));

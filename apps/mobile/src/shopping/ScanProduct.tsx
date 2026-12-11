@@ -28,7 +28,7 @@ export function ScanProduct({
   added,
   onAdd,
   onNext,
-  addLabel = "Add to items",
+  addLabel = "Add to Cart",
   accountAction,
   unavailableReason,
 }: {
@@ -53,10 +53,10 @@ export function ScanProduct({
       <Text accessibilityLiveRegion="polite" style={ui.label}>
         {selected && !available
           ? "Product found · Unavailable in the app"
-          : "Product found · Review before adding"}
+          : "Product found"}
       </Text>
       <Card appearance="storefront">
-        <Text style={styles.kicker}>REVIEW YOUR ITEM</Text>
+        <Text style={styles.kicker}>YOUR ITEM</Text>
         {product.featuredImage && failedImage !== product.id ? (
           <Image
             source={{ uri: product.featuredImage.url }}
@@ -119,7 +119,7 @@ export function ScanProduct({
               </Text>
             )}
             <Text style={styles.price}>{money(variant.price.amountCents)}</Text>
-            <Text style={ui.copy}>Quantity per add: 1</Text>
+            <Text style={ui.copy}>Add one now; adjust quantities in your cart.</Text>
             <Text style={ui.copy}>
               {available
                 ? "Available online · in-store availability checked when adding"
@@ -129,7 +129,7 @@ export function ScanProduct({
         )}
         {added && (
           <Text accessibilityLiveRegion="polite" style={ui.label}>
-            Added to your shopping list. Still unpaid.
+            Added to your cart. Payment is due at the register.
           </Text>
         )}
         {accountAction ? (
@@ -144,7 +144,7 @@ export function ScanProduct({
           <>
             <Button
               appearance="storefront"
-              label={added ? "Add one more" : addLabel}
+              label={added ? "Add One More" : addLabel}
               disabled={!canAdd || !available || busy}
               onPress={onAdd}
             />

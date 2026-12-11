@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import {
+  androidTorchAvailable,
   androidZoom,
   androidZoomLimit,
   nativeZoom,
@@ -70,6 +71,8 @@ export function BarcodeCamera({
   const [session, setSession] = useState(0);
   const [lens, setLens] = useState<string>();
   const [caps, setCaps] = useState<CameraCapabilities | null>(null);
+  const [torch, setTorch] = useState(false);
+  const [androidTorch, setAndroidTorch] = useState(false);
   const [prepared, setPrepared] = useState(false);
   const [zoom, setZoom] = useState(enhancedControls ? 1.5 : 1);
   const [androidMaximum, setAndroidMaximum] = useState<number | null>(null);
@@ -125,15 +128,23 @@ export function BarcodeCamera({
       if (lens && observed.deviceType !== lens)
         throw Error("camera_setup_unavailable");
       setCaps(observed);
+      setTorch(
+        (current) => current && observed.hasTorch && observed.isTorchAvailable,
+      );
       setZoom((current) =>
         nativeZoom(current, observed) === null ? 1 : current,
       );
     }
     if (Platform.OS === "android" && enhancedControls) {
-      const maximum = await androidZoomLimit(view).catch(() => 1);
+      const [maximum, supportsTorch] = await Promise.all([
+        androidZoomLimit(view).catch(() => 1),
+        androidTorchAvailable(view).catch(() => false),
+      ]);
       if (!current()) return;
       setAndroidMaximum(maximum);
-      setZoom((level) => androidZoom(level, maximum) === null ? 1 : level);
+      setAndroidTorch(supportsTorch);
+      setTorch((current) => current && supportsTorch);
+      setZoom((level) => (androidZoom(level, maximum) === null ? 1 : level));
     }
     if (current()) {
       ready.current = true;
@@ -171,10 +182,17 @@ export function BarcodeCamera({
       }
     });
   }
-  const cameraZoom = (level: number) => Platform.OS === "android"
-    ? androidZoom(level, androidMaximum)
-    : nativeZoom(level, caps);
+  const cameraZoom = (level: number) =>
+    Platform.OS === "android"
+      ? androidZoom(level, androidMaximum)
+      : nativeZoom(level, caps);
   const value = cameraZoom(zoom) ?? 0;
+  const torchAvailable =
+    enhancedControls &&
+    prepared &&
+    (Platform.OS === "android"
+      ? androidTorch
+      : !!caps?.hasTorch && caps.isTorchAvailable);
   return (
     <>
       {enhancedControls && (
@@ -197,7 +215,7 @@ export function BarcodeCamera({
               style={[
                 styles.control,
                 zoom === level && styles.selected,
-                (cameraZoom(level) === null) && styles.disabled,
+                cameraZoom(level) === null && styles.disabled,
               ]}
             >
               <Text
@@ -207,6 +225,22 @@ export function BarcodeCamera({
               </Text>
             </Pressable>
           ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={torch ? "Turn torch off" : "Turn torch on"}
+            accessibilityState={{ selected: torch, disabled: !torchAvailable }}
+            disabled={!torchAvailable}
+            onPress={() => setTorch((current) => !current)}
+            style={[
+              styles.control,
+              torch && styles.selected,
+              !torchAvailable && styles.disabled,
+            ]}
+          >
+            <Text style={[styles.label, torch && styles.selectedLabel]}>
+              Torch {torch ? "on" : "off"}
+            </Text>
+          </Pressable>
         </View>
       )}
       <Text accessibilityLiveRegion="polite" style={styles.status}>
@@ -229,6 +263,7 @@ export function BarcodeCamera({
           // In Expo Camera 58, 'off' means continuous AF; 'on' focuses once and locks.
           autofocus="off"
           zoom={value}
+          enableTorch={torch && torchAvailable}
           barcodeScannerSettings={settings}
           onCameraReady={() => initialize(session)}
           onMountError={() => {

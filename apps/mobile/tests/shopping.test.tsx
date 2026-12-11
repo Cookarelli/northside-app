@@ -39,6 +39,7 @@ function harness() {
     async (action, credential) => {
       calls.push({ action, token: credential });
       if (action.action !== "start") expect(credential).toBe(token);
+      else cart = { ...cart, version: 1, phase: "shopping", lines: [], subtotalCents: 0, handoff: null };
       if (action.action === "add") {
         const quantity = (cart.lines[0]?.quantity ?? 0) + 1;
         cart = {
@@ -123,8 +124,8 @@ afterEach(() => {
 });
 
 describe("ephemeral unpaid shopping controller", () => {
-  it.each([undefined, "counter_payment_complete"])(
-    "starts fresh after a confirmed cancellation or payment (%s)",
+  it.each([undefined, "counter_payment_complete", "handoff_already_imported"])(
+    "starts fresh only after confirmed cancellation, payment, or acknowledged import (%s)",
     async (cancelError) => {
       const h = harness();
       await h.controller.add("036000291452", variantId, 1234);
@@ -138,15 +139,18 @@ describe("ephemeral unpaid shopping controller", () => {
         action: { action: "start" },
         token: undefined,
       });
+      expect(h.controller.snapshot().cart).toMatchObject({ lines: [], handoff: null, paymentStatus: "unpaid" });
+      expect(h.controller.snapshot().order).toBeUndefined();
       h.controller.dispose();
     },
   );
-  it("keeps the existing handle when it cannot confirm the counter outcome", async () => {
+  it.each(["offline", "handoff_already_claimed"])("keeps the existing handle when the counter outcome is not acknowledged (%s)", async (reason) => {
     const h = harness();
     await h.controller.add("036000291452", variantId, 1234);
     await h.controller.ready();
-    h.failCancel("offline");
-    await expect(h.controller.startAfterHandoff()).rejects.toThrow("offline");
+    h.failCancel(reason);
+    await expect(h.controller.startAfterHandoff()).rejects.toThrow(reason);
+    expect(h.calls.filter(({ action }) => action.action === "start")).toHaveLength(1);
     await h.controller.read();
     expect(h.calls.at(-1)).toMatchObject({ action: { action: "read" }, token });
     expect(h.controller.snapshot().cart?.handoff?.barcodeReference).toBeDefined();

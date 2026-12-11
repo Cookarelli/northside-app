@@ -1,0 +1,320 @@
+[
+  {
+    "origin": "https://api.northsidecollectibles.com",
+    "code": "793397728021",
+    "status": 200,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "product-detail",
+      "product": {
+        "id": "gid://shopify/Product/16135959970161",
+        "handle": "2026-fanatics-under-wraps-replica-helmet-full-size-square-mghiqfcx",
+        "title": "2026 Fanatics Underwraps Replica Helmet Full Size",
+        "description": "",
+        "productType": "Football",
+        "publication": "published",
+        "availableForSale": true,
+        "featuredImage": {
+          "url": "https://cdn.shopify.com/s/files/1/1039/6739/2113/files/IMG_3373.jpg?v=1794599622",
+          "altText": null
+        },
+        "minVariantPrice": {
+          "amountCents": 39995,
+          "currencyCode": "USD"
+        },
+        "variants": {
+          "nodes": [
+            {
+              "id": "gid://shopify/ProductVariant/68224353927537",
+              "productId": "gid://shopify/Product/16135959970161",
+              "title": "Default Title",
+              "identifiers": {
+                "state": "observed",
+                "sku": "793397728021",
+                "barcode": "793397728021"
+              },
+              "price": {
+                "amountCents": 39995,
+                "currencyCode": "USD"
+              },
+              "availability": {
+                "state": "unknown",
+                "availableForSale": true,
+                "currentlyNotInStock": false,
+                "quantityAvailable": null
+              }
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "after": null
+        },
+        "selectedVariantId": "gid://shopify/ProductVariant/68224353927537",
+        "productPath": "/shop/2026-fanatics-under-wraps-replica-helmet-full-size-square-mghiqfcx",
+        "onlineStoreUrl": null
+      },
+      "observedAt": "2026-12-11T17:13:47.420Z",
+      "expiresAt": "2026-12-11T17:14:47.420Z"
+    }
+  },
+  {
+    "origin": "https://api.northsidecollectibles.com",
+    "code": "746134151026",
+    "status": 200,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "product-detail",
+      "product": {
+        "id": "gid://shopify/Product/16135959413105",
+        "handle": "2023-24-panini-nba-prizm-mega-box-square-nsk7kic6",
+        "title": "2023-24 Panini NBA Prizm Mega Box",
+        "description": "The most popular release of the year, 2023-24 Prizm Basketball is back with familiar highly sought-after parallels, inserts, and autograph content! Look for Silver Prizms and Autographs in Penmanship & Rookie Penmanship! 20 Boxes Per Case, 6 Packs Per Box, 10 Cards Per Pack",
+        "productType": "Basketball",
+        "publication": "published",
+        "availableForSale": false,
+        "featuredImage": {
+          "url": "https://cdn.shopify.com/s/files/1/1039/6739/2113/files/GUEST_cf98fe29-33c4-439a-a2f8-3026a3311e6b.jpg?v=1794328166",
+          "altText": "2023-24 Panini NBA Prizm Mega Box \u2014 exact 746134151026 retail packaging"
+        },
+        "minVariantPrice": {
+          "amountCents": 21995,
+          "currencyCode": "USD"
+        },
+        "variants": {
+          "nodes": [
+            {
+              "id": "gid://shopify/ProductVariant/68224325419377",
+              "productId": "gid://shopify/Product/16135959413105",
+              "title": "Default Title",
+              "identifiers": {
+                "state": "observed",
+                "sku": "746134151026",
+                "barcode": "746134151026"
+              },
+              "price": {
+                "amountCents": 21995,
+                "currencyCode": "USD"
+              },
+              "availability": {
+                "state": "unavailable",
+                "availableForSale": false,
+                "currentlyNotInStock": false,
+                "quantityAvailable": null
+              }
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "after": null
+        },
+        "selectedVariantId": "gid://shopify/ProductVariant/68224325419377",
+        "productPath": "/shop/2023-24-panini-nba-prizm-mega-box-square-nsk7kic6",
+        "onlineStoreUrl": null
+      },
+      "observedAt": "2026-12-11T17:13:48.085Z",
+      "expiresAt": "2026-12-11T17:14:48.085Z"
+    }
+  },
+  {
+    "origin": "https://api.northsidecollectibles.com",
+    "code": "8003147387",
+    "status": 404,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "error",
+      "error": {
+        "code": "not_found"
+      },
+      "requestId": "5d9e18b8-ed48-4cb8-9a4a-1a7c4666ee67"
+    }
+  },
+  {
+    "origin": "https://api.northsidecollectibles.com",
+    "code": "NS0E2533A86A5C",
+    "status": 404,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "error",
+      "error": {
+        "code": "not_found"
+      },
+      "requestId": "aece34ba-b086-4959-922a-25d32e2265b7"
+    }
+  },
+  {
+    "origin": "https://api.northsidecollectibles.com",
+    "code": "999999999993",
+    "status": 404,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "error",
+      "error": {
+        "code": "not_found"
+      },
+      "requestId": "b6001fb2-2d92-47aa-abb6-9b7783d41be4"
+    }
+  },
+  {
+    "origin": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
+    "code": "793397728021",
+    "status": 200,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "product-detail",
+      "product": {
+        "id": "gid://shopify/Product/16135959970161",
+        "handle": "2026-fanatics-under-wraps-replica-helmet-full-size-square-mghiqfcx",
+        "title": "2026 Fanatics Underwraps Replica Helmet Full Size",
+        "description": "",
+        "productType": "Football",
+        "publication": "published",
+        "availableForSale": true,
+        "featuredImage": {
+          "url": "https://cdn.shopify.com/s/files/1/1039/6739/2113/files/IMG_3373.jpg?v=1794599622",
+          "altText": null
+        },
+        "minVariantPrice": {
+          "amountCents": 39995,
+          "currencyCode": "USD"
+        },
+        "variants": {
+          "nodes": [
+            {
+              "id": "gid://shopify/ProductVariant/68224353927537",
+              "productId": "gid://shopify/Product/16135959970161",
+              "title": "Default Title",
+              "identifiers": {
+                "state": "observed",
+                "sku": "793397728021",
+                "barcode": "793397728021"
+              },
+              "price": {
+                "amountCents": 39995,
+                "currencyCode": "USD"
+              },
+              "availability": {
+                "state": "unknown",
+                "availableForSale": true,
+                "currentlyNotInStock": false,
+                "quantityAvailable": null
+              }
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "after": null
+        },
+        "selectedVariantId": "gid://shopify/ProductVariant/68224353927537",
+        "productPath": "/shop/2026-fanatics-under-wraps-replica-helmet-full-size-square-mghiqfcx",
+        "onlineStoreUrl": null
+      },
+      "observedAt": "2026-12-11T17:13:51.661Z",
+      "expiresAt": "2026-12-11T17:14:51.661Z"
+    }
+  },
+  {
+    "origin": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
+    "code": "746134151026",
+    "status": 200,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "product-detail",
+      "product": {
+        "id": "gid://shopify/Product/16135959413105",
+        "handle": "2023-24-panini-nba-prizm-mega-box-square-nsk7kic6",
+        "title": "2023-24 Panini NBA Prizm Mega Box",
+        "description": "The most popular release of the year, 2023-24 Prizm Basketball is back with familiar highly sought-after parallels, inserts, and autograph content! Look for Silver Prizms and Autographs in Penmanship & Rookie Penmanship! 20 Boxes Per Case, 6 Packs Per Box, 10 Cards Per Pack",
+        "productType": "Basketball",
+        "publication": "published",
+        "availableForSale": false,
+        "featuredImage": {
+          "url": "https://cdn.shopify.com/s/files/1/1039/6739/2113/files/GUEST_cf98fe29-33c4-439a-a2f8-3026a3311e6b.jpg?v=1794328166",
+          "altText": "2023-24 Panini NBA Prizm Mega Box \u2014 exact 746134151026 retail packaging"
+        },
+        "minVariantPrice": {
+          "amountCents": 21995,
+          "currencyCode": "USD"
+        },
+        "variants": {
+          "nodes": [
+            {
+              "id": "gid://shopify/ProductVariant/68224325419377",
+              "productId": "gid://shopify/Product/16135959413105",
+              "title": "Default Title",
+              "identifiers": {
+                "state": "observed",
+                "sku": "746134151026",
+                "barcode": "746134151026"
+              },
+              "price": {
+                "amountCents": 21995,
+                "currencyCode": "USD"
+              },
+              "availability": {
+                "state": "unavailable",
+                "availableForSale": false,
+                "currentlyNotInStock": false,
+                "quantityAvailable": null
+              }
+            }
+          ],
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "after": null
+        },
+        "selectedVariantId": "gid://shopify/ProductVariant/68224325419377",
+        "productPath": "/shop/2023-24-panini-nba-prizm-mega-box-square-nsk7kic6",
+        "onlineStoreUrl": null
+      },
+      "observedAt": "2026-12-11T17:13:52.416Z",
+      "expiresAt": "2026-12-11T17:14:52.416Z"
+    }
+  },
+  {
+    "origin": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
+    "code": "8003147387",
+    "status": 404,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "error",
+      "error": {
+        "code": "not_found"
+      },
+      "requestId": "209b6475-c1d7-4641-b1ed-0d63b8bd15f3"
+    }
+  },
+  {
+    "origin": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
+    "code": "NS0E2533A86A5C",
+    "status": 404,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "error",
+      "error": {
+        "code": "not_found"
+      },
+      "requestId": "ff33c751-d08f-4a1c-883b-0b65807808dc"
+    }
+  },
+  {
+    "origin": "https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app",
+    "code": "999999999993",
+    "status": 404,
+    "body": {
+      "contractVersion": "northside.mobile.v1",
+      "kind": "error",
+      "error": {
+        "code": "not_found"
+      },
+      "requestId": "26c80d4e-0f67-407b-8c38-c3d52910159e"
+    }
+  }
+]

@@ -59,10 +59,10 @@ for (const path of [
 {
   const { res, body } = await response("/shows");
   assert.equal(res.status, 200);
-  assert.match(body, /Show details unavailable/);
-  assert.match(body, /We could not load the show list/);
+  assert.match(body, /role="alert"/);
+  assert.match(body, /Events are temporarily unavailable\. Please try again\./);
   assert.match(body, /action="\/shows"[^>]*method="[Gg][Ee][Tt]"/);
-  assert.ok(!body.includes("No confirmed show details are published yet"));
+  assert.ok(!body.includes("No upcoming events are published yet"));
   assert.ok(!/DATABASE_URL|password=|postgres(?:ql)?:\/\//i.test(body));
   console.log(
     "PASS failed show read: honest unavailable UI, fresh GET retry, no raw configuration",

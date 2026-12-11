@@ -7,7 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "@jest/globals";
-import { act } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
 import { createElement } from "react";
 import {
   renderRouter,
@@ -15,7 +15,7 @@ import {
   fireEvent,
   waitFor,
 } from "expo-router/testing-library";
-import { AppState, type AppStateStatus } from "react-native";
+import { AppState, Platform, type AppStateStatus } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import RootLayout from "../src/app/_layout";
 import TabLayout from "../src/app/(tabs)/_layout";
@@ -46,6 +46,8 @@ import {
   type PublicEventsFeed,
 } from "@northside/customer-contracts/mvp";
 import * as barcodeCamera from "../src/shopping/BarcodeCamera";
+import { CartView } from "../src/shopping/CartView";
+import { ShoppingController } from "../src/shopping/controller";
 
 let mockPermission = {
   granted: true,
@@ -67,18 +69,21 @@ let mockExpoConfig: {
     };
   };
 } | null = null;
+let mockExecutionEnvironment = "standalone";
 jest.mock("expo-constants", () => ({
   __esModule: true,
   default: {
     get expoConfig() { return mockExpoConfig; },
     platform: { ios: { buildNumber: "10" } },
-    executionEnvironment: "standalone",
+    get executionEnvironment() { return mockExecutionEnvironment; },
   },
 }));
 const mockLenses = jest.fn<
   () => Promise<{ deviceType: string; localizedName: string }[]>
 >(async () => []);
 const cameraCaps = {
+  hasTorch: true,
+  isTorchAvailable: true,
   visibleRegion: { x: 0, y: 0.2, width: 1, height: 0.6 },
   minZoomFactor: 1,
   maxZoomFactor: 16,
@@ -90,6 +95,7 @@ const cameraCaps = {
   continuousAutoFocusSupported: true,
   continuousAutoExposureSupported: true,
 };
+const mockAndroidTorch = jest.fn<() => Promise<boolean>>(async () => true);
 const mockPrepareCamera = jest.fn<() => Promise<typeof cameraCaps>>(
   async () => cameraCaps,
 );
@@ -98,6 +104,8 @@ jest.mock("../src/shopping/camera-capabilities", () => ({
     "../src/shopping/camera-capabilities",
   ),
   prepareBarcodeCamera: () => mockPrepareCamera(),
+  androidTorchAvailable: () => mockAndroidTorch(),
+  androidZoomLimit: async () => 8,
 }));
 const mockRequest = jest.fn<() => Promise<typeof mockPermission>>(
   async () => mockPermission,
@@ -621,6 +629,7 @@ async function renderApp(
 }
 beforeEach(() => {
   mockExpoConfig = null;
+  mockExecutionEnvironment = "standalone";
   mockLenses.mockImplementation(async () => []);
   mockPrepareCamera.mockImplementation(async () => cameraCaps);
   mockPermission = {
@@ -637,6 +646,23 @@ afterEach(() => {
 });
 
 describe("customer barcode scanner", () => {
+  it("scans in Expo Go without calling the unavailable Northside native camera bridge", async () => {
+    mockExecutionEnvironment = "storeClient";
+    mockPrepareCamera.mockImplementation(async () => { throw Error("missing native bridge"); });
+    const h = harness();
+    await renderApp(h, "/scan");
+    await waitFor(() => expect(screen.getByTestId("product-camera")).toBeVisible());
+    const camera = screen.getByTestId("product-camera");
+    await fireEvent(camera, "cameraReady");
+    await waitFor(() => expect(screen.getByText("Camera ready")).toBeVisible());
+    expect(mockPrepareCamera).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Zoom 2×" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Turn torch on" })).toBeNull();
+    await fireEvent(camera, "barcodeScanned", { data: "0036000291452", type: "ean13" });
+    await waitFor(() => expect(screen.getByText("YOUR ITEM")).toBeVisible());
+    expect(h.scans).toEqual(["0036000291452"]);
+    expect(h.shoppingActions).toEqual([]);
+  });
   it("keeps guest lookup and the stock camera while isolating the member counter cart", async () => {
     const h = harness("production");
     const browseApi = new MobileApi(
@@ -674,7 +700,7 @@ describe("customer barcode scanner", () => {
       name: "Sign in to add to cart",
     });
     expect(signInToAdd).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to Cart" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Cart" })).toBeNull();
     expect(h.shoppingActions).toEqual([]);
 
@@ -695,11 +721,11 @@ describe("customer barcode scanner", () => {
     expect(await screen.findByText("$12.34")).toBeVisible();
     expect(mockPrepareCamera).not.toHaveBeenCalled();
     expect(h.shoppingActions).toEqual([]);
-    expect(screen.getByText("Quantity per add: 1")).toBeVisible();
-    await fireEvent.press(screen.getByRole("button", { name: "Add to cart" }));
+    expect(screen.getByText("Add one now; adjust quantities in your cart.")).toBeVisible();
+    await fireEvent.press(screen.getByRole("button", { name: "Add to Cart" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Review items (1)" }),
+        screen.getByRole("button", { name: "View Cart (1)" }),
       ).toBeVisible(),
     );
     expect(h.shoppingCart().lines).toMatchObject([
@@ -740,7 +766,7 @@ describe("customer barcode scanner", () => {
     });
     expect(await screen.findByText("$12.34")).toBeVisible();
     expect(screen.getByText(/The in-store cart is unavailable/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Add to cart|Add one more/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add to [Cc]art|Add One More/ })).toBeNull();
     const [publicUrl, publicInit] = h.request.mock.calls.at(-1)!;
     expect(new URL(String(publicUrl)).origin).toBe(browseApi.origin);
     expect(new Headers(publicInit?.headers).get("Authorization")).toBeNull();
@@ -749,7 +775,7 @@ describe("customer barcode scanner", () => {
     await fireEvent.press(screen.getByLabelText(/^Shop, tab,/));
     await fireEvent.press(await screen.findByText("Synthetic Approved Card"));
     await fireEvent.press(await screen.findByText("Base · $12.34"));
-    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to Cart" })).toBeNull();
     expect(screen.queryByText(/Checkout|Buy now/)).toBeNull();
     expect(
       h.request.mock.calls.some(([url]) =>
@@ -787,11 +813,11 @@ describe("customer barcode scanner", () => {
         });
       }
       await waitFor(() =>
-        expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+        expect(screen.getByText("YOUR ITEM")).toBeVisible(),
       );
       expect(h.shoppingActions).toHaveLength(0);
       await fireEvent.press(
-        screen.getByRole("button", { name: "Add to items" }),
+        screen.getByRole("button", { name: "Add to Cart" }),
       );
       await waitFor(() => expect(h.shoppingActions).toHaveLength(2));
       expect(h.shoppingActions[1]).toMatchObject({
@@ -819,7 +845,7 @@ describe("customer barcode scanner", () => {
         for (const data of codes)
           camera.props.onBarcodeScanned({ data, type: "code128" });
       });
-      expect(await screen.findByText("REVIEW YOUR ITEM")).toBeVisible();
+      expect(await screen.findByText("YOUR ITEM")).toBeVisible();
       expect(h.scans).toEqual([productCode]);
       expect(h.shoppingActions).toEqual([]);
     },
@@ -853,7 +879,7 @@ describe("customer barcode scanner", () => {
       for (const data of [custom, "036000291452"])
         camera.props.onBarcodeScanned({ data, type: "code128" });
     });
-    expect(await screen.findByText("REVIEW YOUR ITEM")).toBeVisible();
+    expect(await screen.findByText("YOUR ITEM")).toBeVisible();
     expect(h.scans).toEqual(["036000291452", custom]);
   });
   it("preserves a verified result if the finished camera reports a late mount error", async () => {
@@ -870,10 +896,10 @@ describe("customer barcode scanner", () => {
       data: "036000291452",
       type: "upc_a",
     });
-    expect(await screen.findByText("REVIEW YOUR ITEM")).toBeVisible();
+    expect(await screen.findByText("YOUR ITEM")).toBeVisible();
     expect(lateError).toBeDefined();
     await act(async () => lateError!("camera_unavailable"));
-    expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible();
+    expect(screen.getByText("YOUR ITEM")).toBeVisible();
   });
   it("keeps a product callback received while an unregistered code is being checked", async () => {
     const h = harness();
@@ -899,7 +925,7 @@ describe("customer barcode scanner", () => {
     });
     expect(camera).toBeVisible();
     await act(async () => finishMiss());
-    expect(await screen.findByText("REVIEW YOUR ITEM")).toBeVisible();
+    expect(await screen.findByText("YOUR ITEM")).toBeVisible();
     expect(h.scans).toEqual(["NEW-HOUSING", "036000291452"]);
     expect(h.shoppingActions).toEqual([]);
   });
@@ -943,7 +969,7 @@ describe("customer barcode scanner", () => {
       data: productCode,
       type: "code128",
     });
-    expect(await screen.findByText("REVIEW YOUR ITEM")).toBeVisible();
+    expect(await screen.findByText("YOUR ITEM")).toBeVisible();
     expect(h.scans).toEqual(["NEW-HOUSING", productCode]);
   });
   it("tries a UPC-E read even if the same digits as Code 128 just missed", async () => {
@@ -985,7 +1011,7 @@ describe("customer barcode scanner", () => {
     await act(async () => {
       camera.props.onBarcodeScanned({ data: "04252614", type: "upc_e" });
     });
-    expect(await screen.findByText("REVIEW YOUR ITEM")).toBeVisible();
+    expect(await screen.findByText("YOUR ITEM")).toBeVisible();
     expect(h.scans).toEqual(["04252614", "04252614"]);
   });
   it("looks up an explicitly entered housing ID and shows the catalog response", async () => {
@@ -1046,7 +1072,7 @@ describe("customer barcode scanner", () => {
     await waitFor(() =>
       expect(screen.getByText("Counter Value Box")).toBeVisible(),
     );
-    expect(screen.queryByRole("button", { name: "Add to items" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to Cart" })).toBeNull();
     expect(h.shoppingActions).toEqual([]);
   });
   it("separates an unavailable verified product from a lookup failure", async () => {
@@ -1068,7 +1094,7 @@ describe("customer barcode scanner", () => {
     }));
     await renderApp(h, "/scan");
     await lookupSample();
-    expect(screen.getByRole("button", { name: "Add to items" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to Cart" })).toBeDisabled();
     expect(
       screen.getByText("Product found · Unavailable in the app"),
     ).toBeVisible();
@@ -1085,7 +1111,7 @@ async function lookupSample() {
   await fireEvent.changeText(await manualInput(), "036000291452");
   await fireEvent.press(screen.getByRole("button", { name: "Look up code" }));
   await waitFor(() =>
-    expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+    expect(screen.getByText("YOUR ITEM")).toBeVisible(),
   );
 }
 
@@ -1109,7 +1135,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       type: "upc_a",
     });
     await waitFor(() =>
-      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+      expect(screen.getByText("YOUR ITEM")).toBeVisible(),
     );
     expect(h.scans).toEqual(["036000291452"]);
     expect(h.shoppingActions).toEqual([]);
@@ -1256,7 +1282,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     expect(
       screen.getByText("If it looks blurry, move back and try 2x."),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: /torch/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Turn torch on" })).toBeDisabled();
     await fireEvent(screen.getByTestId("product-camera"), "cameraReady");
     await waitFor(() =>
       expect(
@@ -1277,9 +1303,9 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     ).toBeVisible();
     await fireEvent.press(screen.getByRole("button", { name: "Zoom 2×" }));
     expect(screen.getByTestId("product-camera").props.zoom).toBeCloseTo(0.25);
-    expect(
-      screen.getByTestId("product-camera").props.enableTorch,
-    ).toBeUndefined();
+    expect(screen.getByTestId("product-camera").props.enableTorch).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Turn torch on" }));
+    expect(screen.getByTestId("product-camera").props.enableTorch).toBe(true);
     await fireEvent.press(screen.getByRole("button", { name: "Pause camera" }));
     expect(screen.queryByTestId("product-camera")).toBeNull();
     await fireEvent.press(
@@ -1292,6 +1318,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       ).not.toBeDisabled(),
     );
     expect(screen.getByTestId("product-camera").props.zoom).toBeCloseTo(Math.log(1.5) / Math.log(16));
+    expect(screen.getByTestId("product-camera").props.enableTorch).toBe(false);
     expect(h.shoppingActions).toEqual([]);
   });
   it("selects only an available main rear lens and fences the old camera callback", async () => {
@@ -1321,7 +1348,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       type: "upc_a",
     });
     await waitFor(() =>
-      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+      expect(screen.getByText("YOUR ITEM")).toBeVisible(),
     );
     expect(h.scans).toEqual(["036000291452"]);
     expect(h.shoppingActions).toEqual([]);
@@ -1330,6 +1357,8 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     mockPrepareCamera.mockResolvedValue({
       ...cameraCaps,
       maxAvailableZoomFactor: 1.6,
+      hasTorch: false,
+      isTorchAvailable: false,
     });
     await renderApp(harness(), "/scan");
     await fireEvent(await screen.findByTestId("product-camera"), "cameraReady");
@@ -1339,6 +1368,8 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       ).not.toBeDisabled(),
     );
     expect(screen.getByRole("button", { name: "Zoom 2×" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Turn torch on" })).toBeDisabled();
+    expect(screen.getByTestId("product-camera").props.enableTorch).toBe(false);
     expect(
       screen.getByTestId("product-camera").props.selectedLens,
     ).toBeUndefined();
@@ -1461,7 +1492,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     );
     expect(screen.getByText("Product image unavailable")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Add to items" }),
+      screen.getByRole("button", { name: "Add to Cart" }),
     ).not.toBeDisabled();
   });
   it("automatically opens granted camera, fences repeated A/B/A frames and preserves exact format/leading zeroes", async () => {
@@ -1479,14 +1510,14 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       camera.props.onBarcodeScanned({ data: "0036000291452", type: "ean13" });
     });
     await waitFor(() =>
-      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+      expect(screen.getByText("YOUR ITEM")).toBeVisible(),
     );
     expect(h.scans).toEqual(["0036000291452"]);
     expect(h.shoppingActions).toEqual([]);
-    await fireEvent.press(screen.getByRole("button", { name: "Add to items" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add to Cart" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Review items (1)" }),
+        screen.getByRole("button", { name: "View Cart (1)" }),
       ).toBeVisible(),
     );
     expect(h.shoppingActions[1]).toMatchObject({
@@ -1496,10 +1527,10 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
       variantId: "gid://shopify/ProductVariant/11",
       reviewedPriceCents: 1234,
     });
-    await fireEvent.press(screen.getByRole("button", { name: "Add one more" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add One More" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Review items (2)" }),
+        screen.getByRole("button", { name: "View Cart (2)" }),
       ).toBeVisible(),
     );
     expect(h.shoppingCart().paymentStatus).toBe("unpaid");
@@ -1508,9 +1539,9 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     const h = harness();
     await renderApp(h, "/scan");
     await lookupSample();
-    await fireEvent.press(screen.getByRole("button", { name: "Add to items" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add to Cart" }));
     await fireEvent.press(
-      screen.getByRole("button", { name: "Review items (1)" }),
+      screen.getByRole("button", { name: "View Cart (1)" }),
     );
     const increase = () =>
       screen.getByRole("button", { name: /Increase quantity of/ });
@@ -1521,10 +1552,10 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     );
     await waitFor(() => expect(screen.getByText("Quantity 1")).toBeVisible());
     await fireEvent.press(
-      screen.getByRole("button", { name: "Ready to pay at the counter" }),
+      screen.getByRole("button", { name: "Ready to Checkout — Generate Retail Barcode" }),
     );
     await waitFor(() =>
-      expect(screen.getByText("Take your items to the counter")).toBeVisible(),
+      expect(screen.getByText("Ready for Register Checkout")).toBeVisible(),
     );
     expect(screen.getByText("UNPAID · COUNTER HANDOFF")).toBeVisible();
     expect(screen.getByLabelText("Unpaid counter handoff barcode")).toBeVisible();
@@ -1542,7 +1573,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     );
     await waitFor(() => expect(h.shoppingCart().lines).toHaveLength(0));
     expect(
-      screen.getByRole("button", { name: "Ready to pay at the counter" }),
+      screen.getByRole("button", { name: "Ready to Checkout — Generate Retail Barcode" }),
     ).toBeDisabled();
     await fireEvent.press(
       screen.getByRole("button", { name: "Back to scanner" }),
@@ -1558,10 +1589,10 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     await lookupSample();
     expect(screen.queryByRole("radio", { name: "Parallel" })).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Add to items" }),
+      screen.getByRole("button", { name: "Add to Cart" }),
     ).not.toBeDisabled();
     expect(h.shoppingActions).toEqual([]);
-    await fireEvent.press(screen.getByRole("button", { name: "Add to items" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add to Cart" }));
     await waitFor(() =>
       expect(h.shoppingCart().lines[0].variantId).toBe(
         "gid://shopify/ProductVariant/11",
@@ -1606,7 +1637,7 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
             screen.getByText(/could not be verified safely/),
           ).toBeVisible(),
         );
-      const add = screen.queryByRole("button", { name: "Add to items" });
+      const add = screen.queryByRole("button", { name: "Add to Cart" });
       if (add) expect(add).toBeDisabled();
       expect(h.shoppingActions).toEqual([]);
     },
@@ -1615,26 +1646,26 @@ describe("native scan to unpaid counter shopping UI (simulated backend)", () => 
     const h = harness();
     await renderApp(h, "/scan");
     await lookupSample();
-    await fireEvent.press(screen.getByRole("button", { name: "Add to items" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add to Cart" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Add one more" }),
+        screen.getByRole("button", { name: "Add One More" }),
       ).toBeVisible(),
     );
     h.shoppingOffline(true);
-    await fireEvent.press(screen.getByRole("button", { name: "Add one more" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add One More" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Review items · refresh needed" }),
+        screen.getByRole("button", { name: "View Cart · refresh needed" }),
       ).toBeVisible(),
     );
     expect(screen.queryByText(/PRIVATE shopping/)).toBeNull();
     await fireEvent.press(
-      screen.getByRole("button", { name: "Review items · refresh needed" }),
+      screen.getByRole("button", { name: "View Cart · refresh needed" }),
     );
     expect(screen.queryByText("Quantity 1")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Ready to pay at the counter" }),
+      screen.getByRole("button", { name: "Ready to Checkout — Generate Retail Barcode" }),
     ).toBeDisabled();
     h.shoppingOffline(false);
     await fireEvent.press(
@@ -1651,7 +1682,7 @@ describe("customer mobile MVP with simulated services", () => {
     let stalePress: (() => void) | undefined;
     const realButton = controls.Button;
     jest.spyOn(controls, "Button").mockImplementation((props) => {
-      if (props.label === "Add to items") stalePress = props.onPress;
+      if (props.label === "Add to Cart") stalePress = props.onPress;
       return realButton(props);
     });
     const shoppingRequest = jest
@@ -1673,7 +1704,7 @@ describe("customer mobile MVP with simulated services", () => {
     await waitFor(() =>
       expect(screen.getByText("Synthetic Approved Card")).toBeVisible(),
     );
-    const button = screen.getByRole("button", { name: "Add to items" });
+    const button = screen.getByRole("button", { name: "Add to Cart" });
     expect(button).not.toBeDisabled();
     // Retain the native callback to model an event queued before blur.
     expect(stalePress).toEqual(expect.any(Function));
@@ -1845,7 +1876,7 @@ describe("customer mobile MVP with simulated services", () => {
     ).toBeVisible();
     expect(screen.getByText("Product image unavailable")).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: /Add to cart|Checkout/ }),
+      screen.queryByRole("button", { name: /Add to [Cc]art|Checkout/ }),
     ).toBeNull();
   });
   it("unknown search has an honest empty-page continuation", async () => {
@@ -2131,7 +2162,7 @@ describe("customer mobile MVP with simulated services", () => {
       camera.props.onBarcodeScanned({ data: "036000291452", type: "upc_a" });
     });
     await waitFor(() =>
-      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+      expect(screen.getByText("YOUR ITEM")).toBeVisible(),
     );
     expect(h.scans).toHaveLength(1);
     expect(screen.queryByTestId("product-camera")).toBeNull();
@@ -2178,7 +2209,7 @@ describe("customer mobile MVP with simulated services", () => {
       camera.props.onBarcodeScanned({ data: "036000291452", type: "ean13" });
     });
     await waitFor(() =>
-      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+      expect(screen.getByText("YOUR ITEM")).toBeVisible(),
     );
     expect(h.scans).toEqual(["036000291452"]);
     expect(h.shoppingActions).toEqual([]);
@@ -2222,7 +2253,7 @@ describe("customer mobile MVP with simulated services", () => {
         ? { data: "Northside slab", raw: code, type }
         : { data: code, type });
       await waitFor(() =>
-        expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+        expect(screen.getByText("YOUR ITEM")).toBeVisible(),
       );
       expect(h.scans).toEqual([code]);
       expect(screen.getByText("Barcode: " + stored)).toBeVisible();
@@ -2255,7 +2286,7 @@ describe("customer mobile MVP with simulated services", () => {
     await waitFor(() =>
       expect(screen.getByText(/could not be verified safely/)).toBeVisible(),
     );
-    expect(screen.queryByText("REVIEW YOUR ITEM")).toBeNull();
+    expect(screen.queryByText("YOUR ITEM")).toBeNull();
     expect(h.shoppingActions).toEqual([]);
     h.transformScan((p) => ({
       ...p,
@@ -2276,7 +2307,7 @@ describe("customer mobile MVP with simulated services", () => {
     );
     expect(await screen.findByText(/matches more than one variant/)).toBeVisible();
     expect(h.scans).toHaveLength(2);
-    expect(screen.queryByText("REVIEW YOUR ITEM")).toBeNull();
+    expect(screen.queryByText("YOUR ITEM")).toBeNull();
     expect(h.shoppingActions).toEqual([]);
   });
   it("retries a temporary lookup failure without adding or opening a cart", async () => {
@@ -2293,7 +2324,7 @@ describe("customer mobile MVP with simulated services", () => {
       screen.getByRole("button", { name: "Retry barcode lookup" }),
     );
     await waitFor(() =>
-      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+      expect(screen.getByText("YOUR ITEM")).toBeVisible(),
     );
     expect(h.shoppingActions).toEqual([]);
   });
@@ -2442,12 +2473,12 @@ describe("MVP lifecycle and private-account regression cases", () => {
       screen.getByRole("button", { name: "Look up code" }),
     );
     await waitFor(() =>
-      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+      expect(screen.getByText("YOUR ITEM")).toBeVisible(),
     );
     await act(async () => {
       jest.advanceTimersByTime(60001);
     });
-    expect(screen.queryByText("REVIEW YOUR ITEM")).toBeNull();
+    expect(screen.queryByText("YOUR ITEM")).toBeNull();
     expect(screen.getByText(/product information expired/)).toBeVisible();
   });
   it("backgrounding clears a review result without silently resuming or adding", async () => {
@@ -2463,11 +2494,11 @@ describe("MVP lifecycle and private-account regression cases", () => {
     await fireEvent.changeText(await manualInput(), "036000291452");
     await fireEvent.press(screen.getByRole("button", { name: "Look up code" }));
     await waitFor(() =>
-      expect(screen.getByText("REVIEW YOUR ITEM")).toBeVisible(),
+      expect(screen.getByText("YOUR ITEM")).toBeVisible(),
     );
     await act(async () => listeners.forEach((fn) => fn("background")));
     await act(async () => listeners.forEach((fn) => fn("active")));
-    expect(screen.queryByText("REVIEW YOUR ITEM")).toBeNull();
+    expect(screen.queryByText("YOUR ITEM")).toBeNull();
     expect(screen.queryByTestId("product-camera")).toBeNull();
   });
   it("deletion confirmation typed for A cannot authorize B after account switching", async () => {
@@ -2621,7 +2652,7 @@ describe("customer MVP error boundaries", () => {
     await waitFor(() =>
       expect(screen.getByText(/product information expired/)).toBeVisible(),
     );
-    expect(screen.queryByText("REVIEW YOUR ITEM")).toBeNull();
+    expect(screen.queryByText("YOUR ITEM")).toBeNull();
   });
   it("an expired private wallet session clears the entire account boundary", async () => {
     const h = harness(),
@@ -2928,3 +2959,46 @@ describe("inactive startup and contract-size transport boundaries", () => {
     expect(read).not.toHaveBeenCalled();
   });
 });
+
+it("toggles Android torch only after supported-camera preparation", async () => {
+  const original = Platform.OS;
+  Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+  try {
+    await render(createElement(barcodeCamera.BarcodeCamera, {
+      frameStyle: {}, onLayout: () => {}, onReady: () => {},
+      onError: () => {}, onBarcodeScanned: () => {},
+    }));
+    expect(screen.getByRole("button", { name: "Turn torch on" })).toBeDisabled();
+    await fireEvent(screen.getByTestId("product-camera"), "cameraReady");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Turn torch on" })).not.toBeDisabled());
+    expect(screen.getByTestId("product-camera").props.zoom).toBe(1.5 / 8);
+    await fireEvent.press(screen.getByRole("button", { name: "Turn torch on" }));
+    expect(screen.getByTestId("product-camera").props.enableTorch).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "Turn torch off" }));
+    expect(screen.getByTestId("product-camera").props.enableTorch).toBe(false);
+  } finally {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: original });
+  }
+});
+
+it.each(["handoff_already_imported", "handoff_already_claimed"])(
+  "offers a fresh basket only after acknowledged POS import (%s)",
+  async (error) => {
+    const controller = new ShoppingController(null);
+    const reset = jest.spyOn(controller, "newCart");
+    await render(createElement(CartView, {
+      kind: "scan", counterQa: true, controller, onBack: () => {},
+      state: { status: "error", busy: false, needsRefresh: true, error },
+    }));
+    if (error === "handoff_already_imported") {
+      expect(screen.getByText(/Payment is still handled by the cashier/)).toBeVisible();
+      await fireEvent.press(screen.getByRole("button", { name: "Start a new cart" }));
+      expect(reset).toHaveBeenCalledTimes(1);
+    } else {
+      expect(screen.queryByRole("button", { name: "Start a new cart" })).toBeNull();
+      expect(reset).not.toHaveBeenCalled();
+    }
+    expect(screen.queryByText(/Payment successful|Order confirmed/)).toBeNull();
+    controller.dispose();
+  },
+);

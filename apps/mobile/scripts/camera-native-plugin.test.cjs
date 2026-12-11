@@ -126,3 +126,16 @@ test("the modified Swift files parse (syntax check only, not an iOS compile)", (
     assert.equal(result.status, 0, result.stderr);
   }
 });
+
+
+test("reports torch capability from the bound device without enabling it during setup", (t) => {
+  const { root, camera, env } = fixture(t);
+  plugin.patchProject(root, env);
+  const swift = fs.readFileSync(path.join(camera, "ios/Current/CameraSessionManager.swift"), "utf8");
+  assert.match(swift, /"hasTorch": device\.hasTorch/);
+  assert.match(swift, /"isTorchAvailable": device\.isTorchAvailable/);
+  const kotlin = fs.readFileSync(path.join(camera, "android/src/main/java/expo/modules/camera/ExpoCameraView.kt"), "utf8");
+  assert.match(kotlin, /fun northsideBarcodeTorchAvailable\(\): Boolean = camera\?\.cameraInfo\?\.hasFlashUnit\(\) == true/);
+  const moduleSource = fs.readFileSync(path.join(camera, "android/src/main/java/expo/modules/camera/CameraViewModule.kt"), "utf8");
+  assert.match(moduleSource, /AsyncFunction\("northsideBarcodeTorchAvailableAsync"\)[\s\S]*?view\.northsideBarcodeTorchAvailable\(\)[\s\S]*?runOnQueue\(Queues\.MAIN\)/);
+});

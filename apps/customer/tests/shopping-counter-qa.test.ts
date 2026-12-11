@@ -439,7 +439,33 @@ test("cashier barcode and legacy reference share cancellation, expiry and one-ti
   await pos.claimPosBasket(code, tenant, second.version, "retail");
   await assert.rejects(pos.claimPosBasket(second.handoff!.reference, tenant, second.version, "lounge"), /handoff_already_claimed/);
   await assert.rejects(pos.acknowledgePosBasket(code, tenant, "lounge"), /handoff_claim_required/);
+  const cancelResponse = () => mobileShoppingHandler(
+    new Request(base + "/api/mobile/v1/shopping", {method:"POST", headers:{[SHOPPING_SESSION_HEADER]:start.token}}),
+    {action:"cancel", version:second.version},
+    {gate:()=>{}, service:()=>pos, owner:async()=>owner, canonicalCode:async value=>value},
+  );
+  const unacknowledged = await cancelResponse();
+  assert.equal(unacknowledged.status,409);
+  assert.equal((await unacknowledged.json()).error.code,"handoff_already_claimed");
   await pos.acknowledgePosBasket(code, tenant, "retail");
+  const imported = await cancelResponse();
+  assert.equal(imported.status,409);
+  assert.equal((await imported.json()).error.code,"handoff_already_imported");
+  // Ownership and version checks run before revealing the acknowledgement.
+  await assert.rejects(pos.cancel(start.token,{...owner,customerId:"other-customer"},second.version),/cart_owner_mismatch/);
+  await assert.rejects(pos.cancel(start.token,{...owner,tenant:"other-tenant"},second.version),/cart_owner_mismatch/);
+  await assert.rejects(pos.cancel(start.token,owner,second.version+1),/cart_changed_reload/);
+  const retained = await pos.read(start.token,owner);
+  assert.equal(retained.paymentStatus,"unpaid");
+  assert.equal(retained.handoff!.barcodeReference,code);
+  const fresh = await pos.start(owner);
+  assert.notEqual(fresh.token,start.token);
+  assert.deepEqual(fresh.cart.lines,[]);
+  assert.equal(fresh.cart.handoff,null);
+  assert.equal(fresh.cart.paymentStatus,"unpaid");
+  await assert.rejects(pos.posBasket(code,tenant),/handoff_already_claimed/);
+  await assert.rejects(pos.claimPosBasket(code,tenant,second.version,"retail"),/handoff_already_claimed/);
+  await assert.rejects(pos.claimPosBasket(second.handoff!.reference,tenant,second.version,"lounge"),/handoff_already_claimed/);
   p.advance(300000);
   await assert.rejects(pos.posBasket(code, tenant), /handoff_expired/);
 });

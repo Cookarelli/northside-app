@@ -1,3 +1,26 @@
+# December 11, 2026 — scanner and counter regression audit (local only)
+
+Full root901 tests, mobile521 and camera-plugin11 pass (1433 total). Root/customer/
+mobile typecheck and lint pass with existing warnings. Customer/control/webhooks
+production builds and iOS/Android JS exports pass; synthetic rejection smoke13
+scripts and client secret check39 artifacts pass. No signed binary/hardware pass.
+
+Restored capability-gated torch; fixed acknowledged POS import -> fresh unpaid
+cart without clearing replay claims; fixed Expo Go scanner's attempt to invoke an
+unavailable custom iOS camera bridge. Independent review and focused/full checks
+completed. Header/smoke assertions and config typing/lint repaired. No deploy,
+orders, charges, inventory changes, credit issuance or feature-gate changes.
+
+Live helmet and Prizm lookups match Shopify; Prizm stock0, slab remains DRAFT.
+Actual native production API is northside-customer-api, separate from requested
+pilot. CLI deployment SHA cannot be proven. Pilot public access is protected;
+production info says scan lookup disabled despite successful scan API calls.
+Online checkout/authenticated Wallet/Cash and complete device/POS matrix pending.
+User reports latest Shelva scanner failure; physical status FAIL until retested.
+Supplied photos decode helmet793397728021 and Topps887521151783 as Code128;
+housing8003147361 and8012050820 return not_found. Three photos lack reliable
+product decode. Expo Go tunnel serves corrected preview; it is not signed build29.
+
 # November 13, 2026 — helmet exclusion diagnosed; source-only fix
 
 Helmet16135959970161 is absent from signed10's seven-product test selection and

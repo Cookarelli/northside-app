@@ -1,0 +1,6 @@
+
+Test Suites: 2 passed, 2 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        9.831 s
+Ran all test suites matching apps/mobile/tests/navigation.test.tsx|apps/mobile/tests/private-navigation.test.tsx.

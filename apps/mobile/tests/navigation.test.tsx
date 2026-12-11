@@ -155,7 +155,7 @@ describe("actual customer native navigation", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Entertainment categories" })).toBeVisible(),
     );
-    expect(screen.queryByRole("button", { name: /Checkout|Buy now|Add to cart/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Checkout|Buy now|Add to [Cc]art/ })).toBeNull();
     expect(request).not.toHaveBeenCalled();
     request.mockRestore();
   });

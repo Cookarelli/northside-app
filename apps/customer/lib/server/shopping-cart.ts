@@ -385,7 +385,13 @@ export class ShoppingCartService {
     return this.tx((state) => {
       const { key, cart } = this.load(state, token, owner);
       if (cart.version !== version) fail("cart_changed_reload");
-      if (cart.handoff && state.handoffs[hashToken(cart.handoff.reference)]?.posClaim) fail("handoff_already_claimed");
+      const posClaim = cart.handoff
+        ? state.handoffs[hashToken(cart.handoff.reference)]?.posClaim
+        : undefined;
+      // An acknowledged import permits the client to detach from this basket,
+      // never to cancel its durable claim or reuse its barcode. Import is unpaid.
+      if (posClaim)
+        fail(posClaim.imported ? "handoff_already_imported" : "handoff_already_claimed");
       if (cart.counterQa?.order) fail("counter_payment_complete");
       if (cart.handoff)
         delete state.handoffs[hashToken(cart.handoff.reference)];

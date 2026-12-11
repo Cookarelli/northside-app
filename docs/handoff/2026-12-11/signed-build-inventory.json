@@ -1,0 +1,82 @@
+[
+  {
+    "id": "bcd197a3-3a36-49e1-9bcb-8a3eb290f105",
+    "platform": "IOS",
+    "status": "FINISHED",
+    "buildProfile": "scanner-device",
+    "distribution": "INTERNAL",
+    "appBuildVersion": "28",
+    "gitCommitHash": "8691bd1e00754b0ec156c2c9287774643de54ba1",
+    "createdAt": "2026-12-11T07:09:51.611Z"
+  },
+  {
+    "id": "fd843fc7-e500-4e40-923a-8715bd13a7b9",
+    "platform": "ANDROID",
+    "status": "FINISHED",
+    "buildProfile": "scanner-device",
+    "distribution": "INTERNAL",
+    "appBuildVersion": "28",
+    "gitCommitHash": "8691bd1e00754b0ec156c2c9287774643de54ba1",
+    "createdAt": "2026-12-11T07:09:45.045Z"
+  },
+  {
+    "id": "16b2690d-239d-4bfa-b2b5-3216187095e7",
+    "platform": "IOS",
+    "status": "FINISHED",
+    "buildProfile": "testflight-counter-qa",
+    "distribution": "STORE",
+    "appBuildVersion": "26",
+    "gitCommitHash": "da7abdecd6c758f1afbf15e1e2325c538f26d88c",
+    "createdAt": "2026-12-03T22:19:07.055Z"
+  },
+  {
+    "id": "16d9ba0a-5f99-41b2-ae28-ee2950f57128",
+    "platform": "IOS",
+    "status": "FINISHED",
+    "buildProfile": "testflight-counter-qa",
+    "distribution": "STORE",
+    "appBuildVersion": "25",
+    "gitCommitHash": "9ed23162114a67a73d9ad94613e5d6ddb64739d3",
+    "createdAt": "2026-12-03T19:46:49.540Z"
+  },
+  {
+    "id": "2a8f8f18-b25c-430a-bac8-289fe7c4ab6e",
+    "platform": "IOS",
+    "status": "FINISHED",
+    "buildProfile": "testflight-v1",
+    "distribution": "STORE",
+    "appBuildVersion": "24",
+    "gitCommitHash": "bc0b3b726aafd0b3f85b3f3d3a123fd798617769",
+    "createdAt": "2026-12-02T05:28:59.764Z"
+  },
+  {
+    "id": "2865f359-a398-41c4-813f-cc6eee94433a",
+    "platform": "IOS",
+    "status": "FINISHED",
+    "buildProfile": "device-v1",
+    "distribution": "INTERNAL",
+    "appBuildVersion": "24",
+    "gitCommitHash": "f0c81b85d76630eea56a5f3f997b0c32c09c6490",
+    "createdAt": "2026-12-02T04:44:08.626Z"
+  },
+  {
+    "id": "0af23800-7a7d-4f0b-b24b-7f2c8d697d88",
+    "platform": "ANDROID",
+    "status": "FINISHED",
+    "buildProfile": "device-v1",
+    "distribution": "INTERNAL",
+    "appBuildVersion": "24",
+    "gitCommitHash": "f0c81b85d76630eea56a5f3f997b0c32c09c6490",
+    "createdAt": "2026-12-02T04:44:01.761Z"
+  },
+  {
+    "id": "b3272315-fda2-421a-b336-bc53305f103c",
+    "platform": "ANDROID",
+    "status": "FINISHED",
+    "buildProfile": "android-counter-qa",
+    "distribution": "INTERNAL",
+    "appBuildVersion": "23",
+    "gitCommitHash": "81f7968b564572aa8f470a6930ecb5c82f6824f0",
+    "createdAt": "2026-12-01T22:05:25.171Z"
+  }
+]

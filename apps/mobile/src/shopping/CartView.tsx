@@ -35,7 +35,8 @@ export function CartView(props: CartViewProps) {
   const shop = props.kind === "shop";
   const cart = state.cart;
   const counterQa = props.kind === "scan" && props.counterQa === true;
-  const paymentComplete = counterQa && state.error === "counter_payment_complete";
+  const canStartFresh = counterQa &&
+    ["counter_payment_complete", "handoff_already_imported"].includes(state.error ?? "");
   const empty = shop ? !cart?.lines.length : !cart;
   const signInRequired =
     shop &&
@@ -54,7 +55,7 @@ export function CartView(props: CartViewProps) {
   };
   return (
     <View style={styles.list}>
-      <SectionHeading title="Your items" />
+      <SectionHeading title="Your Cart" />
       {cart?.sample && (
         <Text style={styles.sample}>LOCAL REHEARSAL · TEST ITEMS ONLY</Text>
       )}
@@ -109,7 +110,7 @@ export function CartView(props: CartViewProps) {
           label="Open Account"
         />
       )}
-      {state.needsRefresh && !pendingShopCheckout && !paymentComplete && (
+      {state.needsRefresh && !pendingShopCheckout && !canStartFresh && (
         <Button
           appearance="storefront"
           label={refreshLabel}
@@ -118,7 +119,7 @@ export function CartView(props: CartViewProps) {
         />
       )}
       {state.status === "error" &&
-        (!state.needsRefresh || paymentComplete) &&
+        (!state.needsRefresh || canStartFresh) &&
         !signInRequired && (
           <Button
             appearance="storefront"
@@ -240,13 +241,13 @@ export function CartView(props: CartViewProps) {
           <Text accessibilityRole="header" style={ui.heading}>
             {state.handoffExpired
               ? "Counter code expired"
-              : "Take your items to the counter"}
+              : "Ready for Register Checkout"}
           </Text>
           <Text style={ui.copy}>
             {state.handoffExpired
               ? "Cancel this handoff to prepare a new code."
               : cart.handoff.barcodeReference
-                ? "Show this barcode to the cashier. If the scanner cannot read it, the cashier can enter the number below."
+                ? "At either register, open Open Northside Basket and scan this barcode to load your items into Shopify POS. Payment is completed at the register. The cashier can also enter the number below."
                 : "Ask the cashier to enter the basket reference below."}
           </Text>
           {!state.handoffExpired && cart.handoff.barcodeReference && (
@@ -289,7 +290,7 @@ export function CartView(props: CartViewProps) {
       ) : (
         <Button
           appearance="storefront"
-          label="Ready to pay at the counter"
+          label="Ready to Checkout — Generate Retail Barcode"
           disabled={
             cart?.source === "shopify_cart" ||
             !cart?.lines.length ||

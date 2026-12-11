@@ -4,13 +4,16 @@ import {
   cameraCapabilities,
   nativeZoom,
   androidZoom,
+  androidTorchAvailable,
   prepareBarcodeCamera,
 } from "../src/shopping/camera-capabilities";
 
 let mockTag: number | null = 12;
+const mockTorch = jest.fn<(tag: number) => Promise<unknown>>();
 const mockPrepare = jest.fn<(tag: number) => Promise<unknown>>();
 let mockModule: {
   northsidePrepareBarcodeCameraAsync?: typeof mockPrepare;
+  northsideBarcodeTorchAvailableAsync?: typeof mockTorch;
 } | null;
 jest.mock("expo", () => ({ requireOptionalNativeModule: () => mockModule }));
 jest.mock("react-native", () => ({
@@ -18,6 +21,8 @@ jest.mock("react-native", () => ({
   findNodeHandle: () => mockTag,
 }));
 const sample = {
+  hasTorch: true,
+  isTorchAvailable: true,
   minZoomFactor: 1,
   maxZoomFactor: 16,
   maxAvailableZoomFactor: 8,
@@ -111,4 +116,29 @@ it("maps physical zoom ratios to the CameraX range and disables unsupported leve
   expect(androidZoom(2, 4)).toBe(0.5);
   expect(androidZoom(1, 1)).toBe(0);
   expect(androidZoom(2, 1.5)).toBeNull();
+});
+
+it("keeps old signed binaries usable without claiming torch support", () => {
+  const old = { ...sample, hasTorch: undefined, isTorchAvailable: undefined };
+  expect(cameraCapabilities(old)).toMatchObject({
+    hasTorch: false,
+    isTorchAvailable: false,
+  });
+  expect(() => cameraCapabilities({ ...sample, hasTorch: "true" })).toThrow(
+    "camera_setup_unavailable",
+  );
+});
+
+it("offers Android torch only for a positively reported bound-camera capability", async () => {
+  mockModule = { northsideBarcodeTorchAvailableAsync: mockTorch };
+  mockTorch.mockResolvedValue(true);
+  await expect(androidTorchAvailable({} as CameraView)).resolves.toBe(true);
+  expect(mockTorch).toHaveBeenCalledWith(12);
+  mockTorch.mockResolvedValue("true");
+  await expect(androidTorchAvailable({} as CameraView)).resolves.toBe(false);
+  mockModule = {};
+  await expect(androidTorchAvailable({} as CameraView)).resolves.toBe(false);
+  mockTag = null;
+  mockModule = { northsideBarcodeTorchAvailableAsync: mockTorch };
+  await expect(androidTorchAvailable({} as CameraView)).resolves.toBe(false);
 });

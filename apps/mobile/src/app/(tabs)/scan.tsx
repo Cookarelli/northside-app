@@ -213,8 +213,9 @@ function BarcodeLookupScreen({
         : "Sign in to add to cart"
       : undefined;
   const enhancedCamera =
-    (!readOnly && !lookupApi) ||
-    Constants.expoConfig?.extra?.mobile?.guestScanStockCamera !== true;
+    Constants.executionEnvironment !== "storeClient" &&
+    ((!readOnly && !lookupApi) ||
+      Constants.expoConfig?.extra?.mobile?.guestScanStockCamera !== true);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const navigation = useNavigation<ScanNavigation>();
   const { height } = useWindowDimensions();
@@ -965,6 +966,15 @@ function BarcodeLookupScreen({
               {scanMessage(error)}
             </Text>
           )}
+          {__DEV__ && error && lastLookup && (
+            <Text selectable style={ui.copy}>
+              Scanner check · Primary API: {api && "origin" in api && typeof api.origin === "string"
+                ? api.origin : "catalog"}{"\n"}
+              Code: {/^[A-Za-z0-9]{1,32}$/.test(lastLookup.code)
+                ? lastLookup.code : "non-product payload"} · {lastLookup.format ?? "manual"}
+              {"\n"}Result: {error}
+            </Text>
+          )}
           {error &&
             lastLookup &&
             !pending &&
@@ -1016,7 +1026,7 @@ function BarcodeLookupScreen({
                   }
                 }}
                 canAdd={canAdd}
-                addLabel={lookupApi ? "Add to cart" : undefined}
+                addLabel="Add to Cart"
                 accountAction={accountAction}
                 busy={cart.busy}
                 added={added}
@@ -1043,8 +1053,8 @@ function BarcodeLookupScreen({
               appearance="storefront"
               label={
                 cart.needsRefresh
-                  ? "Review items · refresh needed"
-                  : `Review items (${count})`
+                  ? "View Cart · refresh needed"
+                  : `View Cart (${count})`
               }
               onPress={openCart}
             />

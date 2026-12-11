@@ -1,0 +1,59 @@
+NORTHSIDE LIVE PHYSICAL ACCEPTANCE — STOP BEFORE PAYMENT
+Record tester/time, app version/build/source/API origin, phone/OS, POS version,
+register/device/location and authenticated test customer (no tokens/passwords).
+Current status: pending. User reports register flow works, exact build uncertain.
+
+1. ACCESS / LOGIN
+Use signed internal/development app for full acceptance; Expo Go is a limited
+preview and cannot certify custom native camera bridges or OAuth return schemes.
+iPhone native, Android native, iPhone Safari PWA and Android Chrome PWA each get
+separate results. Mark unavailable routes BLOCKED, never infer parity.
+Sign in, background/resume, relaunch, inspect Account and Wallet. Record correct
+customer, points/tier and existing Cash balance if supported; compare authorized
+account record. Do not issue/redeem credit. Logout must clear private state.
+
+2. SCANNER MATRIX — repeat on each available platform
+Shelva1.5-inch,2.9-inch,3.7-inch: product barcode alone; housing8003147387 alone;
+both visible with housing first, then product first. Repeat3 times each.
+Helmet793397728021 must return variant68224353927537, image and$399.95.
+Prizm746134151026 must return variant68224325419377,$219.95, unavailable currently.
+UPC-A, zero-prefixed EAN-13, Code128, unknown999999999993, manual fallback.
+Housing must not replace a valid product. Unknown/housing must not crash.
+Hold barcode steady; one result/no automatic repeated adds. Explicit Add only.
+Test permission denied/manual, permission restored, focus near/far, supported zoom,
+torch on/off on supported hardware, glare, reentry and background/resume.
+DYMO: scan slab Code128 NS0E2533A86A5C. Current expected public result is not found
+because Shopify record is DRAFT; use an owner-approved active slab for a positive
+single test. Test slab QR separately where supported; HID may be linear-only.
+Record actual decoded string, product/variant, latency and error, not just 'works'.
+
+3. UNPAID BASKET / BOTH REGISTERS
+Use helmet plus a second approved available product. Do not use out-of-stock
+Prizm as a positive Add test or publish the draft slab solely to pass QA.
+Add each item, change quantity1->2 within stock, remove/re-add, background/resume.
+Confirm exact variant IDs, images, prices, quantities and displayed unpaid total.
+Generate handoff and preserve all16 digits, including leading zeroes.
+On register1: open Open Northside Basket -> Check QA register -> Ready for QA.
+Focus Basket barcode number if HID behaves as keyboard. Scan phone barcode using
+wireless scanner; verify full16 digits. Look up basket; review exact contents.
+Choose Import unpaid basket once. Verify Shopify POS lines, numeric variant IDs,
+quantities, prices and customer association. Stop BEFORE taking payment.
+Retry same code: no duplicate import. Try same code at register2: reject replay.
+After successful acknowledgement, Start new cart must produce empty unpaid cart;
+old code must remain unusable. Requires the new reviewed fix to be deployed.
+Repeat with a fresh basket on register2 and its wireless HID scanner.
+Test cancelled/expired code rejection. Interrupted or ambiguous imports require
+staff reconciliation; do not blindly retry or assume payment occurred.
+Remove only the explicitly identified QA cart lines through normal staff workflow.
+Do not remove an unrelated customer cart or cancel existing customer orders.
+
+4. SEPARATE ONLINE CHECKOUT (only when enabled for this build/account)
+Use eligible sealed and active single variants; confirm online availability.
+Open Shopify checkout, verify lines/qty/customer/totals; stop before Pay.
+Return/cancel checkout; basket must persist. Relaunch and confirm expected state.
+Record blocked configuration distinctly from a code failure.
+
+5. FINAL SIGN-OFF
+Per platform/label/register row: PASS, FAIL or BLOCKED; actual build; expected and
+actual result; tester/time; reproducible steps. Wallet and payment readiness receive
+separate outcomes. No completed-payment test is part of this acceptance run.

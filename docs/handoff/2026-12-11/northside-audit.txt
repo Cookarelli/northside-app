@@ -1,0 +1,146 @@
+NORTHSIDE — FINAL SCANNER AND CHECKOUT REGRESSION AUDIT
+December 11, 2026. Opening: December 12, 2026, 2 PM CST.
+Overall: BLOCKED for full grand-opening acceptance. Automated source checks PASS.
+No real orders, charges, credit issuance, inventory edits, production deployment, or store submission performed.
+
+SCOPE AND RELEASE IDENTITY
+Existing Cookarelli/northside-app, local branch audit/scanner-checkout-dec11,
+based on release/native-scanner-dec11 commit 8691bd1e00754b0ec156c2c9287774643de54ba1.
+Compared scanner baseline 2f88a40a8c21f0a7d3b67d283669701b47dee280.
+User prioritizes scan -> unpaid basket barcode -> POS import -> payment readiness,
+then authenticated Wallet verification, before either store submission.
+User reports registers work with this flow; estimated build 29 remains unconfirmed.
+User clarified current access is Expo Go, not a verified signed build 29.
+
+VERCEL / LIVE TARGETS
+northside-customer-pilot production: dpl_GeU8U7LfUy5t8jx2SynG5WkgjyZQ,
+READY, October 3. Public browser access reaches Vercel authentication.
+Deployment metadata does not identify branch or SHA.
+Native QA API alias: https://northside-customer-pilot-native-api-steves-projects-e37a4ef4.vercel.app
+Deployment dpl_4TuzpdDPKEYP5DvKWZwr3Px71FpS, December 10, CLI preview,
+metadata branch integration/supervised-store; SHA absent.
+Scanner source preview: dpl_FDcPxEGL2NHqfnJk25zLFFyT2rcG,
+release/native-scanner-dec11 at 8691bd1e00754b0ec156c2c9287774643de54ba1.
+Native production config instead uses https://api.northsidecollectibles.com,
+project northside-customer-api, deployment dpl_G79wQJ4dqybNKsVgTGvLbdy57xsb,
+READY December 8. CLI metadata has no branch/SHA. Partial source manifest matches
+277/283 overlapping baseline files but is insufficient to identify exact commit.
+FAIL release traceability: source branch/commit cannot be proven for those CLI deployments.
+
+LIVE BARCODE / SHOPIFY EVIDENCE
+Both production and native QA scan APIs returned:
+793397728021: PASS 200, helmet product 16135959970161, variant 68224353927537,
+price $399.95, image returned, available. Independent Shopify: ACTIVE, Retail Floor95.
+746134151026: PASS lookup 200, Prizm Mega product 16135959413105,
+variant 68224325419377, $219.95, image returned, unavailable. Shopify Retail Floor0.
+8003147387: PASS housing-only lookup safely returns404 not_found.
+NS0E2533A86A5C: BLOCKED positive public test; returns404 because Shopify product
+16272307028337 / variant69329945919857 is DRAFT. Ken Griffey Jr. PSA8, $25,
+Retail Floor1. This is a publication/data condition, not proof of scanner failure.
+999999999993: PASS clean404 not_found, no crash.
+UPC-A and leading-zero EAN-13 forms of helmet and Prizm return identical variants.
+Code128 representations and manual unknown also exercised over HTTP.
+HTTP lookup does not prove physical barcode decoding, autofocus or ESL recognition.
+Shopify records:
+https://admin.shopify.com/store/9i3hnb-jw/products/16135959970161
+https://admin.shopify.com/store/9i3hnb-jw/products/16135959413105
+https://admin.shopify.com/store/9i3hnb-jw/products/16272307028337
+
+SCANNER / CONFIRMED FIXES
+Native UPC/EAN checksum equivalence and exact custom Code128 matching retained.
+Native scan prioritization delays non-GTIN Code128 for180ms, processes valid product
+barcodes first, continues after misses, and guards duplicates and stale requests.
+Native manual fallback and duplicate handling pass automated tests.
+Restored capability-gated torch removed after baseline. iOS/Android native bridges
+report actual availability; older binaries safely hide unsupported controls.
+Existing zoom and continuous autofocus retained. Requires a new native build to
+validate the bridge; JavaScript exports and Swift syntax checks are not hardware tests.
+Fixed POS acknowledged-import recovery: Start new cart can create a fresh empty,
+unpaid basket after confirmed import. Original claim stays durable and cannot be
+reimported via barcode or legacy reference. Unacknowledged/ambiguous imports remain
+blocked for staff reconciliation; ownership and version checks remain first.
+Also repaired stale header/smoke assertions, root JS config type inference and a
+mobile JSON-import lint error. No feature gates or inventory changed.
+All changes are local, not deployed. See northside-regression-fixes.patch.
+
+COUNTER HANDOFF
+Source includes actual Shopify POS Open Northside Basket extension, numeric16-digit
+basket code, authenticated register validation, live barcode/variant/price/stock
+review, atomic one-time claim, customer association, line import, acknowledgement.
+API exists: unauthenticated POS register probe returns401 pos_login_required;
+shopping endpoint returns401 unauthorized. No live authenticated cart was created.
+Automated service/controller tests pass. Actual packaged POS UI, HID input,
+customer linkage and both register imports remain physical acceptance items.
+Import does not imply payment. No charge or order completion tested.
+
+SEPARATE ONLINE CHECKOUT / WALLET / PWA
+BLOCKED: Production /api/mobile/v1/info reports scanLookupConfigured:false despite
+successful direct barcode lookup; guest screen uses this flag and may block scanning.
+BLOCKED: Production /api/mobile/v1/shop-cart read returns404. Online purchase is
+separately gated and variant-restricted; cannot certify all sealed products or singles.
+BLOCKED: authenticated Shopify checkout, session persistence, return-state recovery,
+and eligible customer Wallet require installed build and authorized test account.
+Wallet source has rewards/points support, but Northside Cash displays unavailable or
+contact-store copy. No live Cash balance/redemption acceptance established.
+BLOCKED PWA: requested public pilot is protected; scanner public gates disabled.
+Web scanner lacks native prioritization and zoom/torch parity and stops at first
+symbol. These are existing gaps, not repaired by enabling production gates.
+Expo Go cannot validate custom native camera bridges or the app's custom-scheme
+OAuth login. Use signed development/internal builds for full Wallet/POS acceptance.
+https://docs.expo.dev/guides/authentication/
+
+AUTOMATED RESULTS — PASS
+Full root suite:11 script tests +315 Vitest +21 customer script +554 customer
+service tests =901. Mobile:521 tests /34 suites. Native camera plugin:11 tests.
+Total1433 passing tests. Root/customer/mobile typecheck pass.
+Root/customer lint pass with1 existing warning; mobile lint0 errors,2 existing warnings.
+Production builds: customer, control, webhooks PASS (existing trace warnings).
+Updated Expo iOS/Android Hermes exports PASS; web export also completed.
+These are JavaScript bundles, not signed iOS/Android native compilation.
+All13 synthetic production rejection smoke scripts PASS.
+Client secret check PASS39 artifacts. git diff --check PASS.
+Independent reviewer completed focused tests; root reran full suites/build after fix.
+
+PHYSICAL RESULTS — FAIL REPORTED / RETEST BLOCKED
+User reports the registers work with the described tile flow, but exact build,
+per-register Ready for QA output, individual imports and device matrix not recorded.
+User subsequently reports latest scanner still fails on Shelva tags. Record FAIL,
+with exact installed source/build not confirmed. No assistant-observed iPhone/Android
+native/PWA, ESL, DYMO or HID pass claimed.
+Photo QR decoding PASS only for image payload:
+https://northsidecollectibles.com/pages/app
+Live landing page still says Coming Soon and has no Apple/Android download links.
+Do not replace printed QR. Update its destination page when releases are approved.
+
+REMAINING GRAND-OPENING BLOCKERS
+1. Establish exact installed native build/API and deploy reviewed fixes to the
+   intended environment before claiming these fixes work on phones/registers.
+2. Run the attached physical checklist on both phones, all ESL sizes, DYMO and
+   both registers; confirm unpaid import, one-time use, recovery and real Wallet.
+3. Confirm a public customer access route: stores intentionally not yet submitted;
+   PWA not publicly accepted. Landing page has no install links.
+4. Resolve production scanner capability/config mismatch and online checkout gates
+   if those production paths are in launch scope.
+5. Select an approved available second item; Prizm is out of stock and slab is draft.
+6. Verify eligible customer Northside Cash availability; currently unproven and
+   source UI does not show its balance. Do not change loyalty economics for QA.
+
+SHELVA PHOTO FOLLOW-UP / EXPO GO FIX
+User supplied IMG_3985 through IMG_3989 and clarified Expo Go access.
+Confirmed source defect: enhanced-camera setup invoked Northside native extension
+absent from iPhone Expo Go, leaving scan callbacks disabled. Fixed selection to
+use stock camera in storeClient (Expo Go); signed native behavior is retained.
+New UI regression proves ready/decode without custom bridge. Mobile521 tests pass,
+native typecheck/lint pass (same existing warnings). Updated bundle verified HTTP200.
+Expo preview uses existing public-catalog/preview commerce config; no auth gates
+were changed. It is not verified build29 or a signed native release.
+Photo decoding (ZXing, originals and rotated/cropped analysis):
+IMG_3985 helmet: Code128793397728021 -> live200, variant68224353927537.
+IMG_3989 Topps: Code128887521151783 -> live200, Holiday Basketball Mega Box,
+variant64522031366513. Same photo housing8003147361 -> live404.
+IMG_3986 housing8012050820 -> live404; product bars not reliably decoded.
+IMG_3987/3988: no reliable decode in supplied photos. Do not invent payloads.
+Photo decodes are software-image results, not phone camera acceptance.
+Physical retest requested: scan clear helmet product barcode using corrected preview.
+Expo Go custom-scheme customer login/Wallet and custom camera controls still require
+signed native build acceptance. Existing source changes remain uncommitted/local.

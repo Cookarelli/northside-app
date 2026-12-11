@@ -1,0 +1,54 @@
+Using src/app as the root directory for Expo Router.
+Starting Metro Bundler
+
+| (node:41116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+| (node:41116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+| (node:41116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+| (node:41116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+| (node:41116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+| (node:41116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+| (node:41116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+| (node:41116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+iOS Bundled 7478ms node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/entry.js (1543 modules)
+Android Bundled 10808ms node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/entry.js (1538 modules)
+
+› Assets (39):
+assets/brand/northside-logo.png (50KB)
+assets/home/entertainment.webp (26KB)
+assets/home/northside-led-wall.webp (69KB)
+assets/home/northside-lounge-bar.webp (141KB)
+assets/home/pokemon.webp (32KB)
+assets/home/sports.webp (26KB)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/arrow_down.png (9.5KB)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/arrow_right.xml (307B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/checkmark.xml (312B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/error.png (469B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/file.png (138B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/forward.png (188B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/pkg.png (364B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/back-icon-mask.png (653B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/back-icon.png (8 variations | 359B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.png (4 variations | 425B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.png (4 variations | 235B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/search-icon.png (7 variations | 592B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/sitemap.png (465B)
+node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/unmatched.png (4.8KB)
+
+› ios bundles (1):
+_expo/static/js/ios/entry-9c981c3fdc9777e95d766504ac493513.hbc (4.4MB)
+
+› android bundles (1):
+_expo/static/js/android/entry-fdf2afc61deb24f2b7167e3caa92d32d.hbc (4.4MB)
+
+› Files (1):
+metadata.json (4.1KB)
+
+Exported: /Users/worker/Documents/Codex/2026-12-11/northside-final-scanner-checkout-regression-audit/work/cart-ux-export

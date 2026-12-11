@@ -47,6 +47,10 @@ const messages: Record<string, string> = {
   cart_empty: "Add an item before preparing a counter handoff.",
   handoff_expired_cancel_and_retry:
     "The counter code expired. Cancel the handoff to prepare a new code.",
+  handoff_already_claimed:
+    "The register has opened this basket. Ask the cashier to finish or reconcile the import before starting another cart.",
+  handoff_already_imported:
+    "Your basket was imported to the register. Payment is still handled by the cashier. You can start a new cart.",
   counter_payment_complete:
     "The rehearsal order is already paid. Start a new cart to keep shopping.",
   permission_denied: "Camera access is off. You can enter a code instead.",

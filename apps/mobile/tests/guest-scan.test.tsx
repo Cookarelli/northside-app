@@ -187,7 +187,7 @@ it("uses the stock camera for a verified guest lookup and exposes no item or car
   await fireEvent(camera, "barcodeScanned", { data: barcode, type: "upc_a" });
   expect(await screen.findByText("Synthetic card")).toBeVisible();
   expect(screen.getByText("$12.50")).toBeVisible();
-  expect(screen.queryByText(/Add to items|Review items|Cart/)).toBeNull();
+  expect(screen.queryByText(/Add to Cart|Review items|Cart/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Zoom 2×" })).toBeNull();
   expect(mockLenses).not.toHaveBeenCalled();
   expect(mockPrepareCamera).not.toHaveBeenCalled();

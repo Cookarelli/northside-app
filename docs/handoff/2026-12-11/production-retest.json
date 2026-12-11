@@ -1,0 +1,77 @@
+[
+  {
+    "code": "793397728021",
+    "format": "code128",
+    "status": 200,
+    "title": "2026 Fanatics Underwraps Replica Helmet Full Size",
+    "variant": "gid://shopify/ProductVariant/68224353927537",
+    "price": {
+      "amountCents": 39995,
+      "currencyCode": "USD"
+    },
+    "error": null,
+    "observedAt": "2026-12-11T18:46:04.474Z"
+  },
+  {
+    "code": "0793397728021",
+    "format": "ean13",
+    "status": 200,
+    "title": "2026 Fanatics Underwraps Replica Helmet Full Size",
+    "variant": "gid://shopify/ProductVariant/68224353927537",
+    "price": {
+      "amountCents": 39995,
+      "currencyCode": "USD"
+    },
+    "error": null,
+    "observedAt": "2026-12-11T18:46:05.906Z"
+  },
+  {
+    "code": "746134151026",
+    "format": "upc_a",
+    "status": 200,
+    "title": "2023-24 Panini NBA Prizm Mega Box",
+    "variant": "gid://shopify/ProductVariant/68224325419377",
+    "price": {
+      "amountCents": 21995,
+      "currencyCode": "USD"
+    },
+    "error": null,
+    "observedAt": "2026-12-11T18:46:05.945Z"
+  },
+  {
+    "code": "8003147387",
+    "format": "code128",
+    "status": 404,
+    "title": null,
+    "variant": null,
+    "price": null,
+    "error": {
+      "code": "not_found"
+    },
+    "observedAt": null
+  },
+  {
+    "code": "NS0E2533A86A5C",
+    "format": "code128",
+    "status": 404,
+    "title": null,
+    "variant": null,
+    "price": null,
+    "error": {
+      "code": "not_found"
+    },
+    "observedAt": null
+  },
+  {
+    "code": "999999999993",
+    "format": "upc_a",
+    "status": 404,
+    "title": null,
+    "variant": null,
+    "price": null,
+    "error": {
+      "code": "not_found"
+    },
+    "observedAt": null
+  }
+]
