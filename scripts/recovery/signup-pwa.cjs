@@ -26,16 +26,19 @@ function NorthsideSignup({account,emailForm}){
   const link={color:"#065fb6",fontWeight:700,textDecoration:"underline",fontSize:14};
   return m.jsxs("div",{style:{fontFamily:"system-ui,sans-serif",color:"#253e5d",fontSize:14,lineHeight:1.5},children:[
     m.jsx(NorthsideGoogleSignIn,{account}),
-    m.jsxs("div",{style:{borderTop:"1px solid #dce5f1",paddingTop:13,marginTop:13},children:["New to Northside? ",m.jsx("a",{style:link,href:"https://northsidecollectibles.com/account/login",target:"_blank",rel:"noopener noreferrer",children:"Sign up with Shopify"})," in a new tab. Return here and sign in with the same email."]}),
-    m.jsxs("div",{style:{marginTop:6},children:["",m.jsx("button",{type:"button","aria-expanded":showEmail,style:{...link,background:"none",border:0,cursor:"pointer",padding:"8px 0"},onClick:()=>toggle(!showEmail),children:"Sign in with email"})]}),
-    showEmail&&m.jsx(i.default,{style:{gap:10,paddingTop:10},children:emailForm})
+    m.jsxs("div",{style:{borderTop:"1px solid #dce5f1",paddingTop:13,marginTop:13},children:["No Google account? ",m.jsx("a",{style:link,href:"https://northsidecollectibles.com/account/login",target:"_blank",rel:"noopener noreferrer",children:"Sign up with Shopify"})," in a new tab. Return here and sign in with the same email."]}),
+    m.jsxs("div",{style:{marginTop:6},children:["Already registered? ",m.jsx("button",{type:"button","aria-expanded":showEmail,style:{...link,background:"none",border:0,cursor:"pointer",padding:"8px 0"},onClick:()=>toggle(!showEmail),children:"Sign in with email"})]}),
+    showEmail&&m.jsxs(i.default,{style:{gap:10,paddingTop:10},children:[
+      m.jsx(r.default,{style:C.quiet,children:"Email codes sign you in to an existing Northside account. To create one, use Google or sign up with Shopify first."}),
+      emailForm
+    ]})
   ]});
 }
 `;
 let output=replace(original,'function NorthsideGoogleSignIn(',steps+'function NorthsideGoogleSignIn(');
 output=replace(output,'shape: "rectangular", width: Math.min(360, Math.max(200, container.clientWidth || 300))','shape: "pill", width: Math.min(360, Math.max(200, container.clientWidth || 300))');
 output=replace(output,'return (0,m.jsxs)(i.default, { style: { gap: 10 }, children: [\n    status.state === "loading"',`return m.jsxs("div",{children:[
-  m.jsx(NorthsideSteps,{number:1,title:"Tap the Google button below.",children:
+  m.jsx(NorthsideSteps,{number:1,title:"Sign up or sign in with Google.",children:
     (0,m.jsxs)(i.default, { style: { gap: 10, marginTop:12 }, children: [
     status.state === "loading"`);
 output=replace(output,'status.state === "ready" && (0,m.jsx)(r.default, { style: C.quiet, children: "Or continue with an email code." }),',` ]})}),
@@ -45,7 +48,7 @@ output=replace(output,'style:f.storefrontUi.heading,children:e.sent?"Check your 
 output=replace(output,':"Use the email linked to your Northside customer account."}),!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),e.sent?', '}),e.sent?');
 output=replace(output,':(0,m.jsxs)(m.Fragment,{children:[(0,m.jsx)(r.default,{style:C.strong,children:"Email address"})',':m.jsx(NorthsideSignup,{account:e,emailForm:(0,m.jsxs)(m.Fragment,{children:[(0,m.jsx)(r.default,{style:C.strong,children:"Email address"})');
 output=replace(output,'!l.z.email().safeParse(t).success,onPress:s})]}),e.message?', '!l.z.email().safeParse(t).success,onPress:s})]})}),e.message?');
-output = replace(output,String.raw`account_unavailable:"We couldn\u2019t verify your account automatically. Contact Northside for help with staff review."`, 'account_unavailable:"We couldn’t confirm your account. If you just registered with Shopify, try the same email again. If this continues, ask Northside staff for help."');
+output = replace(output,String.raw`account_unavailable:"We couldn\u2019t verify your account automatically. Contact Northside for help with staff review."`, 'account_unavailable:"We couldn’t match your Northside account. New here? Use Google or sign up with Shopify first. Already registered? Check your email address or ask Northside staff for help."');
 // Keep the guest form available after a rejected email lookup. Leave private
 // reads on the original fail-closed path and retire any rejected code.
 output=replace(output,
@@ -54,6 +57,9 @@ output=replace(output,
 // A failed initial Google configuration request otherwise silently removes the button.
 output=replace(output,'if (status.state === "unavailable") return null;',
   'if (status.state === "unavailable") return m.jsx(c.Button,{appearance:"storefront",secondary:true,label:"Google unavailable. Try again",disabled:account.busy,onPress:()=>{setStatus({state:"checking",message:""});setAttempt(value=>value+1)}});');
+output=replace(output,'Enter the 8-digit code sent to "+t+". It expires in 10 minutes. A new code replaces the previous one.',
+  'Open the newest email sent to "+t+" and enter its 8-digit code here. It expires in 10 minutes. A new code replaces the previous one.');
+output=replace(output,'label:"Use another email",disabled:e.busy', 'label:"Change email or sign up",disabled:e.busy');
 const next = name(sha(output));
 fs.writeFileSync(dir + next,output);
 require('node:child_process').execFileSync(process.execPath,['--check',dir + next]);

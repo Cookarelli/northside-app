@@ -55,3 +55,44 @@ test('Google retry restores the mount point before starting a fresh challenge', 
   const next = render({account:{busy:false}});
   assert.match(JSON.stringify(next),/"ref":/);
 });
+
+test('email login explains registration, submits the latest code and supports returning to signup', {skip:!bundle},()=>{
+  const source=readFileSync(bundle,'utf8');
+  const start=source.indexOf('function NorthsideSignup(');
+  const end=source.indexOf('function NorthsideGoogleSignIn(',start);
+  const form=source.indexOf('function B({s:e})',end);
+  assert(start>0 && end>start && form>end);
+  const jsx=(type,props)=>typeof type==='function'?type(props):({type,...props});
+  const ctx={t:{useState:value=>[value,()=>{}]},m:{jsx,jsxs:jsx,Fragment:'fragment'},
+    r:{default:'text'},o:{default:'input'},i:{default:'view'},c:{Card:'card',Button:'button'},
+    C:{},f:{storefrontUi:{}},NorthsideGoogleSignIn:'google',S:x=>x,
+    l:{z:{email:()=>({safeParse:()=>({success:true})})}}};
+  const render=vm.runInNewContext(source.slice(start,end)+source.slice(form,source.indexOf('function T(',form))+';B',ctx);
+  const calls=[];
+  const account={email:' test@example.invalid ',sent:false,code:'',run:(action,payload)=>calls.push({action,...payload}),
+    setSent:v=>account.sent=v,setCode:v=>account.code=v};
+  const controls=()=>{
+    const items=[];
+    function walk(node){
+      if(Array.isArray(node)) return node.forEach(walk);
+      if(!node || typeof node!=='object') return;
+      items.push(node); walk(node.children);
+    }
+    walk(render({s:account}));
+    return items;
+  };
+  const login=controls();
+  assert(login.some(x=>String(x.children).includes('existing Northside account')));
+  login.find(x=>x.label==='Email me a code').onPress();
+  account.sent=true;
+  const code=controls();
+  assert(code.some(x=>String(x.children).includes('newest email')));
+  assert(code.find(x=>x.label==='Verify code').disabled);
+  code.find(x=>x.type==='input').onChangeText('0123 4567');
+  controls().find(x=>x.label==='Verify code').onPress();
+  assert.deepEqual(calls,[{action:'request',email:'test@example.invalid'},{action:'verify',email:'test@example.invalid',code:'01234567'}]);
+  code.find(x=>x.label==='Change email or sign up').onPress();
+  assert.equal(account.sent,false);
+  assert.equal(account.code,'');
+  assert(controls().some(x=>x.type==='google'));
+});
