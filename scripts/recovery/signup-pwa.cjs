@@ -11,11 +11,40 @@ const replace = (s,from,to) => {
   if (s.split(from).length !== 2) throw Error('Unexpected signup anchor');
   return s.replace(from,()=>to);
 };
-const signup = '(0,m.jsx)("a",{href:"https://northsidecollectibles.com/account/login",target:"_blank",rel:"noopener noreferrer",style:{color:"#0667D8",fontSize:16,fontWeight:700,paddingBlock:12},children:"Create a Northside account with Shopify"})';
-let output = replace(original,'e.sent?"Check your email":"Sign in to Northside"', 'e.sent?"Check your email":"Sign up for an account"');
-output = replace(output,'Use the email linked to your Northside customer account.', 'Tap Google and choose an account to join or sign in.');
-output = replace(output,'!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),e.sent?',
-  '!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),!e.sent&&(0,m.jsxs)(i.default,{children:[(0,m.jsx)(r.default,{style:f.storefrontUi.copy,children:"No Google? Join below."}),'+signup+']}),e.sent?');
+const steps = `
+function NorthsideSteps({number,title,note,children}) {
+  const h=m.jsx;
+  return m.jsxs("div",{style:{position:"relative",borderLeft:number===3?"2px solid transparent":"2px solid #cee5fa",marginLeft:7,paddingLeft:19,paddingBottom:number===3?4:19,fontFamily:"system-ui,sans-serif",color:"#0b2343"},children:[
+    h("span",{"aria-hidden":true,style:{position:"absolute",left:-7,top:3,height:12,width:12,borderRadius:12,background:"#0675df",boxShadow:"0 0 0 4px #e6f3ff"}}),
+    h("div",{style:{color:"#0667be",fontSize:12,fontWeight:800,letterSpacing:1.2,marginBottom:4},children:"STEP "+number}),
+    h("div",{style:{fontWeight:700,fontSize:16,lineHeight:1.35},children:title}),
+    note&&h("div",{style:{marginTop:5,fontSize:14,lineHeight:1.45,color:"#405573"},children:note}),children
+  ]});
+}
+function NorthsideSignup({account,emailForm}){
+  const [showEmail,toggle]=(0,t.useState)(Boolean(account.email));
+  const link={color:"#065fb6",fontWeight:700,textDecoration:"underline",fontSize:14};
+  return m.jsxs("div",{style:{fontFamily:"system-ui,sans-serif",color:"#253e5d",fontSize:14,lineHeight:1.5},children:[
+    m.jsx(NorthsideGoogleSignIn,{account}),
+    m.jsxs("div",{style:{borderTop:"1px solid #dce5f1",paddingTop:13,marginTop:13},children:["No Google account? ",m.jsx("a",{style:link,href:"https://northsidecollectibles.com/account/login",target:"_blank",rel:"noopener noreferrer",children:"Sign up with Shopify"})]}),
+    m.jsxs("div",{style:{marginTop:6},children:["Already a member? ",m.jsx("button",{type:"button","aria-expanded":showEmail,style:{...link,background:"none",border:0,cursor:"pointer",padding:"8px 0"},onClick:()=>toggle(!showEmail),children:"Sign in with email"})]}),
+    showEmail&&m.jsx(i.default,{style:{gap:10,paddingTop:10},children:emailForm})
+  ]});
+}
+`;
+let output=replace(original,'function NorthsideGoogleSignIn(',steps+'function NorthsideGoogleSignIn(');
+output=replace(output,'shape: "rectangular", width: Math.min(360, Math.max(200, container.clientWidth || 300))','shape: "pill", width: Math.min(360, Math.max(200, container.clientWidth || 300))');
+output=replace(output,'return (0,m.jsxs)(i.default, { style: { gap: 10 }, children: [\n    status.state === "loading"',`return m.jsxs("div",{children:[
+  m.jsx(NorthsideSteps,{number:1,title:"Tap the Google button below.",children:
+    (0,m.jsxs)(i.default, { style: { gap: 10, marginTop:12 }, children: [
+    status.state === "loading"`);
+output=replace(output,'status.state === "ready" && (0,m.jsx)(r.default, { style: C.quiet, children: "Or continue with an email code." }),',` ]})}),
+    m.jsx(NorthsideSteps,{number:2,title:"Choose your Google account.",note:"Already shop with us? Use the same email you use at Northside."}),
+    m.jsx(NorthsideSteps,{number:3,title:"Tap Continue if prompted.",note:"Once you’re signed in, you’re all set!"}),`);
+output=replace(output,'style:f.storefrontUi.heading,children:e.sent?"Check your email":"Sign in to Northside"}),(0,m.jsx)(r.default,{style:f.storefrontUi.copy,children:e.sent?', 'style:{fontSize:25,fontWeight:"800",color:"#0b2343",letterSpacing:-0.7},children:e.sent?"Check your email":"Sign up for an account"}),e.sent&&(0,m.jsx)(r.default,{style:f.storefrontUi.copy,children:');
+output=replace(output,':"Use the email linked to your Northside customer account."}),!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),e.sent?', '}),e.sent?');
+output=replace(output,':(0,m.jsxs)(m.Fragment,{children:[(0,m.jsx)(r.default,{style:C.strong,children:"Email address"})',':m.jsx(NorthsideSignup,{account:e,emailForm:(0,m.jsxs)(m.Fragment,{children:[(0,m.jsx)(r.default,{style:C.strong,children:"Email address"})');
+output=replace(output,'!l.z.email().safeParse(t).success,onPress:s})]}),e.message?', '!l.z.email().safeParse(t).success,onPress:s})]})}),e.message?');
 output = replace(output,String.raw`account_unavailable:"We couldn\u2019t verify your account automatically. Contact Northside for help with staff review."`, 'account_unavailable:"We couldn’t confirm your account. New customers can register with Shopify below. If you already have an account, ask Northside staff for help."');
 const next = name(sha(output));
 fs.writeFileSync(dir + next,output);
