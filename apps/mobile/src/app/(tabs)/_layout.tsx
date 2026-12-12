@@ -20,7 +20,9 @@ export default function TabLayout() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: storefront.colors.activeTab,
-        tabBarInactiveTintColor: storefront.colors.inverseAccent,
+        tabBarActiveBackgroundColor: storefront.colors.selected,
+        tabBarItemStyle: { borderRadius: storefront.radius.button },
+        tabBarInactiveTintColor: "#B6C1CE",
         tabBarStyle: {
           backgroundColor: storefront.colors.hero,
           borderTopColor: storefront.colors.inverseDivider,

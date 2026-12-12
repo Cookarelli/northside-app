@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { AppState, Text } from "react-native";
+import { AppState, StyleSheet, Text, View } from "react-native";
+import { storefront } from "../../theme";
 import { maxConsignmentAdvancePercent } from "@northside/customer-contracts/service-requests";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
 import { ActionLink, Button, Card } from "../../components/Controls";
@@ -154,21 +155,22 @@ function ConnectedWalletScreen() {
         />
       ) : wallet?.status === "ready" && fresh ? (
         <>
-          <Card appearance="storefront">
+          <View style={styles.membership}>
+            <Text style={styles.brand}>MEMBER BALANCE</Text>
             {!internalWalletQa && (
-              <Text style={ui.heading}>{wallet.tier ?? "Tier not available"}</Text>
+              <Text style={styles.tier}>{wallet.tier ?? "Tier not available"}</Text>
             )}
-            <Text style={ui.heading}>
+            <Text style={styles.balance}>
               {wallet.available.toLocaleString("en-US")} available points
             </Text>
-            <Text style={ui.copy}>
+            <Text style={styles.detail}>
               Ledger balance: {wallet.balance.toLocaleString("en-US")} · Held:{" "}
               {wallet.held.toLocaleString("en-US")}
             </Text>
             {wallet.balance < 0 && (
-              <Text style={ui.copy}>Your ledger balance is under review.</Text>
+              <Text style={styles.detail}>Your ledger balance is under review.</Text>
             )}
-          </Card>
+          </View>
           {internalWalletQa && (
             <>
               <Text accessibilityRole="header" style={ui.heading}>Recent points activity</Text>
@@ -281,3 +283,23 @@ function ConnectedWalletScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  membership: {
+    backgroundColor: storefront.colors.panel,
+    borderRadius: storefront.radius.card,
+    borderTopWidth: 4,
+    borderTopColor: storefront.colors.cyan,
+    padding: 20,
+    gap: 12,
+  },
+  brand: { ...storefront.type.eyebrow, color: storefront.colors.cyan },
+  tier: { ...storefront.type.button, color: storefront.colors.white },
+  balance: {
+    ...storefront.type.pageTitle,
+    fontFamily: storefront.displayFamily,
+    fontVariant: ["tabular-nums"],
+    color: storefront.colors.white,
+  },
+  detail: { ...storefront.type.body, color: storefront.colors.inverseBody },
+});

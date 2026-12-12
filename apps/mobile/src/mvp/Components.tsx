@@ -127,7 +127,7 @@ export function ProductTile({
           <Text
             style={[
               styles.price,
-              appearance === "storefront" && styles.storefrontTitle,
+              appearance === "storefront" && styles.storefrontPrice,
             ]}
           >
             From {money(product.minVariantPrice.amountCents)}
@@ -220,28 +220,37 @@ export const storefrontUi = StyleSheet.create({
     flexShrink: 1,
   },
   selected: {
-    backgroundColor: storefront.colors.hero,
-    borderColor: storefront.colors.hero,
+    backgroundColor: storefront.colors.selected,
+    borderColor: storefront.colors.cyan,
   },
   selectedLabel: { color: storefront.colors.white },
 });
 
 const styles = StyleSheet.create({
   storefrontProduct: {
+    backgroundColor: storefront.colors.panel,
     borderRadius: storefront.radius.card,
-    borderColor: storefront.colors.border,
+    borderColor: storefront.colors.inverseDivider,
+  },
+  storefrontPrice: {
+    color: storefront.colors.cyan,
+    fontFamily: storefront.fontFamily,
+    fontVariant: ["tabular-nums"],
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: storefront.colors.inverseBorder,
   },
   storefrontTag: {
-    color: storefront.colors.accent,
+    color: storefront.colors.cyan,
     fontFamily: storefront.fontFamily,
   },
   storefrontTitle: {
-    color: storefront.colors.ink,
+    color: storefront.colors.white,
     fontFamily: storefront.fontFamily,
   },
   storefrontImage: { backgroundColor: storefront.colors.surface },
   storefrontMuted: {
-    color: storefront.colors.body,
+    color: storefront.colors.inverseBody,
     fontFamily: storefront.fontFamily,
   },
   product: {

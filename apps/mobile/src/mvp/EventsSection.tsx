@@ -76,7 +76,7 @@ function EventCard({ event }: { event: Event }) {
       <Text accessibilityRole="header" style={styles.heading}>
         {event.title}
       </Text>
-      <Text style={styles.copy}>{event.dateLabel}</Text>
+      <Text style={styles.date}>{event.dateLabel}</Text>
       {event.location && <Text style={styles.copy}>{event.location}</Text>}
       {event.description && (
         <Text style={styles.copy}>{event.description}</Text>
@@ -87,6 +87,7 @@ function EventCard({ event }: { event: Event }) {
 
 const styles = StyleSheet.create({
   section: { gap: 16 },
+  date: { ...storefront.type.button, color: storefront.colors.accent },
   heading: {
     fontFamily: storefront.fontFamily,
     fontSize: 21,

@@ -49,6 +49,9 @@ const categoryKey = (value: string) =>
 const storeAddress = "6800 Forest Hills Road, Suite 3, Loves Park, IL 61111";
 
 export default function HomeScreen() {
+  const now = Date.now();
+  const openingDay = now >= Date.parse("2026-12-12T00:00:00-06:00") &&
+    now < Date.parse("2026-12-13T00:00:00-06:00");
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const lounge = useRef<ComponentRef<typeof View>>(null);
   const events = useRef<ComponentRef<typeof View>>(null);
@@ -134,6 +137,19 @@ export default function HomeScreen() {
         <Text style={styles.caption}>FOR THE LOVE OF THE COLLECTION</Text>
       }
     >
+      {openingDay && (
+        <View style={styles.opening}>
+          <Text style={styles.inverseEyebrow}>DEC 12 · 2 PM CT</Text>
+          <Text accessibilityRole="header" style={styles.loungeTitle}>GRAND OPENING</Text>
+          <Text style={styles.inverseCopy}>Pick up your free passport at the welcome desk and collect six stamps.</Text>
+          <ExternalAction
+            appearance="storefront"
+            onDark
+            label="Explore the six stations"
+            url="https://northsidecollectibles.com/pages/grand-opening"
+          />
+        </View>
+      )}
       {guestRelease && (
         <Card appearance="storefront">
           <Text style={styles.copy}>
@@ -359,7 +375,7 @@ export default function HomeScreen() {
           // eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro bundles static image resources through require.
           source={require("../../../assets/home/northside-lounge-bar.webp")}
         />
-        <Text style={styles.inverseEyebrow}>THE NORTHSIDE SPORTS LOUNGE</Text>
+        <Text style={styles.inverseEyebrow}>CARDS. COLLECTIBLES. COMMUNITY.</Text>
         <Text accessibilityRole="header" style={styles.loungeTitle}>
           THE NORTHSIDE{"\n"}
           <Text style={styles.cyan}>SPORTS LOUNGE</Text>
@@ -367,10 +383,16 @@ export default function HomeScreen() {
         <Text style={styles.inverseCopy}>
           {"Great cards. Good company.\nMake yourself at home at Northside."}
         </Text>
+        <ExternalAction
+          appearance="storefront"
+          onDark
+          label="View lounge menu"
+          url="https://northsidecollectibles.com/pages/northside-lounge-menu"
+        />
         <Button
           appearance="storefront"
           inverse
-          label="See what’s happening"
+          label="Upcoming events"
           onPress={() => scrollToSection(events.current)}
         />
       </View>
@@ -484,6 +506,14 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     color: storefront.colors.white,
   },
+  opening: {
+    backgroundColor: storefront.colors.panel,
+    borderRadius: storefront.radius.card,
+    borderLeftWidth: 4,
+    borderLeftColor: storefront.colors.cyan,
+    padding: 20,
+    gap: 12,
+  },
   lounge: {
     backgroundColor: storefront.colors.hero,
     marginHorizontal: -24,
@@ -492,7 +522,7 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
     gap: 24,
     borderBottomWidth: 3,
-    borderBottomColor: storefront.colors.electricBlue,
+    borderBottomColor: storefront.colors.cyan,
   },
   inverseEyebrow: {
     ...storefront.type.eyebrow,

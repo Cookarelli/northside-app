@@ -1771,6 +1771,18 @@ describe("customer mobile MVP with simulated services", () => {
       screen.getByRole("radio", { name: /Parallel/, checked: true }),
     ).toBeVisible();
   });
+  it("opens the published lounge menu from Home", async () => {
+    const open = jest.spyOn(WebBrowser, "openBrowserAsync").mockResolvedValue({
+      type: WebBrowser.WebBrowserResultType.OPENED,
+    });
+    try {
+      await renderApp(harness(), "/");
+      await fireEvent.press(await screen.findByRole("button", { name: "View lounge menu" }));
+      expect(open).toHaveBeenCalledWith("https://northsidecollectibles.com/pages/northside-lounge-menu");
+    } finally {
+      open.mockRestore();
+    }
+  });
   it("Home renders approved merchandise, verified events and the confirmed Northside address", async () => {
     const h = harness();
     await renderApp(h, "/");

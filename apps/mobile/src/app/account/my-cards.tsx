@@ -276,7 +276,7 @@ function MyCardsContent({ identity }: { identity: string }) {
                   <Text accessibilityRole="header" style={styles.title}>
                     {card.title}
                   </Text>
-                  <Text style={styles.copy}>{card.status}</Text>
+                  <Text style={styles.status}>{card.status}</Text>
                   <Text style={styles.copy}>
                     Updated {when(card.updatedAt)}
                   </Text>
@@ -305,7 +305,7 @@ function MyCardsContent({ identity }: { identity: string }) {
               <Text accessibilityRole="header" style={styles.title}>
                 {detail.card.title}
               </Text>
-              <Text style={styles.copy}>{detail.card.status}</Text>
+              <Text style={styles.status}>{detail.card.status}</Text>
               <Text style={styles.copy}>
                 Drop-off date: {detail.card.receivedDate ?? "Not recorded"}
               </Text>
@@ -489,6 +489,16 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontFamily: storefront.fontFamily,
     color: storefront.colors.ink,
+  },
+  status: {
+    ...storefront.type.button,
+    color: storefront.colors.cyan,
+    backgroundColor: storefront.colors.selected,
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: storefront.radius.button,
   },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   choice: { flex: 1, minWidth: 130 },
