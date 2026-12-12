@@ -1,6 +1,6 @@
 {
   "release": "2026-12-11-annual-v1",
-  "status": "Production loyalty activation and email login repaired and verified. Google server/gateway/UI code deployed with Google disabled pending Web Client ID and owner schema migration.",
+  "status": "Production loyalty activation and email login repaired and verified. Google Web client is External/In production, schema migration verified, Google-enabled API and Wallet gateway/UI deployed. Live official Google button verified; real Google identity completion awaits local Chrome account selection.",
   "businessRules": {
     "qualification": "Rolling one calendar year in America/Chicago, starting no earlier than enrollment",
     "automaticTiers": [
@@ -28,8 +28,8 @@
   },
   "backend": {
     "project": "prj_ew70zOV4frVoFmU5nfljsNDoxHbZ",
-    "deployment": "dpl_BY4hvhKH5KmFwg8ZQhd5eDtsyYR5",
-    "url": "https://northside-customer-pilot-k3u7gyg8p-northside-collectibles.vercel.app",
+    "deployment": "dpl_CTF7dpAySL2nzBjtExr3efAptQy5",
+    "url": "https://northside-customer-pilot-9axa44rep-northside-collectibles.vercel.app",
     "originalSourceSha1": "1e5cc8536b70c161f9b75cd670e9c90371a7182c",
     "patchedSourceSha1": "d02f53fd1118b87a7152a2a561f3f3ecc55e27a5",
     "rollbackDeployment": "dpl_CWT3CxTtNxfomZbsjUbTiBe6bXTV",
@@ -38,12 +38,13 @@
     "loyaltyLevels": true,
     "unauthenticatedDirectAccountStatus": 403,
     "googleChecks": 28,
-    "googleSignInConfigured": false,
-    "googleRelease": "2026-12-11-gis-v1"
+    "googleSignInConfigured": true,
+    "googleRelease": "2026-12-11-gis-v1",
+    "previousGoogleDisabledDeployment": "dpl_BY4hvhKH5KmFwg8ZQhd5eDtsyYR5"
   },
   "frontend": {
     "project": "prj_ScfAEVU2yvHdbJHuBANsgCTO4RRg",
-    "deployment": "dpl_3bCokiSqh4NcVyhmU8CYwVH7rVvV",
+    "deployment": "dpl_9P2chSSZUhH8ykHFxd5WUFYRPDgn",
     "url": "https://northside-guest-pwa-preview.vercel.app/wallet",
     "commonAsset": "/_expo/static/js/web/__common-07c69e01e22647505723fb637d70e601.js",
     "commonSha1": "abd33ca1d749c51368bc5eeb99a133eda1edc8d8",
@@ -54,9 +55,11 @@
     "unauthenticatedAccountResult": {
       "state": "guest"
     },
-    "uniqueUrl": "https://northside-guest-pwa-preview-3t45bn83v-northside-collectibles.vercel.app",
+    "uniqueUrl": "https://northside-guest-pwa-preview-7847tyl9s-northside-collectibles.vercel.app",
     "gatewaySha1": "523359bc1c804fb95c910d6166d07f6dbbd8ddb2",
-    "integrationChecks": 31
+    "integrationChecks": 31,
+    "previousGoogleDisabledDeployment": "dpl_3bCokiSqh4NcVyhmU8CYwVH7rVvV",
+    "apiOrigin": "https://northside-customer-pilot-9axa44rep-northside-collectibles.vercel.app"
   },
   "verificationLimits": [
     "No customer balances or historical ledger entries were adjusted.",
@@ -64,7 +67,8 @@
     "Physical POS earning/refunds/redemption were deferred by the user.",
     "The pwa_spend writer and its food/beverage rules remain unverified. The display fix does not demonstrate live awarding.",
     "The optional level SQL lookup uses a savepoint so unavailable levels do not abort account reads or enrollment.",
-    "Google sign-in has not been enabled or tested with a real Google identity. Its schema migration has not been applied."
+    "Google sign-in is enabled and the official button renders, but a real Google identity has not yet completed the login and reload test.",
+    "Google brand verification has not been submitted. Production audience is External; the requested identity data are only name, email and profile."
   ],
   "rootCause": "The global public release guard required NORTHSIDE_PWA_LEVELS=0. Enabling it caused release_unavailable on all backend routes. The corrected guard permits only0/1 while preserving other release and authorization requirements.",
   "sourcePatchCommit": "086c42779a1802e7e4bed20128af00a4238d036f",
@@ -82,17 +86,65 @@
     "reloadAfterGoogleDisabledDeployment": "passed; existing account, balance and tier remained visible with new 07c69e asset loaded"
   },
   "google": {
-    "enabled": false,
+    "enabled": true,
     "serverBuildTestsPassed": 28,
     "frontendTestsPassed": 8,
-    "ownerMigrationApplied": false,
+    "ownerMigrationApplied": true,
     "migrationPath": "supabase/migrations/20261212055144_pwa_google_auth_aliases.sql",
     "migrationSha256": "7af6fb874416c733a82421b31bdb05611b1105f4d5cf13f318f5f6574df80b15",
-    "publicWebClientConfigured": false,
-    "liveSignInTest": "pending configuration and owner migration",
+    "publicWebClientConfigured": true,
+    "liveSignInTest": "Official Google button rendered on stable Wallet. Browser-controlled click left the page unchanged with no accounts.google.com tab exposed; native Chrome account selection/manual completion pending. No completed Google login claimed.",
     "authorizedOrigin": "https://northside-guest-pwa-preview.vercel.app",
     "frontendDeployed": true,
     "serverDeployed": true,
-    "publicGatewayDeployed": true
+    "publicGatewayDeployed": true,
+    "migrationPostcheck": {
+      "count": 8,
+      "allChecksPassed": true,
+      "failedChecks": null
+    },
+    "googleCloud": {
+      "projectId": "northside-loyalty-rewards",
+      "projectNumber": "470944458291",
+      "clientId": "470944458291-j73ps1leio398vblooi8j1pm7lqd3jgr.apps.googleusercontent.com",
+      "ownerAccount": "info@northsidecollectibles.com",
+      "name": "Northside Wallet Web",
+      "type": "Web application",
+      "javascriptOrigins": [
+        "https://northside-guest-pwa-preview.vercel.app"
+      ],
+      "redirectUris": [],
+      "createdAndListed": true,
+      "consoleUrl": "https://console.cloud.google.com/auth/clients?authuser=1&project=northside-loyalty-rewards",
+      "audience": "External",
+      "publishingStatus": "In production",
+      "homepage": "https://northsidecollectibles.com",
+      "privacyPolicy": "https://northsidecollectibles.com/policies/privacy-policy",
+      "authorizedDomains": [
+        "northside-guest-pwa-preview.vercel.app",
+        "northsidecollectibles.com"
+      ],
+      "productionClientEnvId": "d0KcNqTcAjFXGz9U"
+    },
+    "backendDeployedAt": "2026-12-12T06:57:52.893Z",
+    "officialGoogleButtonVerified": true,
+    "interfaceEmailFallbackVerified": true,
+    "postcheckUrl": "https://supabase.com/dashboard/project/nrsuosydvjqovrevmych/sql/21e0a05c-bd78-4969-a66f-4c4441a25a09",
+    "frontendDeployedAt": "2026-12-12T06:58:17.748Z",
+    "sourceRequests": {
+      "backend": {
+        "path": "docs/launch/google-live-backend-request.json",
+        "sha256": "d831e09385093501acbfdb5a0857477a2ba31702bf8377d957254aa68e65a180",
+        "fileCount": 16,
+        "forceNewAtExecution": "1"
+      },
+      "frontend": {
+        "path": "docs/launch/google-live-frontend-request.json",
+        "sha256": "c45a250dbe87e0e552982103c67f79ecd96cb16187987c5e7383a44b9ce46dce",
+        "fileCount": 90
+      }
+    },
+    "billingActivated": false,
+    "clientSecretNeededOrCopied": false
   }
 }

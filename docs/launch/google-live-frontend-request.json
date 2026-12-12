@@ -1,0 +1,379 @@
+{
+  "teamId": "team_QcKwT24v1ZlEYzSdLCC6ocGz",
+  "forceNew": "1",
+  "requestBody": {
+    "name": "northside-guest-pwa-preview",
+    "project": "prj_ScfAEVU2yvHdbJHuBANsgCTO4RRg",
+    "target": "production",
+    "files": [
+      {
+        "file": "apps/customer/_expo/static/js/web/+not-found-698eec73c467b9150b50096a13274dea.js",
+        "sha": "eb21bbb9b560da166f74f6874a2f644d4a9a5230"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/[handle]-adfdde56955160087840fcb0589a0186.js",
+        "sha": "3f1c3ed7592ccfef655b6e9e72dc14a588c24beb"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/__common-0264123c96438ca479bc9c7c8e0c45ec.js",
+        "sha": "2f5035b344f1c8da691dcdb0fd6edabae12dd1ff"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/__expo-metro-runtime-8c088df87a31e4e6accd81c554ec290d.js",
+        "sha": "481f1cd0980a953b8362f37b55217fd7c89df9c0"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/_layout-5103a196fcd01df845685bcebf9cf4bd.js",
+        "sha": "d4e2c69ae2bcd40f2cafdbc18738105afb17780d"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/_layout-e32285edda8dbb7410fea1056dd8d93e.js",
+        "sha": "d4ba1efcc97afe11a637ed23d96d368f79871261"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/account-6ab17744fd6846a951cb0632a5cf4fde.js",
+        "sha": "8ac45ad9af52e5e550aec913fa04ba47710ee726"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/entry-bc4466113e58471505f7e0cb6c4cbe1d.js",
+        "sha": "637b8ad23f155eed33cd1c60dec2a9aeae8ad161"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/events-7ecfddcd8da953c6b8dd89e04ad28965.js",
+        "sha": "1baed397f20d395ee55b98af0477acc9a53f727f"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/index-825d03e0955fe4b3d966baf20bd71b79.js",
+        "sha": "40c28fb6d08f5f15914bd5c1edf8f8aeb94a64d2"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/index-8900f6eaf49655da6330deacfc2ed4c9.js",
+        "sha": "be48e186be19b4ef4baef66476a433faaf24ca8c"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/index-c2028c9b38ac9a171c325b89ada469f5.js",
+        "sha": "a9cb67a991b0414451cb2de76fba4d96167ab293"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/my-cards-85ff8fee37dbd8ca3a7ddfd32e6118c8.js",
+        "sha": "f29b541dd945c9f19845f2f52e3058f051865f00"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/privacy-0916455a6ab19232563a39200952df5e.js",
+        "sha": "e85d445c7e18ced05eab3e62e140ff2760787fd9"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/return-c27a95fb33a39a985a230eef617d78a9.js",
+        "sha": "90cd626b8e0dd898200d1e7b7567eefc01d9151f"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/scan-2c30d84c17ac910cb0c6d99b47149d12.js",
+        "sha": "4f7d7da5cd879cc5506094da436ecccd22dafa87"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/service-requests-a45799d74c1b55704fab2c66b7b906c2.js",
+        "sha": "05ffce3360580bf76eee8a4a0082e24a637f0f26"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/shop-154eafee2c706413ae21237f5d294024.js",
+        "sha": "d4bee0a366a655a6b0eac7a2115c96fcedfda763"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/shop-cart-e3ff748b35bdf1e22010b192cfac6dcd.js",
+        "sha": "b23cd4a1fda180af5ff2797e83da46a6e53de227"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/wallet-da4475c9d7d2ed430fb20da247e9d805.js",
+        "sha": "8c3b822b4fb97acdacd12ee22f4f59e1c04bfc77"
+      },
+      {
+        "file": "apps/customer/api/browse.mjs",
+        "sha": "7ff7c4f265f1e624842d2fc716749817bf5de2ba"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/arrow_down.017bc6ba3fc25503e5eb5e53826d48a8.png",
+        "sha": "3240289c7a047a088d3f7cb985c889353e08d5f6"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/error.d1ea1496f9057eb392d5bbf3732a61b7.png",
+        "sha": "cbd1d1ec87af382f8fe9df47ec935124df3619d2"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/file.19eeb73b9593a38f8e9f418337fc7d10.png",
+        "sha": "035bcb691dba22ab62ec8d48c17f2c77c4000794"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/forward.d8b800c443b8972542883e0b9de2bdc6.png",
+        "sha": "9a9dbdd9fa6a7d628313066f09c661fc2688f09a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/pkg.ab19f4cbc543357183a20571f68380a3.png",
+        "sha": "607d61bf566e70355f237e8d1ee24ae4e6b8b79b"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/back-icon-mask.0a328cd9c1afd0afe8e3b1ec5165b1b4.png",
+        "sha": "a1744b39a0eda025e4c8b572c6fd019e18607bb8"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png",
+        "sha": "185ebe3c181b720dbcf46bc6c12f529edc384131"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55.png",
+        "sha": "2958c643482f074764f9d3c9453fbae5c46d578a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png",
+        "sha": "2d503d58f6f9b3484e444e7b5480a362f15c4d1a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@3x.png",
+        "sha": "b5718082c5e9687ab51045c16bbb52e2e13c05ef"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@4x.png",
+        "sha": "71f3c7292b8c5ea3a175488577b938a84bb3ff53"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7.png",
+        "sha": "f12b4590aed6662658c03a876ebac07f3ade8407"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@2x.png",
+        "sha": "3c7ec73d74742832ab10010dc827bf8c40e31050"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@3x.png",
+        "sha": "cc58502572586a5b03253d55363e2b7189d6488f"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@4x.png",
+        "sha": "5ea9fc3567d15e3e22394bdc4b6c60e61090317a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/search-icon.286d67d3f74808a60a78d3ebf1a5fb57.png",
+        "sha": "d40765c8ea784e4c922a2354ad7df6d876c343ba"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/sitemap.412dd9275b6b48ad28f5e3d81bb1f626.png",
+        "sha": "ccf9b4f51655343bd4469cc6451bd266a316691a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/unmatched.20e71bdf79e3a97bf55fd9e164041578.png",
+        "sha": "8809557324fba29beced8cbe01b3e7b35f8b8c0a"
+      },
+      {
+        "file": "apps/customer/assets/assets/brand/northside-logo.b59b2bbddc437c5bcb9f43366ce1aaa9.png",
+        "sha": "65099c483d684f02285bcd7c2393f5e545ce6ea6"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/entertainment.3dd8059e8bc5b1a13941ea92b0733111.webp",
+        "sha": "a89510b06694773e3b37d53bde51450e323b9aca"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/northside-led-wall.a239fc8791b22e332b8487ea5f45ffaa.webp",
+        "sha": "75491271e8831928eeee20515153e423d0906b6b"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/northside-lounge-bar.1f45797f20d788298d65b8906556c47b.webp",
+        "sha": "f8fbee20665c374689df48b12e746d87a39961db"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/pokemon.2f1d7531f0cd20aab581f8d9dfd30d29.webp",
+        "sha": "96f3aba759952d43b109092a6e9942cd42a3f8e6"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/sports.e13a0bbae4b5186c9fcfaffd1337bbf2.webp",
+        "sha": "91dc366805e60940f8ddf17c9c0812456748613c"
+      },
+      {
+        "file": "apps/customer/expo-ui/arrow_down.017bc6ba3fc25503e5eb5e53826d48a8.png",
+        "sha": "3240289c7a047a088d3f7cb985c889353e08d5f6"
+      },
+      {
+        "file": "apps/customer/expo-ui/error.d1ea1496f9057eb392d5bbf3732a61b7.png",
+        "sha": "cbd1d1ec87af382f8fe9df47ec935124df3619d2"
+      },
+      {
+        "file": "apps/customer/expo-ui/file.19eeb73b9593a38f8e9f418337fc7d10.png",
+        "sha": "035bcb691dba22ab62ec8d48c17f2c77c4000794"
+      },
+      {
+        "file": "apps/customer/expo-ui/forward.d8b800c443b8972542883e0b9de2bdc6.png",
+        "sha": "9a9dbdd9fa6a7d628313066f09c661fc2688f09a"
+      },
+      {
+        "file": "apps/customer/expo-ui/pkg.ab19f4cbc543357183a20571f68380a3.png",
+        "sha": "607d61bf566e70355f237e8d1ee24ae4e6b8b79b"
+      },
+      {
+        "file": "apps/customer/expo-ui/back-icon-mask.0a328cd9c1afd0afe8e3b1ec5165b1b4.png",
+        "sha": "a1744b39a0eda025e4c8b572c6fd019e18607bb8"
+      },
+      {
+        "file": "apps/customer/expo-ui/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png",
+        "sha": "185ebe3c181b720dbcf46bc6c12f529edc384131"
+      },
+      {
+        "file": "apps/customer/expo-ui/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55.png",
+        "sha": "2958c643482f074764f9d3c9453fbae5c46d578a"
+      },
+      {
+        "file": "apps/customer/expo-ui/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png",
+        "sha": "2d503d58f6f9b3484e444e7b5480a362f15c4d1a"
+      },
+      {
+        "file": "apps/customer/expo-ui/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@3x.png",
+        "sha": "b5718082c5e9687ab51045c16bbb52e2e13c05ef"
+      },
+      {
+        "file": "apps/customer/expo-ui/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@4x.png",
+        "sha": "71f3c7292b8c5ea3a175488577b938a84bb3ff53"
+      },
+      {
+        "file": "apps/customer/expo-ui/close-icon.808e1b1b9b53114ec2838071a7e6daa7.png",
+        "sha": "f12b4590aed6662658c03a876ebac07f3ade8407"
+      },
+      {
+        "file": "apps/customer/expo-ui/close-icon.808e1b1b9b53114ec2838071a7e6daa7@2x.png",
+        "sha": "3c7ec73d74742832ab10010dc827bf8c40e31050"
+      },
+      {
+        "file": "apps/customer/expo-ui/close-icon.808e1b1b9b53114ec2838071a7e6daa7@3x.png",
+        "sha": "cc58502572586a5b03253d55363e2b7189d6488f"
+      },
+      {
+        "file": "apps/customer/expo-ui/close-icon.808e1b1b9b53114ec2838071a7e6daa7@4x.png",
+        "sha": "5ea9fc3567d15e3e22394bdc4b6c60e61090317a"
+      },
+      {
+        "file": "apps/customer/expo-ui/search-icon.286d67d3f74808a60a78d3ebf1a5fb57.png",
+        "sha": "d40765c8ea784e4c922a2354ad7df6d876c343ba"
+      },
+      {
+        "file": "apps/customer/expo-ui/sitemap.412dd9275b6b48ad28f5e3d81bb1f626.png",
+        "sha": "ccf9b4f51655343bd4469cc6451bd266a316691a"
+      },
+      {
+        "file": "apps/customer/expo-ui/unmatched.20e71bdf79e3a97bf55fd9e164041578.png",
+        "sha": "8809557324fba29beced8cbe01b3e7b35f8b8c0a"
+      },
+      {
+        "file": "apps/customer/index.html",
+        "sha": "cc749a04c8a69fb4fab86dece816da1c336dc5cd"
+      },
+      {
+        "file": "apps/customer/install.html",
+        "sha": "105056f30f4164e5c96348f08d3fa5956946e4c6"
+      },
+      {
+        "file": "apps/customer/lib/google-config.mjs",
+        "sha": "bc057acea546bf6d5582d7a0760290356328db0f"
+      },
+      {
+        "file": "apps/customer/lib/google-gateway.mjs",
+        "sha": "19921f0670425c96d30483ec24f0e83465c9a46d"
+      },
+      {
+        "file": "apps/customer/lib/google-gateway.test.mjs",
+        "sha": "0238b90fcffd49cb515758635e8d723c585c9f8b"
+      },
+      {
+        "file": "apps/customer/loyalty-build.cjs",
+        "sha": "e333220df6f3407b4a062fc54eb5e653d4bf642a"
+      },
+      {
+        "file": "apps/customer/loyalty-release/files.json",
+        "sha": "351177ea30539e839cf198c21fc18d8d9be3080f"
+      },
+      {
+        "file": "apps/customer/loyalty-release/manifest.json",
+        "sha": "867b7a15f69ad96b1ad24dfb9f4821128092968b"
+      },
+      {
+        "file": "apps/customer/loyalty-release/patch-google-gateway.cjs",
+        "sha": "db28877643fae08c95597c090760b40570efd6ef"
+      },
+      {
+        "file": "apps/customer/manifest.webmanifest",
+        "sha": "910b145c9983bdfa629646c5652576bbfaaa299e"
+      },
+      {
+        "file": "apps/customer/northside-logo.svg",
+        "sha": "042754204ad45a86ad57521920debe497e407505"
+      },
+      {
+        "file": "apps/customer/package.json",
+        "sha": "030e3fedaec1c08647763903689fc59ccddf14c6"
+      },
+      {
+        "file": "apps/customer/pwa-init.js",
+        "sha": "4e7c2a21b568ef1190cb818dfa514e839d8d1642"
+      },
+      {
+        "file": "apps/customer/pwa/icon-180.png",
+        "sha": "8bb99b4e7f8105eb6fb7d04ff6bddd8382383b3f"
+      },
+      {
+        "file": "apps/customer/pwa/icon-192.png",
+        "sha": "cc99d612cd7ff44dfda1007a7263f036d5e72c95"
+      },
+      {
+        "file": "apps/customer/pwa/icon-512.png",
+        "sha": "373cd525eb43fc2dab59985a8e86724c682dba0a"
+      },
+      {
+        "file": "apps/customer/pwa/offline.css",
+        "sha": "5c71e47c9afecd2d5aabc87c53037526ced84782"
+      },
+      {
+        "file": "apps/customer/pwa/offline.html",
+        "sha": "1b25a84dd71dd7cfaafbe3818083d0048784b804"
+      },
+      {
+        "file": "apps/customer/scanner-decoder-worker.js",
+        "sha": "b7abcd87d503dc4026cd4983b473385c28b95697"
+      },
+      {
+        "file": "apps/customer/sw.js",
+        "sha": "b98dfbacbbb072406b27f5736df501c18a61e0cf"
+      },
+      {
+        "file": "apps/customer/vercel.json",
+        "sha": "81b7632dbd196b0afe245680e8e4c2049199606a"
+      },
+      {
+        "file": "apps/customer/zxing-browser-LICENSE.txt",
+        "sha": "191f87cb7609308eb3ee3a0937e7fa7c4d46f68d"
+      },
+      {
+        "file": "apps/customer/zxing-browser.min.js",
+        "sha": "1533b4ffcee9961afbf906fb62a1abf9aa8e680d"
+      },
+      {
+        "file": "apps/customer/zxing-library-LICENSE.txt",
+        "sha": "48e7f48194a9f1010b1773580b3c56579f96cc70"
+      },
+      {
+        "file": "apps/customer/zxing-wasm-LICENSE.txt",
+        "sha": "9cc2db6a7e67644c0f4d3d3ee1ff5e9e89cb2166"
+      },
+      {
+        "file": "apps/customer/zxing-wasm-reader.js",
+        "sha": "7c720e806bb637534a622569c787068d03ca7287"
+      },
+      {
+        "file": "apps/customer/zxing_reader.wasm",
+        "sha": "0f363d596dc5570a3774823ba4cad995e53e3ae3"
+      }
+    ],
+    "projectSettings": {
+      "rootDirectory": "apps/customer",
+      "framework": null,
+      "buildCommand": "node loyalty-build.cjs",
+      "installCommand": "",
+      "outputDirectory": "public",
+      "nodeVersion": "24.x"
+    }
+  }
+}
