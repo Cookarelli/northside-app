@@ -1,0 +1,80 @@
+{
+  "deploymentId": "dpl_CTF7dpAySL2nzBjtExr3efAptQy5",
+  "projectId": "prj_ew70zOV4frVoFmU5nfljsNDoxHbZ",
+  "teamId": "team_QcKwT24v1ZlEYzSdLCC6ocGz",
+  "context": {
+    "totalFiles": 17,
+    "returnedFiles": 17,
+    "truncated": false
+  },
+  "files": [
+    {
+      "path": "src/apps/customer/api/handler.mjs",
+      "uid": "1e5cc8536b70c161f9b75cd670e9c90371a7182c"
+    },
+    {
+      "path": "src/apps/customer/index.html",
+      "uid": "67faa8efab24a808d4ab59ac4aba71f63dd342ca"
+    },
+    {
+      "path": "src/apps/customer/lib/google-account.mjs",
+      "uid": "162d83f656bc6ce44a840f34166bc05ebd7be78c"
+    },
+    {
+      "path": "src/apps/customer/lib/google-account.test.mjs",
+      "uid": "61f7a9327a907accf7f57198217de19dceb45ae7"
+    },
+    {
+      "path": "src/apps/customer/lib/google-config.mjs",
+      "uid": "bc057acea546bf6d5582d7a0760290356328db0f"
+    },
+    {
+      "path": "src/apps/customer/lib/google-gateway.mjs",
+      "uid": "19921f0670425c96d30483ec24f0e83465c9a46d"
+    },
+    {
+      "path": "src/apps/customer/lib/google-gateway.test.mjs",
+      "uid": "0238b90fcffd49cb515758635e8d723c585c9f8b"
+    },
+    {
+      "path": "src/apps/customer/lib/google-identity.crypto.test.mjs",
+      "uid": "f02974e3301972efe55b2a99221c8b904fe4076a"
+    },
+    {
+      "path": "src/apps/customer/lib/google-identity.mjs",
+      "uid": "4feab2bfb76cb55cc3ed42e0e7bebda886dd10fb"
+    },
+    {
+      "path": "src/apps/customer/lib/google-identity.test.mjs",
+      "uid": "8c40465f46c71e5c4ce48a159d57188593e79651"
+    },
+    {
+      "path": "src/apps/customer/loyalty-build.cjs",
+      "uid": "73afaff3fcaa9db3df1603bbb0dc95674d73f5a1"
+    },
+    {
+      "path": "src/apps/customer/loyalty-release/patch-google-backend.cjs",
+      "uid": "c2c773430428fcc8bbfa39c24423a5afd62f91f7"
+    },
+    {
+      "path": "src/apps/customer/loyalty-release/patch.cjs",
+      "uid": "6dc79a36c410fd722eaefc5e63094435d98ff801"
+    },
+    {
+      "path": "src/apps/customer/loyalty-release/test.cjs",
+      "uid": "9e0dfa16c69e121d82ef127d8699adc53c808a5b"
+    },
+    {
+      "path": "src/apps/customer/package.json",
+      "uid": "f2c494fa3a89b65a0d0da06f2feaefee9b22750e"
+    },
+    {
+      "path": "src/apps/customer/vercel.json",
+      "uid": "31e191d80ec76b16aa04fcb6ab1543d298e8cd29"
+    },
+    {
+      "path": "out/api/handler",
+      "uid": "team_QcKwT24v1ZlEYzSdLCC6ocGz-db8c92417eb7e6a2344921b47abfc41df2"
+    }
+  ]
+}

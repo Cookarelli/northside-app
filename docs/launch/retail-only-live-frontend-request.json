@@ -1,0 +1,379 @@
+{
+  "teamId": "team_QcKwT24v1ZlEYzSdLCC6ocGz",
+  "forceNew": "1",
+  "requestBody": {
+    "name": "northside-guest-pwa-preview",
+    "project": "prj_ScfAEVU2yvHdbJHuBANsgCTO4RRg",
+    "target": "production",
+    "files": [
+      {
+        "file": "apps/customer/_expo/static/js/web/+not-found-698eec73c467b9150b50096a13274dea.js",
+        "sha": "eb21bbb9b560da166f74f6874a2f644d4a9a5230"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/[handle]-adfdde56955160087840fcb0589a0186.js",
+        "sha": "3f1c3ed7592ccfef655b6e9e72dc14a588c24beb"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/__common-0264123c96438ca479bc9c7c8e0c45ec.js",
+        "sha": "2f5035b344f1c8da691dcdb0fd6edabae12dd1ff"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/__expo-metro-runtime-8c088df87a31e4e6accd81c554ec290d.js",
+        "sha": "481f1cd0980a953b8362f37b55217fd7c89df9c0"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/_layout-5103a196fcd01df845685bcebf9cf4bd.js",
+        "sha": "d4e2c69ae2bcd40f2cafdbc18738105afb17780d"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/_layout-e32285edda8dbb7410fea1056dd8d93e.js",
+        "sha": "d4ba1efcc97afe11a637ed23d96d368f79871261"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/account-6ab17744fd6846a951cb0632a5cf4fde.js",
+        "sha": "8ac45ad9af52e5e550aec913fa04ba47710ee726"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/entry-bc4466113e58471505f7e0cb6c4cbe1d.js",
+        "sha": "637b8ad23f155eed33cd1c60dec2a9aeae8ad161"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/events-7ecfddcd8da953c6b8dd89e04ad28965.js",
+        "sha": "1baed397f20d395ee55b98af0477acc9a53f727f"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/index-825d03e0955fe4b3d966baf20bd71b79.js",
+        "sha": "40c28fb6d08f5f15914bd5c1edf8f8aeb94a64d2"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/index-8900f6eaf49655da6330deacfc2ed4c9.js",
+        "sha": "be48e186be19b4ef4baef66476a433faaf24ca8c"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/index-c2028c9b38ac9a171c325b89ada469f5.js",
+        "sha": "a9cb67a991b0414451cb2de76fba4d96167ab293"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/my-cards-85ff8fee37dbd8ca3a7ddfd32e6118c8.js",
+        "sha": "f29b541dd945c9f19845f2f52e3058f051865f00"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/privacy-0916455a6ab19232563a39200952df5e.js",
+        "sha": "e85d445c7e18ced05eab3e62e140ff2760787fd9"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/return-c27a95fb33a39a985a230eef617d78a9.js",
+        "sha": "90cd626b8e0dd898200d1e7b7567eefc01d9151f"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/scan-2c30d84c17ac910cb0c6d99b47149d12.js",
+        "sha": "4f7d7da5cd879cc5506094da436ecccd22dafa87"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/service-requests-a45799d74c1b55704fab2c66b7b906c2.js",
+        "sha": "05ffce3360580bf76eee8a4a0082e24a637f0f26"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/shop-154eafee2c706413ae21237f5d294024.js",
+        "sha": "d4bee0a366a655a6b0eac7a2115c96fcedfda763"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/shop-cart-e3ff748b35bdf1e22010b192cfac6dcd.js",
+        "sha": "b23cd4a1fda180af5ff2797e83da46a6e53de227"
+      },
+      {
+        "file": "apps/customer/_expo/static/js/web/wallet-da4475c9d7d2ed430fb20da247e9d805.js",
+        "sha": "8c3b822b4fb97acdacd12ee22f4f59e1c04bfc77"
+      },
+      {
+        "file": "apps/customer/api/browse.mjs",
+        "sha": "7ff7c4f265f1e624842d2fc716749817bf5de2ba"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/arrow_down.017bc6ba3fc25503e5eb5e53826d48a8.png",
+        "sha": "3240289c7a047a088d3f7cb985c889353e08d5f6"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/error.d1ea1496f9057eb392d5bbf3732a61b7.png",
+        "sha": "cbd1d1ec87af382f8fe9df47ec935124df3619d2"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/file.19eeb73b9593a38f8e9f418337fc7d10.png",
+        "sha": "035bcb691dba22ab62ec8d48c17f2c77c4000794"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/forward.d8b800c443b8972542883e0b9de2bdc6.png",
+        "sha": "9a9dbdd9fa6a7d628313066f09c661fc2688f09a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/pkg.ab19f4cbc543357183a20571f68380a3.png",
+        "sha": "607d61bf566e70355f237e8d1ee24ae4e6b8b79b"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/back-icon-mask.0a328cd9c1afd0afe8e3b1ec5165b1b4.png",
+        "sha": "a1744b39a0eda025e4c8b572c6fd019e18607bb8"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png",
+        "sha": "185ebe3c181b720dbcf46bc6c12f529edc384131"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55.png",
+        "sha": "2958c643482f074764f9d3c9453fbae5c46d578a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png",
+        "sha": "2d503d58f6f9b3484e444e7b5480a362f15c4d1a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@3x.png",
+        "sha": "b5718082c5e9687ab51045c16bbb52e2e13c05ef"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@4x.png",
+        "sha": "71f3c7292b8c5ea3a175488577b938a84bb3ff53"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7.png",
+        "sha": "f12b4590aed6662658c03a876ebac07f3ade8407"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@2x.png",
+        "sha": "3c7ec73d74742832ab10010dc827bf8c40e31050"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@3x.png",
+        "sha": "cc58502572586a5b03253d55363e2b7189d6488f"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@4x.png",
+        "sha": "5ea9fc3567d15e3e22394bdc4b6c60e61090317a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/search-icon.286d67d3f74808a60a78d3ebf1a5fb57.png",
+        "sha": "d40765c8ea784e4c922a2354ad7df6d876c343ba"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/sitemap.412dd9275b6b48ad28f5e3d81bb1f626.png",
+        "sha": "ccf9b4f51655343bd4469cc6451bd266a316691a"
+      },
+      {
+        "file": "apps/customer/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/unmatched.20e71bdf79e3a97bf55fd9e164041578.png",
+        "sha": "8809557324fba29beced8cbe01b3e7b35f8b8c0a"
+      },
+      {
+        "file": "apps/customer/assets/assets/brand/northside-logo.b59b2bbddc437c5bcb9f43366ce1aaa9.png",
+        "sha": "65099c483d684f02285bcd7c2393f5e545ce6ea6"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/entertainment.3dd8059e8bc5b1a13941ea92b0733111.webp",
+        "sha": "a89510b06694773e3b37d53bde51450e323b9aca"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/northside-led-wall.a239fc8791b22e332b8487ea5f45ffaa.webp",
+        "sha": "75491271e8831928eeee20515153e423d0906b6b"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/northside-lounge-bar.1f45797f20d788298d65b8906556c47b.webp",
+        "sha": "f8fbee20665c374689df48b12e746d87a39961db"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/pokemon.2f1d7531f0cd20aab581f8d9dfd30d29.webp",
+        "sha": "96f3aba759952d43b109092a6e9942cd42a3f8e6"
+      },
+      {
+        "file": "apps/customer/assets/assets/home/sports.e13a0bbae4b5186c9fcfaffd1337bbf2.webp",
+        "sha": "91dc366805e60940f8ddf17c9c0812456748613c"
+      },
+      {
+        "file": "apps/customer/expo-ui/arrow_down.017bc6ba3fc25503e5eb5e53826d48a8.png",
+        "sha": "3240289c7a047a088d3f7cb985c889353e08d5f6"
+      },
+      {
+        "file": "apps/customer/expo-ui/error.d1ea1496f9057eb392d5bbf3732a61b7.png",
+        "sha": "cbd1d1ec87af382f8fe9df47ec935124df3619d2"
+      },
+      {
+        "file": "apps/customer/expo-ui/file.19eeb73b9593a38f8e9f418337fc7d10.png",
+        "sha": "035bcb691dba22ab62ec8d48c17f2c77c4000794"
+      },
+      {
+        "file": "apps/customer/expo-ui/forward.d8b800c443b8972542883e0b9de2bdc6.png",
+        "sha": "9a9dbdd9fa6a7d628313066f09c661fc2688f09a"
+      },
+      {
+        "file": "apps/customer/expo-ui/pkg.ab19f4cbc543357183a20571f68380a3.png",
+        "sha": "607d61bf566e70355f237e8d1ee24ae4e6b8b79b"
+      },
+      {
+        "file": "apps/customer/expo-ui/back-icon-mask.0a328cd9c1afd0afe8e3b1ec5165b1b4.png",
+        "sha": "a1744b39a0eda025e4c8b572c6fd019e18607bb8"
+      },
+      {
+        "file": "apps/customer/expo-ui/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png",
+        "sha": "185ebe3c181b720dbcf46bc6c12f529edc384131"
+      },
+      {
+        "file": "apps/customer/expo-ui/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55.png",
+        "sha": "2958c643482f074764f9d3c9453fbae5c46d578a"
+      },
+      {
+        "file": "apps/customer/expo-ui/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png",
+        "sha": "2d503d58f6f9b3484e444e7b5480a362f15c4d1a"
+      },
+      {
+        "file": "apps/customer/expo-ui/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@3x.png",
+        "sha": "b5718082c5e9687ab51045c16bbb52e2e13c05ef"
+      },
+      {
+        "file": "apps/customer/expo-ui/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@4x.png",
+        "sha": "71f3c7292b8c5ea3a175488577b938a84bb3ff53"
+      },
+      {
+        "file": "apps/customer/expo-ui/close-icon.808e1b1b9b53114ec2838071a7e6daa7.png",
+        "sha": "f12b4590aed6662658c03a876ebac07f3ade8407"
+      },
+      {
+        "file": "apps/customer/expo-ui/close-icon.808e1b1b9b53114ec2838071a7e6daa7@2x.png",
+        "sha": "3c7ec73d74742832ab10010dc827bf8c40e31050"
+      },
+      {
+        "file": "apps/customer/expo-ui/close-icon.808e1b1b9b53114ec2838071a7e6daa7@3x.png",
+        "sha": "cc58502572586a5b03253d55363e2b7189d6488f"
+      },
+      {
+        "file": "apps/customer/expo-ui/close-icon.808e1b1b9b53114ec2838071a7e6daa7@4x.png",
+        "sha": "5ea9fc3567d15e3e22394bdc4b6c60e61090317a"
+      },
+      {
+        "file": "apps/customer/expo-ui/search-icon.286d67d3f74808a60a78d3ebf1a5fb57.png",
+        "sha": "d40765c8ea784e4c922a2354ad7df6d876c343ba"
+      },
+      {
+        "file": "apps/customer/expo-ui/sitemap.412dd9275b6b48ad28f5e3d81bb1f626.png",
+        "sha": "ccf9b4f51655343bd4469cc6451bd266a316691a"
+      },
+      {
+        "file": "apps/customer/expo-ui/unmatched.20e71bdf79e3a97bf55fd9e164041578.png",
+        "sha": "8809557324fba29beced8cbe01b3e7b35f8b8c0a"
+      },
+      {
+        "file": "apps/customer/index.html",
+        "sha": "cc749a04c8a69fb4fab86dece816da1c336dc5cd"
+      },
+      {
+        "file": "apps/customer/install.html",
+        "sha": "105056f30f4164e5c96348f08d3fa5956946e4c6"
+      },
+      {
+        "file": "apps/customer/lib/google-config.mjs",
+        "sha": "bc057acea546bf6d5582d7a0760290356328db0f"
+      },
+      {
+        "file": "apps/customer/lib/google-gateway.mjs",
+        "sha": "19921f0670425c96d30483ec24f0e83465c9a46d"
+      },
+      {
+        "file": "apps/customer/lib/google-gateway.test.mjs",
+        "sha": "0238b90fcffd49cb515758635e8d723c585c9f8b"
+      },
+      {
+        "file": "apps/customer/loyalty-build.cjs",
+        "sha": "e333220df6f3407b4a062fc54eb5e653d4bf642a"
+      },
+      {
+        "file": "apps/customer/loyalty-release/files.json",
+        "sha": "351177ea30539e839cf198c21fc18d8d9be3080f"
+      },
+      {
+        "file": "apps/customer/loyalty-release/manifest.json",
+        "data": "{\n  \"status\": \"Prepared and tested locally; Retail-only policy copy is not deployed.\",\n  \"sourceDeployment\": \"dpl_ALrgm5LrjwiJtrL4XDS7xdbopVDi\",\n  \"originalAsset\": \"/_expo/static/js/web/__common-0264123c96438ca479bc9c7c8e0c45ec.js\",\n  \"originalSha1\": \"2f5035b344f1c8da691dcdb0fd6edabae12dd1ff\",\n  \"newAsset\": \"/_expo/static/js/web/__common-c362db5e391979e74085cb3f7c94fb6f.js\",\n  \"newSha1\": \"a0cd38b507803da4a9142da53540b4a4cca7fff6\",\n  \"newMd5\": \"c362db5e391979e74085cb3f7c94fb6f\",\n  \"sizeBytes\": 1457229,\n  \"copyEdits\": [\n    {\n      \"purpose\": \"Describe eligible food and exclude every beverage without claiming redemption is verified.\",\n      \"from\": \"children:\\\"Each $1 of eligible retail and online spending earns 1 point toward your level. Points have no cash value. Lounge purchases don\\\\u2019t earn points.\\\"\",\n      \"to\": \"children:\\\"Each $1 of eligible retail merchandise and Sports Lounge food spending earns 1 point toward your reward level. Beverages do not earn points. Level points have no cash value.\\\"\"\n    },\n    {\n      \"purpose\": \"Show the approved rolling year and four spend levels, with GOAT invitation only.\",\n      \"from\": \"children:\\\"Rolling six months from signup \\\\xb7 Rookie 0 \\\\xb7 Vet 2,500 \\\\xb7 HOF 5,000 \\\\xb7 GOAT 10,000+\\\"\",\n      \"to\": \"children:\\\"Rolling one year, starting from enrollment · Rookie under $1,000 · Vet $1,000–$4,999.99 · All-Pro $5,000–$9,999.99 · HOF $10,000+ · GOAT by invitation only\\\"\"\n    },\n    {\n      \"purpose\": \"Distinguish the highest earned level from invitation-only GOAT membership.\",\n      \"from\": \"children:\\\"You\\\\u2019ve reached our highest level.\\\"\",\n      \"to\": \"children:\\\"GOAT\\\"===s.level?\\\"GOAT membership is by invitation.\\\":\\\"You’ve reached the highest earned level. GOAT is by invitation only.\\\"\"\n    },\n    {\n      \"purpose\": \"Keep a current account-state reference for the stable lifecycle callbacks.\",\n      \"from\": \"p=(0,t.useRef)(null),b=(0,t.useCallback)(async(e=\\\"read\\\",t={})=>\",\n      \"to\": \"p=(0,t.useRef)(null),accountDataRef=(0,t.useRef)(),b=(0,t.useCallback)(async(e=\\\"read\\\",t={})=>\"\n    },\n    {\n      \"purpose\": \"Refresh the account-state reference each render without changing effect dependencies.\",\n      \"from\": \"}finally{clearTimeout(i),p.current===s&&(p.current=null,o(!1))}},[]);return(0,s.useFocusEffect)\",\n      \"to\": \"}finally{clearTimeout(i),p.current===s&&(p.current=null,o(!1))}},[]);accountDataRef.current=e;return(0,s.useFocusEffect)\"\n    },\n    {\n      \"purpose\": \"Preserve the guest code form and active authentication request across visibility changes; keep private account data hidden and refreshed.\",\n      \"from\": \"r=()=>{document.hidden?(p.current?.abort(),n(void 0),o(!0)):b()}\",\n      \"to\": \"r=()=>{if(document.hidden){if(\\\"guest\\\"===accountDataRef.current?.state)return;p.current?.abort(),p.current=null,accountDataRef.current=void 0,n(void 0),o(!0)}else\\\"guest\\\"===accountDataRef.current?.state||p.current||b()}\"\n    },\n    {\n      \"purpose\": \"Do not expose private member data if verification completes while the document is hidden.\",\n      \"from\": \"r.aborted||n(v.parse(s))}catch(t){\",\n      \"to\": \"if(!r.aborted){const parsedAccount=v.parse(s),nextAccount=document.hidden&&\\\"guest\\\"!==parsedAccount.state?void 0:parsedAccount;accountDataRef.current=nextAccount,n(nextAccount)}}catch(t){\"\n    },\n    {\n      \"purpose\": \"Do not interrupt a guest sign-in form with the periodic account read.\",\n      \"from\": \"const i=setInterval(()=>{document.hidden||p.current||b()},24e4);\",\n      \"to\": \"const i=setInterval(()=>{document.hidden||p.current||\\\"guest\\\"===accountDataRef.current?.state||b()},24e4);\"\n    },\n    {\n      \"purpose\": \"Reset the synchronous account reference and detach the aborted request during page/session cleanup.\",\n      \"from\": \"const e=()=>{p.current?.abort(),n(void 0),u(\\\"\\\"),h(\\\"\\\"),m(!1),l(\\\"\\\"),o(!0)},t=()=>{e(),document.hidden||b()}\",\n      \"to\": \"const e=()=>{p.current?.abort(),p.current=null,accountDataRef.current=void 0,n(void 0),u(\\\"\\\"),h(\\\"\\\"),m(!1),l(\\\"\\\"),o(!0)},t=()=>{e(),document.hidden||b()}\"\n    },\n    {\n      \"purpose\": \"Clear the account reference synchronously at explicit logout.\",\n      \"from\": \"\\\"logout\\\"===e){n(void 0),u(\\\"\\\"),h(\\\"\\\"),m(!1)\",\n      \"to\": \"\\\"logout\\\"===e){accountDataRef.current=void 0,n(void 0),u(\\\"\\\"),h(\\\"\\\"),m(!1)\"\n    },\n    {\n      \"purpose\": \"Keep the synchronous reference aligned when an expired session becomes a guest.\",\n      \"from\": \"\\\"session_expired\\\"===s?(n({state:\\\"guest\\\"}),u(\\\"\\\"),h(\\\"\\\"),m(!1),P())\",\n      \"to\": \"\\\"session_expired\\\"===s?(accountDataRef.current={state:\\\"guest\\\"},n(accountDataRef.current),u(\\\"\\\"),h(\\\"\\\"),m(!1),P())\"\n    },\n    {\n      \"purpose\": \"Keep the synchronous reference aligned when a failed account read hides data.\",\n      \"from\": \":[\\\"request\\\",\\\"verify\\\"].includes(e)&&\\\"account_unavailable\\\"!==s||n(void 0),\\\"verify\\\"===e\",\n      \"to\": \":[\\\"request\\\",\\\"verify\\\"].includes(e)&&\\\"account_unavailable\\\"!==s||(accountDataRef.current=void 0,n(void 0)),\\\"verify\\\"===e\"\n    },\n    {\n      \"purpose\": \"Explain the verified eight-digit code contract, expiry, and replacement rule.\",\n      \"from\": \"\\\"Enter the one-time code sent to \\\"+t+\\\".\\\"\",\n      \"to\": \"\\\"Enter the 8-digit code sent to \\\"+t+\\\". It expires in 10 minutes. A new code replaces the previous one.\\\"\"\n    },\n    {\n      \"purpose\": \"Keep OTP entry as text with numeric keyboard, support formatted paste and leading zeros, and submit exactly eight digits.\",\n      \"from\": \"accessibilityLabel:\\\"Email code\\\",autoComplete:\\\"one-time-code\\\",keyboardType:\\\"number-pad\\\",style:C.input,value:e.code,maxLength:10,onChangeText:t=>e.setCode(t.replace(/\\\\D/g,\\\"\\\")),onSubmitEditing:()=>{e.code.length>=6&&!e.busy&&n()}\",\n      \"to\": \"accessibilityLabel:\\\"8-digit email code\\\",accessibilityHint:\\\"Enter the latest 8-digit code from your email.\\\",autoComplete:\\\"one-time-code\\\",autoCapitalize:\\\"none\\\",autoCorrect:!1,spellCheck:!1,inputMode:\\\"numeric\\\",keyboardType:\\\"number-pad\\\",enterKeyHint:\\\"done\\\",style:C.input,value:e.code,maxLength:32,onChangeText:t=>e.setCode(t.replace(/\\\\D/g,\\\"\\\").slice(0,8)),onSubmitEditing:()=>{e.code.length===8&&!e.busy&&n()}\"\n    },\n    {\n      \"purpose\": \"Prevent six-, seven-, nine-, or ten-digit verification submissions.\",\n      \"from\": \"label:\\\"Verify code\\\",disabled:e.busy||e.code.length<6\",\n      \"to\": \"label:\\\"Verify code\\\",disabled:e.busy||e.code.length!==8\"\n    },\n    {\n      \"purpose\": \"Tell customers that only the newest eight-digit code can be verified.\",\n      \"from\": \"invalid_code:\\\"That code is incorrect or expired. Try again or request a new code.\\\"\",\n      \"to\": \"invalid_code:\\\"That 8-digit code is incorrect or expired. Use the latest code, or request a new one.\\\"\"\n    },\n    {\n      \"purpose\": \"Expose a useful delivery or sign-in availability error without revealing account existence.\",\n      \"from\": \"A={invalid_code:\",\n      \"to\": \"A={delivery_unavailable:\\\"We couldn’t send a code right now. Please try again shortly.\\\",customer_auth_unavailable:\\\"Sign-in is temporarily unavailable. Please try again shortly.\\\",invalid_code:\"\n    },\n    {\n      \"purpose\": \"Describe request and verification timeouts accurately while preserving existing auth state handling.\",\n      \"from\": \"l(\\\"logout\\\"===e?\\\"Account hidden. Reconnect to finish signing out.\\\":\\\"rate_limited\\\"===s?\",\n      \"to\": \"l(\\\"logout\\\"===e?\\\"Account hidden. Reconnect to finish signing out.\\\":r.aborted&&\\\"timeout\\\"===r.reason?\\\"request\\\"===e?\\\"Sending the email took longer than expected. Check your inbox before requesting another code.\\\":\\\"verify\\\"===e?\\\"Verification took longer than expected. Try the latest code again, or request a new one if it has expired.\\\":\\\"Refreshing your account took longer than expected. Please try again.\\\":\\\"rate_limited\\\"===s?\"\n    },\n    {\n      \"purpose\": \"After Google verifies, use the existing cleanup, session-change broadcast and owned-account read.\",\n      \"from\": \"if(\\\"verify\\\"===e&&(u(\\\"\\\"),h(\\\"\\\"),m(!1),P(),s=await U({action:\\\"read\\\"},r))\",\n      \"to\": \"if([\\\"verify\\\",\\\"google\\\"].includes(e)&&(u(\\\"\\\"),h(\\\"\\\"),m(!1),P(),s=await U({action:\\\"read\\\"},r))\"\n    },\n    {\n      \"purpose\": \"Keep email sign-in available when a Google verification fails.\",\n      \"from\": \":[\\\"request\\\",\\\"verify\\\"].includes(e)&&\\\"account_unavailable\\\"!==s||(accountDataRef.current=void 0,n(void 0))\",\n      \"to\": \":(\\\"google\\\"===e||[\\\"request\\\",\\\"verify\\\"].includes(e)&&\\\"account_unavailable\\\"!==s)||(accountDataRef.current=void 0,n(void 0))\"\n    },\n    {\n      \"purpose\": \"Explain Google verification, challenge, and configuration failures without exposing account records.\",\n      \"from\": \"A={delivery_unavailable:\",\n      \"to\": \"A={google_unavailable:\\\"Google sign-in is temporarily unavailable. Use an email code below.\\\",google_identity_invalid:\\\"We couldn’t verify Google sign-in. Try again or use an email code.\\\",google_challenge_expired:\\\"Google sign-in expired. Try Google again or use an email code.\\\",google_email_verification_required:\\\"Use an email code to verify this email address.\\\",delivery_unavailable:\"\n    },\n    {\n      \"purpose\": \"Give Google verification its own timeout message.\",\n      \"from\": \":\\\"verify\\\"===e?\\\"Verification took longer than expected. Try the latest code again, or request a new one if it has expired.\\\"\",\n      \"to\": \":\\\"google\\\"===e?\\\"Google sign-in took longer than expected. Try again or use an email code.\\\":\\\"verify\\\"===e?\\\"Verification took longer than expected. Try the latest code again, or request a new one if it has expired.\\\"\"\n    },\n    {\n      \"purpose\": \"Load and render the official GIS button with a server nonce and retain email-code fallback.\",\n      \"from\": \"function B({s:e})\",\n      \"to\": \"let northsideGoogleSdkPromise;\\nfunction northsideGoogleSdk() {\\n  if (window.google?.accounts?.id?.initialize && window.google.accounts.id.renderButton)\\n    return Promise.resolve(window.google.accounts.id);\\n  if (northsideGoogleSdkPromise) return northsideGoogleSdkPromise;\\n  northsideGoogleSdkPromise = new Promise((resolve, reject) => {\\n    const sdkUrl = \\\"https://accounts.google.com/gsi/client\\\";\\n    let script = document.getElementById(\\\"northside-google-identity-sdk\\\");\\n    if (script && script.src !== sdkUrl) return reject(new Error(\\\"google_sdk_unavailable\\\"));\\n    const created = !script;\\n    if (!script) {\\n      script = document.createElement(\\\"script\\\");\\n      script.id = \\\"northside-google-identity-sdk\\\";\\n      script.src = sdkUrl;\\n      script.async = true;\\n      script.defer = true;\\n      script.referrerPolicy = \\\"strict-origin-when-cross-origin\\\";\\n    }\\n    const finish = error => {\\n      clearTimeout(timer);\\n      script.removeEventListener(\\\"load\\\", loaded);\\n      script.removeEventListener(\\\"error\\\", failed);\\n      if (error) {\\n        script.remove();\\n        reject(error);\\n      } else resolve(window.google.accounts.id);\\n    };\\n    const loaded = () => window.google?.accounts?.id?.initialize && window.google.accounts.id.renderButton\\n      ? finish() : finish(new Error(\\\"google_sdk_unavailable\\\"));\\n    const failed = () => finish(new Error(\\\"google_sdk_unavailable\\\"));\\n    const timer = setTimeout(failed, 12000);\\n    script.addEventListener(\\\"load\\\", loaded, { once: true });\\n    script.addEventListener(\\\"error\\\", failed, { once: true });\\n    if (created) document.head.appendChild(script);\\n  }).catch(error => {\\n    northsideGoogleSdkPromise = undefined;\\n    throw error;\\n  });\\n  return northsideGoogleSdkPromise;\\n}\\n\\nfunction northsideGoogleConfiguration(value) {\\n  if (!value || value.state !== \\\"google_ready\\\" ||\\n      typeof value.clientId !== \\\"string\\\" || !/^[A-Za-z0-9._-]+\\\\.apps\\\\.googleusercontent\\\\.com$/.test(value.clientId) ||\\n      typeof value.nonce !== \\\"string\\\" || !/^[A-Za-z0-9_-]{32,256}$/.test(value.nonce) ||\\n      typeof value.expiresAt !== \\\"string\\\" || !Number.isFinite(Date.parse(value.expiresAt)) ||\\n      Date.parse(value.expiresAt) <= Date.now()) throw new Error(\\\"google_unavailable\\\");\\n  return value;\\n}\\n\\nasync function northsideMountGoogleButton({ container, signal, accountRef, onStatus, retry }) {\\n  const config = northsideGoogleConfiguration(await U({ action: \\\"google_start\\\" }, signal));\\n  if (signal.aborted) return () => {};\\n  onStatus({ state: \\\"loading\\\", message: \\\"\\\" });\\n  const identity = await northsideGoogleSdk();\\n  if (signal.aborted) return () => {};\\n  if (!container || typeof container.replaceChildren !== \\\"function\\\") throw new Error(\\\"google_sdk_unavailable\\\");\\n  let submitted = false, chooserActive = false, retired = false, disposed = false;\\n  let refreshTimer;\\n  const clear = () => container.replaceChildren();\\n  const expiresAt = Date.parse(config.expiresAt);\\n  const refreshAt = expiresAt - 120000;\\n  const active = () => !signal.aborted && !disposed && !retired;\\n  const restart = reason => {\\n    if (!active() || submitted || chooserActive) return;\\n    retired = true;\\n    clearTimeout(refreshTimer);\\n    clear();\\n    onStatus({ state: \\\"loading\\\", message: \\\"\\\" });\\n    retry(reason);\\n  };\\n  const refreshIfIdle = () => {\\n    if (!active() || submitted || chooserActive) return;\\n    clearTimeout(refreshTimer);\\n    if (Date.now() < refreshAt) {\\n      refreshTimer = setTimeout(refreshIfIdle, refreshAt - Date.now());\\n      return;\\n    }\\n    // Remove a stale button before waiting for focus or an email request to finish.\\n    clear();\\n    if (document.hidden || (document.hasFocus && !document.hasFocus())) return;\\n    if (accountRef.current.busy) {\\n      refreshTimer = setTimeout(refreshIfIdle, 1000);\\n      return;\\n    }\\n    restart();\\n  };\\n  const cleanup = () => {\\n    disposed = true;\\n    clearTimeout(refreshTimer);\\n    document.removeEventListener(\\\"visibilitychange\\\", refreshIfIdle);\\n    window.removeEventListener(\\\"focus\\\", refreshIfIdle);\\n    clear();\\n  };\\n  document.addEventListener(\\\"visibilitychange\\\", refreshIfIdle);\\n  window.addEventListener(\\\"focus\\\", refreshIfIdle);\\n  // A suspended page can resume after the SDK has loaded with an old challenge.\\n  if (Date.now() >= refreshAt) {\\n    refreshIfIdle();\\n    return cleanup;\\n  }\\n  clear();\\n  identity.initialize({\\n    client_id: config.clientId,\\n    nonce: config.nonce,\\n    auto_select: false,\\n    button_auto_select: false,\\n    use_fedcm_for_button: true,\\n    callback: response => {\\n      if (!active() || submitted || accountRef.current.busy || response?.state !== config.nonce) return;\\n      chooserActive = false;\\n      if (Date.now() >= expiresAt) return restart(\\\"expired\\\");\\n      const credential = response?.credential;\\n      if (typeof credential !== \\\"string\\\" || credential.length < 64 || credential.length > 16384 ||\\n          !/^[A-Za-z0-9_-]+\\\\.[A-Za-z0-9_-]+\\\\.[A-Za-z0-9_-]+$/.test(credential)) {\\n        clear();\\n        retired = true;\\n        clearTimeout(refreshTimer);\\n        onStatus({ state: \\\"error\\\", message: \\\"Google did not return a valid sign-in response. Try again or use an email code.\\\", retryable: true });\\n        return;\\n      }\\n      submitted = true;\\n      clearTimeout(refreshTimer);\\n      clear();\\n      onStatus({ state: \\\"verifying\\\", message: \\\"Verifying your Google account…\\\" });\\n      Promise.resolve(accountRef.current.run(\\\"google\\\", { credential })).finally(() => {\\n        if (!signal.aborted && !disposed) { retired = true; retry(); }\\n      });\\n    },\\n  });\\n  identity.renderButton(container, {\\n    type: \\\"standard\\\", theme: \\\"outline\\\", size: \\\"large\\\", text: \\\"continue_with\\\",\\n    shape: \\\"rectangular\\\", width: Math.min(360, Math.max(200, container.clientWidth || 300)),\\n    state: config.nonce,\\n    click_listener: () => {\\n      if (!active() || submitted || accountRef.current.busy) return;\\n      // This callback is a notification, not an awaitable sign-in interceptor.\\n      chooserActive = true;\\n      clearTimeout(refreshTimer);\\n      onStatus({ state: \\\"choosing\\\", message: \\\"Complete sign-in with Google. If you canceled, try again.\\\", retryable: true });\\n    },\\n  });\\n  onStatus({ state: \\\"ready\\\", message: \\\"\\\" });\\n  refreshTimer = setTimeout(refreshIfIdle, Math.max(0, refreshAt - Date.now()));\\n  return cleanup;\\n}\\n\\nfunction NorthsideGoogleSignIn({ account }) {\\n  const container = (0,t.useRef)(null);\\n  const accountRef = (0,t.useRef)(account);\\n  const restartNotice = (0,t.useRef)(\\\"\\\");\\n  accountRef.current = account;\\n  const [status, setStatus] = (0,t.useState)({ state: \\\"checking\\\", message: \\\"\\\" });\\n  const [attempt, setAttempt] = (0,t.useState)(0);\\n  (0,s.useFocusEffect)((0,t.useCallback)(() => {\\n    const controller = new AbortController();\\n    let cleanup = () => {};\\n    let configurationReady = false;\\n    setStatus({ state: \\\"checking\\\", message: \\\"\\\" });\\n    const timeout = setTimeout(() => {\\n      controller.abort(\\\"timeout\\\");\\n      if (container.current) container.current.replaceChildren();\\n      setStatus(configurationReady ? { state: \\\"error\\\", message: \\\"Google sign-in is taking longer than expected. Try again or use an email code.\\\", retryable: true } : { state: \\\"unavailable\\\", message: \\\"\\\" });\\n    }, 15000);\\n    northsideMountGoogleButton({\\n      container: container.current,\\n      signal: controller.signal,\\n      accountRef,\\n      onStatus: next => { if (!controller.signal.aborted) { configurationReady = true; setStatus(next.state === \\\"ready\\\" && restartNotice.current ? { ...next, message: restartNotice.current } : next); } },\\n      retry: reason => { restartNotice.current = reason === \\\"expired\\\" ? \\\"Please select Google again to finish signing in.\\\" : \\\"\\\"; setAttempt(value => value + 1); },\\n    }).then(dispose => {\\n      clearTimeout(timeout);\\n      cleanup = dispose;\\n      if (controller.signal.aborted) dispose();\\n    }).catch(error => {\\n      clearTimeout(timeout);\\n      if (controller.signal.aborted) return;\\n      if (container.current) container.current.replaceChildren();\\n      const unconfigured = !configurationReady || error?.message === \\\"google_unavailable\\\";\\n      setStatus({\\n        state: unconfigured ? \\\"unavailable\\\" : \\\"error\\\",\\n        message: unconfigured ? \\\"\\\" :\\n          \\\"Google sign-in could not load. Try again or use an email code below.\\\",\\n        retryable: !unconfigured,\\n      });\\n    });\\n    return () => { clearTimeout(timeout); controller.abort(); cleanup(); };\\n  }, [attempt]));\\n  if (status.state === \\\"unavailable\\\") return null;\\n  return (0,m.jsxs)(i.default, { style: { gap: 10 }, children: [\\n    status.state === \\\"loading\\\" && (0,m.jsx)(r.default, { style: C.quiet, children: \\\"Loading Google sign-in…\\\" }),\\n    (0,m.jsx)(i.default, { ref: container, pointerEvents: account.busy ? \\\"none\\\" : \\\"auto\\\", style: { minHeight: status.state === \\\"ready\\\" ? 44 : 0 } }),\\n    status.message && (0,m.jsx)(r.default, { accessibilityRole: status.state === \\\"error\\\" ? \\\"alert\\\" : undefined, style: C.quiet, children: status.message }),\\n    status.retryable && (0,m.jsx)(c.Button, { appearance: \\\"storefront\\\", secondary: true, label: \\\"Try Google again\\\", disabled: account.busy, onPress: () => { restartNotice.current = \\\"\\\"; setAttempt(value => value + 1); } }),\\n    status.state === \\\"ready\\\" && (0,m.jsx)(r.default, { style: C.quiet, children: \\\"Or continue with an email code.\\\" }),\\n  ] });\\n}\\n\\nfunction B({s:e})\"\n    },\n    {\n      \"purpose\": \"Display Google sign-in on the guest form before the existing email option.\",\n      \"from\": \"\\\"Use your Shopify customer email. We\\\\u2019ll verify it here to link your orders, rewards and Northside Cash.\\\"}),e.sent?\",\n      \"to\": \"\\\"Use the email linked to your Northside customer account.\\\"}),!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),e.sent?\"\n    },\n    {\n      \"purpose\": \"Limit point earning to eligible Retail merchandise after discounts; exclude all Lounge food and beverages.\",\n      \"from\": \"children:\\\"Each $1 of eligible retail merchandise and Sports Lounge food spending earns 1 point toward your reward level. Beverages do not earn points. Level points have no cash value.\\\"\",\n      \"to\": \"children:\\\"Each $1 spent on eligible Retail merchandise after discounts earns 1 point toward your reward level. Sports Lounge food and beverages do not earn points. Level points have no cash value.\\\"\"\n    },\n    {\n      \"purpose\": \"Explain merchandise-only Northside Cash usage with the existing manual register and Shopify checkout flow.\",\n      \"from\": \"children:\\\"At the counter, confirm your profile and ask to use store credit. Online, select store credit at Shopify payment. Shopify may ask you to verify your account there.\\\"\",\n      \"to\": \"children:\\\"Use Northside Cash toward eligible Retail merchandise only. At the Retail register, confirm your profile and ask to use store credit. Online, select store credit at Shopify payment and verify your account if asked. Sports Lounge food and beverages are excluded.\\\"\"\n    },\n    {\n      \"purpose\": \"Repeat the Retail-only Cash policy at online checkout without changing payment or balance behavior.\",\n      \"from\": \"children:\\\"To use Northside Cash, verify the same account at Shopify payment and select store credit there. Your subtotal does not include credit.\\\"\",\n      \"to\": \"children:\\\"Northside Cash is for eligible Retail merchandise only. Sports Lounge food and beverages are excluded. At Shopify payment, verify the same account and select store credit. Your subtotal does not include credit.\\\"\"\n    }\n  ],\n  \"referenceUpdate\": {\n    \"from\": \"__common-0264123c96438ca479bc9c7c8e0c45ec.js\",\n    \"to\": \"__common-c362db5e391979e74085cb3f7c94fb6f.js\",\n    \"scope\": \"Replace every exact old filename reference in deployment HTML, text manifests, and JavaScript loaders. Inspect the full source tree; do not assume only wallet.html needs it.\",\n    \"retainOldAsset\": true,\n    \"rationale\": \"Keep the old URL available for already-open clients while new HTML loads the new content-hashed URL.\",\n    \"alsoFrom\": [\n      \"__common-8797802c9c8c15ee514651c22eb95ca4.js\",\n      \"__common-0ae34003ca142f3c51e52179da315604.js\",\n      \"__common-12b6b186342a020758b6061a05f3a19e.js\",\n      \"__common-cfa719e348b93d198065ca464b3774d9.js\",\n      \"__common-07c69e01e22647505723fb637d70e601.js\",\n      \"__common-6c57522bc421c8fcc28316f887382bdd.js\"\n    ]\n  },\n  \"serviceWorker\": {\n    \"changeRequired\": false,\n    \"evidence\": \"The live sw.js handles same-origin navigations network-first and caches only offline.html, offline.css, and northside-logo.svg. It does not intercept JavaScript assets.\"\n  },\n  \"customerRefresh\": \"Reload or reopen the wallet after deployment to load the new HTML and bundle. An already-open client will retain its loaded code until navigation/reload.\",\n  \"runtimeChanges\": \"Three customer-facing policy strings only. Eligible Retail merchandise earns one point per dollar after discounts. Sports Lounge food and beverages are excluded from earning and Northside Cash redemption. The prior Google challenge refresh, email sign-in, session handling, annual tiers, invitation-only GOAT, and checkout/account behavior are preserved byte-for-byte outside those strings. No earning, redemption, QR scanner, POS tile, balance adjustment, or financial reward is activated by this patch.\",\n  \"retainedAssets\": [\n    {\n      \"asset\": \"/_expo/static/js/web/__common-cfa719e348b93d198065ca464b3774d9.js\",\n      \"sha1\": \"3827f671f2c484e96acd955ff2358dbec4c9d3d1\",\n      \"edits\": [\n        {\n          \"purpose\": \"Describe eligible food and exclude every beverage without claiming redemption is verified.\",\n          \"from\": \"children:\\\"Each $1 of eligible retail and online spending earns 1 point toward your level. Points have no cash value. Lounge purchases don\\\\u2019t earn points.\\\"\",\n          \"to\": \"children:\\\"Each $1 of eligible retail merchandise and Sports Lounge food spending earns 1 point toward your reward level. Beverages do not earn points. Level points have no cash value.\\\"\"\n        },\n        {\n          \"purpose\": \"Show the approved rolling year and four spend levels, with GOAT invitation only.\",\n          \"from\": \"children:\\\"Rolling six months from signup \\\\xb7 Rookie 0 \\\\xb7 Vet 2,500 \\\\xb7 HOF 5,000 \\\\xb7 GOAT 10,000+\\\"\",\n          \"to\": \"children:\\\"Rolling one year, starting from enrollment · Rookie under $1,000 · Vet $1,000–$4,999.99 · All-Pro $5,000–$9,999.99 · HOF $10,000+ · GOAT by invitation only\\\"\"\n        },\n        {\n          \"purpose\": \"Distinguish the highest earned level from invitation-only GOAT membership.\",\n          \"from\": \"children:\\\"You\\\\u2019ve reached our highest level.\\\"\",\n          \"to\": \"children:\\\"GOAT\\\"===s.level?\\\"GOAT membership is by invitation.\\\":\\\"You’ve reached the highest earned level. GOAT is by invitation only.\\\"\"\n        },\n        {\n          \"purpose\": \"Keep a current account-state reference for the stable lifecycle callbacks.\",\n          \"from\": \"p=(0,t.useRef)(null),b=(0,t.useCallback)(async(e=\\\"read\\\",t={})=>\",\n          \"to\": \"p=(0,t.useRef)(null),accountDataRef=(0,t.useRef)(),b=(0,t.useCallback)(async(e=\\\"read\\\",t={})=>\"\n        },\n        {\n          \"purpose\": \"Refresh the account-state reference each render without changing effect dependencies.\",\n          \"from\": \"}finally{clearTimeout(i),p.current===s&&(p.current=null,o(!1))}},[]);return(0,s.useFocusEffect)\",\n          \"to\": \"}finally{clearTimeout(i),p.current===s&&(p.current=null,o(!1))}},[]);accountDataRef.current=e;return(0,s.useFocusEffect)\"\n        },\n        {\n          \"purpose\": \"Preserve the guest code form and active authentication request across visibility changes; keep private account data hidden and refreshed.\",\n          \"from\": \"r=()=>{document.hidden?(p.current?.abort(),n(void 0),o(!0)):b()}\",\n          \"to\": \"r=()=>{if(document.hidden){if(\\\"guest\\\"===accountDataRef.current?.state)return;p.current?.abort(),p.current=null,n(void 0),o(!0)}else\\\"guest\\\"===accountDataRef.current?.state||p.current||b()}\"\n        },\n        {\n          \"purpose\": \"Do not expose private member data if verification completes while the document is hidden.\",\n          \"from\": \"r.aborted||n(v.parse(s))}catch(t){\",\n          \"to\": \"if(!r.aborted){const parsedAccount=v.parse(s);n(document.hidden&&\\\"guest\\\"!==parsedAccount.state?void 0:parsedAccount)}}catch(t){\"\n        },\n        {\n          \"purpose\": \"Do not interrupt a guest sign-in form with the periodic account read.\",\n          \"from\": \"const i=setInterval(()=>{document.hidden||p.current||b()},24e4);\",\n          \"to\": \"const i=setInterval(()=>{document.hidden||p.current||\\\"guest\\\"===accountDataRef.current?.state||b()},24e4);\"\n        }\n      ]\n    },\n    {\n      \"asset\": \"/_expo/static/js/web/__common-07c69e01e22647505723fb637d70e601.js\",\n      \"sha1\": \"abd33ca1d749c51368bc5eeb99a133eda1edc8d8\",\n      \"edits\": [\n        {\n          \"purpose\": \"Describe eligible food and exclude every beverage without claiming redemption is verified.\",\n          \"from\": \"children:\\\"Each $1 of eligible retail and online spending earns 1 point toward your level. Points have no cash value. Lounge purchases don\\\\u2019t earn points.\\\"\",\n          \"to\": \"children:\\\"Each $1 of eligible retail merchandise and Sports Lounge food spending earns 1 point toward your reward level. Beverages do not earn points. Level points have no cash value.\\\"\"\n        },\n        {\n          \"purpose\": \"Show the approved rolling year and four spend levels, with GOAT invitation only.\",\n          \"from\": \"children:\\\"Rolling six months from signup \\\\xb7 Rookie 0 \\\\xb7 Vet 2,500 \\\\xb7 HOF 5,000 \\\\xb7 GOAT 10,000+\\\"\",\n          \"to\": \"children:\\\"Rolling one year, starting from enrollment · Rookie under $1,000 · Vet $1,000–$4,999.99 · All-Pro $5,000–$9,999.99 · HOF $10,000+ · GOAT by invitation only\\\"\"\n        },\n        {\n          \"purpose\": \"Distinguish the highest earned level from invitation-only GOAT membership.\",\n          \"from\": \"children:\\\"You\\\\u2019ve reached our highest level.\\\"\",\n          \"to\": \"children:\\\"GOAT\\\"===s.level?\\\"GOAT membership is by invitation.\\\":\\\"You’ve reached the highest earned level. GOAT is by invitation only.\\\"\"\n        },\n        {\n          \"purpose\": \"Keep a current account-state reference for the stable lifecycle callbacks.\",\n          \"from\": \"p=(0,t.useRef)(null),b=(0,t.useCallback)(async(e=\\\"read\\\",t={})=>\",\n          \"to\": \"p=(0,t.useRef)(null),accountDataRef=(0,t.useRef)(),b=(0,t.useCallback)(async(e=\\\"read\\\",t={})=>\"\n        },\n        {\n          \"purpose\": \"Refresh the account-state reference each render without changing effect dependencies.\",\n          \"from\": \"}finally{clearTimeout(i),p.current===s&&(p.current=null,o(!1))}},[]);return(0,s.useFocusEffect)\",\n          \"to\": \"}finally{clearTimeout(i),p.current===s&&(p.current=null,o(!1))}},[]);accountDataRef.current=e;return(0,s.useFocusEffect)\"\n        },\n        {\n          \"purpose\": \"Preserve the guest code form and active authentication request across visibility changes; keep private account data hidden and refreshed.\",\n          \"from\": \"r=()=>{document.hidden?(p.current?.abort(),n(void 0),o(!0)):b()}\",\n          \"to\": \"r=()=>{if(document.hidden){if(\\\"guest\\\"===accountDataRef.current?.state)return;p.current?.abort(),p.current=null,accountDataRef.current=void 0,n(void 0),o(!0)}else\\\"guest\\\"===accountDataRef.current?.state||p.current||b()}\"\n        },\n        {\n          \"purpose\": \"Do not expose private member data if verification completes while the document is hidden.\",\n          \"from\": \"r.aborted||n(v.parse(s))}catch(t){\",\n          \"to\": \"if(!r.aborted){const parsedAccount=v.parse(s),nextAccount=document.hidden&&\\\"guest\\\"!==parsedAccount.state?void 0:parsedAccount;accountDataRef.current=nextAccount,n(nextAccount)}}catch(t){\"\n        },\n        {\n          \"purpose\": \"Do not interrupt a guest sign-in form with the periodic account read.\",\n          \"from\": \"const i=setInterval(()=>{document.hidden||p.current||b()},24e4);\",\n          \"to\": \"const i=setInterval(()=>{document.hidden||p.current||\\\"guest\\\"===accountDataRef.current?.state||b()},24e4);\"\n        },\n        {\n          \"purpose\": \"Reset the synchronous account reference and detach the aborted request during page/session cleanup.\",\n          \"from\": \"const e=()=>{p.current?.abort(),n(void 0),u(\\\"\\\"),h(\\\"\\\"),m(!1),l(\\\"\\\"),o(!0)},t=()=>{e(),document.hidden||b()}\",\n          \"to\": \"const e=()=>{p.current?.abort(),p.current=null,accountDataRef.current=void 0,n(void 0),u(\\\"\\\"),h(\\\"\\\"),m(!1),l(\\\"\\\"),o(!0)},t=()=>{e(),document.hidden||b()}\"\n        },\n        {\n          \"purpose\": \"Clear the account reference synchronously at explicit logout.\",\n          \"from\": \"\\\"logout\\\"===e){n(void 0),u(\\\"\\\"),h(\\\"\\\"),m(!1)\",\n          \"to\": \"\\\"logout\\\"===e){accountDataRef.current=void 0,n(void 0),u(\\\"\\\"),h(\\\"\\\"),m(!1)\"\n        },\n        {\n          \"purpose\": \"Keep the synchronous reference aligned when an expired session becomes a guest.\",\n          \"from\": \"\\\"session_expired\\\"===s?(n({state:\\\"guest\\\"}),u(\\\"\\\"),h(\\\"\\\"),m(!1),P())\",\n          \"to\": \"\\\"session_expired\\\"===s?(accountDataRef.current={state:\\\"guest\\\"},n(accountDataRef.current),u(\\\"\\\"),h(\\\"\\\"),m(!1),P())\"\n        },\n        {\n          \"purpose\": \"Keep the synchronous reference aligned when a failed account read hides data.\",\n          \"from\": \":[\\\"request\\\",\\\"verify\\\"].includes(e)&&\\\"account_unavailable\\\"!==s||n(void 0),\\\"verify\\\"===e\",\n          \"to\": \":[\\\"request\\\",\\\"verify\\\"].includes(e)&&\\\"account_unavailable\\\"!==s||(accountDataRef.current=void 0,n(void 0)),\\\"verify\\\"===e\"\n        },\n        {\n          \"purpose\": \"Explain the verified eight-digit code contract, expiry, and replacement rule.\",\n          \"from\": \"\\\"Enter the one-time code sent to \\\"+t+\\\".\\\"\",\n          \"to\": \"\\\"Enter the 8-digit code sent to \\\"+t+\\\". It expires in 10 minutes. A new code replaces the previous one.\\\"\"\n        },\n        {\n          \"purpose\": \"Keep OTP entry as text with numeric keyboard, support formatted paste and leading zeros, and submit exactly eight digits.\",\n          \"from\": \"accessibilityLabel:\\\"Email code\\\",autoComplete:\\\"one-time-code\\\",keyboardType:\\\"number-pad\\\",style:C.input,value:e.code,maxLength:10,onChangeText:t=>e.setCode(t.replace(/\\\\D/g,\\\"\\\")),onSubmitEditing:()=>{e.code.length>=6&&!e.busy&&n()}\",\n          \"to\": \"accessibilityLabel:\\\"8-digit email code\\\",accessibilityHint:\\\"Enter the latest 8-digit code from your email.\\\",autoComplete:\\\"one-time-code\\\",autoCapitalize:\\\"none\\\",autoCorrect:!1,spellCheck:!1,inputMode:\\\"numeric\\\",keyboardType:\\\"number-pad\\\",enterKeyHint:\\\"done\\\",style:C.input,value:e.code,maxLength:32,onChangeText:t=>e.setCode(t.replace(/\\\\D/g,\\\"\\\").slice(0,8)),onSubmitEditing:()=>{e.code.length===8&&!e.busy&&n()}\"\n        },\n        {\n          \"purpose\": \"Prevent six-, seven-, nine-, or ten-digit verification submissions.\",\n          \"from\": \"label:\\\"Verify code\\\",disabled:e.busy||e.code.length<6\",\n          \"to\": \"label:\\\"Verify code\\\",disabled:e.busy||e.code.length!==8\"\n        },\n        {\n          \"purpose\": \"Tell customers that only the newest eight-digit code can be verified.\",\n          \"from\": \"invalid_code:\\\"That code is incorrect or expired. Try again or request a new code.\\\"\",\n          \"to\": \"invalid_code:\\\"That 8-digit code is incorrect or expired. Use the latest code, or request a new one.\\\"\"\n        },\n        {\n          \"purpose\": \"Expose a useful delivery or sign-in availability error without revealing account existence.\",\n          \"from\": \"A={invalid_code:\",\n          \"to\": \"A={delivery_unavailable:\\\"We couldn’t send a code right now. Please try again shortly.\\\",customer_auth_unavailable:\\\"Sign-in is temporarily unavailable. Please try again shortly.\\\",invalid_code:\"\n        },\n        {\n          \"purpose\": \"Describe request and verification timeouts accurately while preserving existing auth state handling.\",\n          \"from\": \"l(\\\"logout\\\"===e?\\\"Account hidden. Reconnect to finish signing out.\\\":\\\"rate_limited\\\"===s?\",\n          \"to\": \"l(\\\"logout\\\"===e?\\\"Account hidden. Reconnect to finish signing out.\\\":r.aborted&&\\\"timeout\\\"===r.reason?\\\"request\\\"===e?\\\"Sending the email took longer than expected. Check your inbox before requesting another code.\\\":\\\"verify\\\"===e?\\\"Verification took longer than expected. Try the latest code again, or request a new one if it has expired.\\\":\\\"Refreshing your account took longer than expected. Please try again.\\\":\\\"rate_limited\\\"===s?\"\n        },\n        {\n          \"purpose\": \"After Google verifies, use the existing cleanup, session-change broadcast and owned-account read.\",\n          \"from\": \"if(\\\"verify\\\"===e&&(u(\\\"\\\"),h(\\\"\\\"),m(!1),P(),s=await U({action:\\\"read\\\"},r))\",\n          \"to\": \"if([\\\"verify\\\",\\\"google\\\"].includes(e)&&(u(\\\"\\\"),h(\\\"\\\"),m(!1),P(),s=await U({action:\\\"read\\\"},r))\"\n        },\n        {\n          \"purpose\": \"Keep email sign-in available when a Google verification fails.\",\n          \"from\": \":[\\\"request\\\",\\\"verify\\\"].includes(e)&&\\\"account_unavailable\\\"!==s||(accountDataRef.current=void 0,n(void 0))\",\n          \"to\": \":(\\\"google\\\"===e||[\\\"request\\\",\\\"verify\\\"].includes(e)&&\\\"account_unavailable\\\"!==s)||(accountDataRef.current=void 0,n(void 0))\"\n        },\n        {\n          \"purpose\": \"Explain Google verification, challenge, and configuration failures without exposing account records.\",\n          \"from\": \"A={delivery_unavailable:\",\n          \"to\": \"A={google_unavailable:\\\"Google sign-in is temporarily unavailable. Use an email code below.\\\",google_identity_invalid:\\\"We couldn’t verify Google sign-in. Try again or use an email code.\\\",google_challenge_expired:\\\"Google sign-in expired. Try Google again or use an email code.\\\",google_email_verification_required:\\\"Use an email code to verify this email address.\\\",delivery_unavailable:\"\n        },\n        {\n          \"purpose\": \"Give Google verification its own timeout message.\",\n          \"from\": \":\\\"verify\\\"===e?\\\"Verification took longer than expected. Try the latest code again, or request a new one if it has expired.\\\"\",\n          \"to\": \":\\\"google\\\"===e?\\\"Google sign-in took longer than expected. Try again or use an email code.\\\":\\\"verify\\\"===e?\\\"Verification took longer than expected. Try the latest code again, or request a new one if it has expired.\\\"\"\n        },\n        {\n          \"purpose\": \"Load and render the official GIS button with a server nonce and retain email-code fallback.\",\n          \"from\": \"function B({s:e})\",\n          \"to\": \"let northsideGoogleSdkPromise;\\nfunction northsideGoogleSdk() {\\n  if (window.google?.accounts?.id?.initialize && window.google.accounts.id.renderButton)\\n    return Promise.resolve(window.google.accounts.id);\\n  if (northsideGoogleSdkPromise) return northsideGoogleSdkPromise;\\n  northsideGoogleSdkPromise = new Promise((resolve, reject) => {\\n    const sdkUrl = \\\"https://accounts.google.com/gsi/client\\\";\\n    let script = document.getElementById(\\\"northside-google-identity-sdk\\\");\\n    if (script && script.src !== sdkUrl) return reject(new Error(\\\"google_sdk_unavailable\\\"));\\n    const created = !script;\\n    if (!script) {\\n      script = document.createElement(\\\"script\\\");\\n      script.id = \\\"northside-google-identity-sdk\\\";\\n      script.src = sdkUrl;\\n      script.async = true;\\n      script.defer = true;\\n      script.referrerPolicy = \\\"strict-origin-when-cross-origin\\\";\\n    }\\n    const finish = error => {\\n      clearTimeout(timer);\\n      script.removeEventListener(\\\"load\\\", loaded);\\n      script.removeEventListener(\\\"error\\\", failed);\\n      if (error) {\\n        script.remove();\\n        reject(error);\\n      } else resolve(window.google.accounts.id);\\n    };\\n    const loaded = () => window.google?.accounts?.id?.initialize && window.google.accounts.id.renderButton\\n      ? finish() : finish(new Error(\\\"google_sdk_unavailable\\\"));\\n    const failed = () => finish(new Error(\\\"google_sdk_unavailable\\\"));\\n    const timer = setTimeout(failed, 12000);\\n    script.addEventListener(\\\"load\\\", loaded, { once: true });\\n    script.addEventListener(\\\"error\\\", failed, { once: true });\\n    if (created) document.head.appendChild(script);\\n  }).catch(error => {\\n    northsideGoogleSdkPromise = undefined;\\n    throw error;\\n  });\\n  return northsideGoogleSdkPromise;\\n}\\n\\nfunction northsideGoogleConfiguration(value) {\\n  if (!value || value.state !== \\\"google_ready\\\" ||\\n      typeof value.clientId !== \\\"string\\\" || !/^[A-Za-z0-9._-]+\\\\.apps\\\\.googleusercontent\\\\.com$/.test(value.clientId) ||\\n      typeof value.nonce !== \\\"string\\\" || !/^[A-Za-z0-9_-]{32,256}$/.test(value.nonce) ||\\n      typeof value.expiresAt !== \\\"string\\\" || !Number.isFinite(Date.parse(value.expiresAt)) ||\\n      Date.parse(value.expiresAt) <= Date.now()) throw new Error(\\\"google_unavailable\\\");\\n  return value;\\n}\\n\\nasync function northsideMountGoogleButton({ container, signal, accountRef, onStatus, retry }) {\\n  const config = northsideGoogleConfiguration(await U({ action: \\\"google_start\\\" }, signal));\\n  if (signal.aborted) return () => {};\\n  onStatus({ state: \\\"loading\\\", message: \\\"\\\" });\\n  const identity = await northsideGoogleSdk();\\n  if (signal.aborted) return () => {};\\n  if (!container || typeof container.replaceChildren !== \\\"function\\\") throw new Error(\\\"google_sdk_unavailable\\\");\\n  let submitted = false;\\n  const clear = () => container.replaceChildren();\\n  const expiresAt = Date.parse(config.expiresAt);\\n  const expire = () => {\\n    if (signal.aborted || submitted) return;\\n    clear();\\n    onStatus({ state: \\\"error\\\", message: \\\"Google sign-in expired. Try Google again or use an email code.\\\", retryable: true });\\n  };\\n  clear();\\n  identity.initialize({\\n    client_id: config.clientId,\\n    nonce: config.nonce,\\n    auto_select: false,\\n    button_auto_select: false,\\n    use_fedcm_for_button: true,\\n    callback: response => {\\n      if (signal.aborted || submitted || accountRef.current.busy) return;\\n      if (Date.now() >= expiresAt) return expire();\\n      const credential = response?.credential;\\n      if (typeof credential !== \\\"string\\\" || credential.length < 64 || credential.length > 16384 ||\\n          !/^[A-Za-z0-9_-]+\\\\.[A-Za-z0-9_-]+\\\\.[A-Za-z0-9_-]+$/.test(credential)) {\\n        clear();\\n        onStatus({ state: \\\"error\\\", message: \\\"Google did not return a valid sign-in response. Try again or use an email code.\\\", retryable: true });\\n        return;\\n      }\\n      submitted = true;\\n      clear();\\n      onStatus({ state: \\\"verifying\\\", message: \\\"Verifying your Google account…\\\" });\\n      Promise.resolve(accountRef.current.run(\\\"google\\\", { credential })).finally(() => {\\n        if (!signal.aborted) retry();\\n      });\\n    },\\n  });\\n  identity.renderButton(container, {\\n    type: \\\"standard\\\", theme: \\\"outline\\\", size: \\\"large\\\", text: \\\"continue_with\\\",\\n    shape: \\\"rectangular\\\", width: Math.min(360, Math.max(200, container.clientWidth || 300)),\\n  });\\n  onStatus({ state: \\\"ready\\\", message: \\\"\\\" });\\n  const expiryTimer = setTimeout(expire, Math.max(0, expiresAt - Date.now()));\\n  return () => { clearTimeout(expiryTimer); clear(); };\\n}\\n\\nfunction NorthsideGoogleSignIn({ account }) {\\n  const container = (0,t.useRef)(null);\\n  const accountRef = (0,t.useRef)(account);\\n  accountRef.current = account;\\n  const [status, setStatus] = (0,t.useState)({ state: \\\"checking\\\", message: \\\"\\\" });\\n  const [attempt, setAttempt] = (0,t.useState)(0);\\n  (0,s.useFocusEffect)((0,t.useCallback)(() => {\\n    const controller = new AbortController();\\n    let cleanup = () => {};\\n    let configurationReady = false;\\n    setStatus({ state: \\\"checking\\\", message: \\\"\\\" });\\n    const timeout = setTimeout(() => {\\n      controller.abort(\\\"timeout\\\");\\n      if (container.current) container.current.replaceChildren();\\n      setStatus(configurationReady ? { state: \\\"error\\\", message: \\\"Google sign-in is taking longer than expected. Try again or use an email code.\\\", retryable: true } : { state: \\\"unavailable\\\", message: \\\"\\\" });\\n    }, 15000);\\n    northsideMountGoogleButton({\\n      container: container.current,\\n      signal: controller.signal,\\n      accountRef,\\n      onStatus: next => { if (!controller.signal.aborted) { configurationReady = true; setStatus(next); } },\\n      retry: () => setAttempt(value => value + 1),\\n    }).then(dispose => {\\n      clearTimeout(timeout);\\n      cleanup = dispose;\\n      if (controller.signal.aborted) dispose();\\n    }).catch(error => {\\n      clearTimeout(timeout);\\n      if (controller.signal.aborted) return;\\n      if (container.current) container.current.replaceChildren();\\n      const unconfigured = !configurationReady || error?.message === \\\"google_unavailable\\\";\\n      setStatus({\\n        state: unconfigured ? \\\"unavailable\\\" : \\\"error\\\",\\n        message: unconfigured ? \\\"\\\" :\\n          \\\"Google sign-in could not load. Try again or use an email code below.\\\",\\n        retryable: !unconfigured,\\n      });\\n    });\\n    return () => { clearTimeout(timeout); controller.abort(); cleanup(); };\\n  }, [attempt]));\\n  if (status.state === \\\"unavailable\\\") return null;\\n  return (0,m.jsxs)(i.default, { style: { gap: 10 }, children: [\\n    status.state === \\\"loading\\\" && (0,m.jsx)(r.default, { style: C.quiet, children: \\\"Loading Google sign-in…\\\" }),\\n    (0,m.jsx)(i.default, { ref: container, pointerEvents: account.busy ? \\\"none\\\" : \\\"auto\\\", style: { minHeight: status.state === \\\"ready\\\" ? 44 : 0 } }),\\n    status.message && (0,m.jsx)(r.default, { accessibilityRole: status.state === \\\"error\\\" ? \\\"alert\\\" : undefined, style: C.quiet, children: status.message }),\\n    status.retryable && (0,m.jsx)(c.Button, { appearance: \\\"storefront\\\", secondary: true, label: \\\"Try Google again\\\", disabled: account.busy, onPress: () => setAttempt(value => value + 1) }),\\n    status.state === \\\"ready\\\" && (0,m.jsx)(r.default, { style: C.quiet, children: \\\"Or continue with an email code.\\\" }),\\n  ] });\\n}\\n\\nfunction B({s:e})\"\n        },\n        {\n          \"purpose\": \"Display Google sign-in on the guest form before the existing email option.\",\n          \"from\": \"\\\"Use your Shopify customer email. We\\\\u2019ll verify it here to link your orders, rewards and Northside Cash.\\\"}),e.sent?\",\n          \"to\": \"\\\"Use the email linked to your Northside customer account.\\\"}),!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),e.sent?\"\n        }\n      ]\n    }\n  ],\n  \"intermediateAssets\": [\n    {\n      \"afterEdits\": 3,\n      \"asset\": \"/_expo/static/js/web/__common-8797802c9c8c15ee514651c22eb95ca4.js\",\n      \"sha1\": \"b9794234863bc78f4140b6583ba6a05e1f96ff1f\"\n    },\n    {\n      \"afterEdits\": 12,\n      \"asset\": \"/_expo/static/js/web/__common-0ae34003ca142f3c51e52179da315604.js\",\n      \"sha1\": \"63e721e1b9d605609dabcf6b2aad16edf8517c51\"\n    },\n    {\n      \"afterEdits\": 18,\n      \"asset\": \"/_expo/static/js/web/__common-12b6b186342a020758b6061a05f3a19e.js\",\n      \"sha1\": \"bdf5f8d5d24ee469c1b854eedb801c5ec5dec6b8\"\n    },\n    {\n      \"afterEdits\": 24,\n      \"asset\": \"/_expo/static/js/web/__common-6c57522bc421c8fcc28316f887382bdd.js\",\n      \"sha1\": \"2c3452b06ff11ebcf7cb2e82c176239357085434\"\n    }\n  ],\n  \"googleContract\": {\n    \"endpoint\": \"/api/mobile/v1/account\",\n    \"method\": \"POST\",\n    \"credentials\": \"same-origin\",\n    \"start\": {\n      \"action\": \"google_start\",\n      \"response\": [\n        \"state=google_ready\",\n        \"clientId\",\n        \"nonce\",\n        \"expiresAt\"\n      ]\n    },\n    \"finish\": {\n      \"action\": \"google\",\n      \"fields\": [\n        \"credential\"\n      ],\n      \"success\": \"Existing verified session cookie, then action=read; terms remain enforced.\"\n    },\n    \"sdk\": \"https://accounts.google.com/gsi/client\",\n    \"use_fedcm_for_button\": true,\n    \"auto_select\": false,\n    \"button_auto_select\": false,\n    \"requestedGoogleApiScopes\": []\n  },\n  \"requiredHeaders\": {\n    \"referrerPolicy\": \"strict-origin-when-cross-origin\",\n    \"cspAdditions\": {\n      \"script-src\": [\n        \"https://accounts.google.com/gsi/client\"\n      ],\n      \"connect-src\": [\n        \"https://accounts.google.com/gsi/\"\n      ],\n      \"frame-src\": [\n        \"https://accounts.google.com/gsi/\"\n      ],\n      \"style-src\": [\n        \"https://accounts.google.com/gsi/style\"\n      ]\n    },\n    \"coopIfPopupFallbackIsOtherwiseBlocked\": \"same-origin-allow-popups\"\n  },\n  \"docs\": [\n    \"https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid\",\n    \"https://developers.google.com/identity/gsi/web/reference/js-reference\"\n  ],\n  \"gateway\": {\n    \"source\": \"api/browse.mjs\",\n    \"originalSha1\": \"7ff7c4f265f1e624842d2fc716749817bf5de2ba\",\n    \"patchedSha1\": \"523359bc1c804fb95c910d6166d07f6dbbd8ddb2\",\n    \"patch\": \"loyalty-release/patch-google-gateway.cjs\",\n    \"test\": \"lib/google-gateway.test.mjs\",\n    \"privateHelpers\": [\n      \"lib/google-config.mjs\",\n      \"lib/google-gateway.mjs\"\n    ]\n  },\n  \"googleActivation\": {\n    \"enabledByDefault\": false,\n    \"requires\": [\n      \"Owner-applied additive Google alias migration\",\n      \"NORTHSIDE_GOOGLE_CLIENT_ID\",\n      \"NORTHSIDE_GOOGLE_SIGN_IN=1\",\n      \"Live Google sign-in verification\"\n    ]\n  },\n  \"googleChallengeRecovery\": {\n    \"idleRefreshRemainingMs\": 120000,\n    \"refreshOn\": [\n      \"idle timer\",\n      \"visible document\",\n      \"window focus\"\n    ],\n    \"noRefreshDuring\": [\n      \"Google chooser\",\n      \"credential verification\",\n      \"email account request\"\n    ],\n    \"expiredChooser\": \"Discard the old token, retire its callback, and render a fresh button for a new user gesture.\",\n    \"buttonState\": \"Exact server nonce echoed by GIS; missing or mismatched state is ignored.\",\n    \"gatewayNonceTtlMs\": 300000,\n    \"backendSessionMs\": 28800000,\n    \"nativeChooserInteraction\": \"Official click_listener conservatively marks the chooser active; real browser verification remains required.\"\n  },\n  \"policySourceDeployment\": \"dpl_5yChh4WrLTb1291RgsPYhBqosYsi\",\n  \"policySourceManifestSha1\": \"3a8d9374bc8756b359ec88a9424e81829e417b9e\",\n  \"retailOnlyPolicy\": {\n    \"points\": \"One point per dollar of eligible Retail merchandise after discounts.\",\n    \"cash\": \"Eligible Retail merchandise only.\",\n    \"exclusions\": [\n      \"Sports Lounge food\",\n      \"Sports Lounge beverages\"\n    ],\n    \"registerInstructions\": \"Existing customer-profile lookup and native store credit; no new account QR or POS tile is claimed.\",\n    \"actualEnforcement\": \"Requires backend earning eligibility, checkout policy, and register configuration outside this copy patch.\"\n  }\n}\n"
+      },
+      {
+        "file": "apps/customer/loyalty-release/patch-google-gateway.cjs",
+        "sha": "db28877643fae08c95597c090760b40570efd6ef"
+      },
+      {
+        "file": "apps/customer/manifest.webmanifest",
+        "sha": "910b145c9983bdfa629646c5652576bbfaaa299e"
+      },
+      {
+        "file": "apps/customer/northside-logo.svg",
+        "sha": "042754204ad45a86ad57521920debe497e407505"
+      },
+      {
+        "file": "apps/customer/package.json",
+        "sha": "030e3fedaec1c08647763903689fc59ccddf14c6"
+      },
+      {
+        "file": "apps/customer/pwa-init.js",
+        "sha": "4e7c2a21b568ef1190cb818dfa514e839d8d1642"
+      },
+      {
+        "file": "apps/customer/pwa/icon-180.png",
+        "sha": "8bb99b4e7f8105eb6fb7d04ff6bddd8382383b3f"
+      },
+      {
+        "file": "apps/customer/pwa/icon-192.png",
+        "sha": "cc99d612cd7ff44dfda1007a7263f036d5e72c95"
+      },
+      {
+        "file": "apps/customer/pwa/icon-512.png",
+        "sha": "373cd525eb43fc2dab59985a8e86724c682dba0a"
+      },
+      {
+        "file": "apps/customer/pwa/offline.css",
+        "sha": "5c71e47c9afecd2d5aabc87c53037526ced84782"
+      },
+      {
+        "file": "apps/customer/pwa/offline.html",
+        "sha": "1b25a84dd71dd7cfaafbe3818083d0048784b804"
+      },
+      {
+        "file": "apps/customer/scanner-decoder-worker.js",
+        "sha": "b7abcd87d503dc4026cd4983b473385c28b95697"
+      },
+      {
+        "file": "apps/customer/sw.js",
+        "sha": "b98dfbacbbb072406b27f5736df501c18a61e0cf"
+      },
+      {
+        "file": "apps/customer/vercel.json",
+        "sha": "81b7632dbd196b0afe245680e8e4c2049199606a"
+      },
+      {
+        "file": "apps/customer/zxing-browser-LICENSE.txt",
+        "sha": "191f87cb7609308eb3ee3a0937e7fa7c4d46f68d"
+      },
+      {
+        "file": "apps/customer/zxing-browser.min.js",
+        "sha": "1533b4ffcee9961afbf906fb62a1abf9aa8e680d"
+      },
+      {
+        "file": "apps/customer/zxing-library-LICENSE.txt",
+        "sha": "48e7f48194a9f1010b1773580b3c56579f96cc70"
+      },
+      {
+        "file": "apps/customer/zxing-wasm-LICENSE.txt",
+        "sha": "9cc2db6a7e67644c0f4d3d3ee1ff5e9e89cb2166"
+      },
+      {
+        "file": "apps/customer/zxing-wasm-reader.js",
+        "sha": "7c720e806bb637534a622569c787068d03ca7287"
+      },
+      {
+        "file": "apps/customer/zxing_reader.wasm",
+        "sha": "0f363d596dc5570a3774823ba4cad995e53e3ae3"
+      }
+    ],
+    "projectSettings": {
+      "rootDirectory": "apps/customer",
+      "framework": null,
+      "buildCommand": "node loyalty-build.cjs",
+      "installCommand": "",
+      "outputDirectory": "public",
+      "nodeVersion": "24.x"
+    }
+  }
+}
