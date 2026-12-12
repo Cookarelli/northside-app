@@ -195,6 +195,11 @@ test("the sample POS rule freezes eligible spend, applied discounts, location an
         id: "gid://shopify/LineItem/809",
         posProductKind: "unknown",
       },
+      {
+        ...basket.lines[0],
+        id: "gid://shopify/LineItem/810",
+        posProductKind: "beverage",
+      },
     );
     await applyState(basket, "reconciled");
     assert.equal(await points(), 17);

@@ -1,0 +1,75 @@
+{
+  "status": "Approved business rules; not an active database rule or deployment.",
+  "approved_on": "2026-12-11",
+  "shop": "9i3hnb-jw.myshopify.com",
+  "currency": "USD",
+  "time_zone": "America/Chicago",
+  "earning": {
+    "points_per_dollar": 1,
+    "basis": "Eligible paid line-item net spend after discounts and returns",
+    "eligible": [
+      "retail merchandise",
+      "sports lounge food"
+    ],
+    "excluded": [
+      "all beverages, alcoholic and non-alcoholic",
+      "tax",
+      "shipping",
+      "gift cards",
+      "grading",
+      "consignment",
+      "break entries",
+      "advances",
+      "payouts"
+    ],
+    "require_identified_customer": true
+  },
+  "qualification": {
+    "rolling_calendar_months": 6,
+    "uses": "net qualifying spend, not available point balance",
+    "returns_reduce_qualifying_spend": true,
+    "redemption_reduces_qualifying_spend": false
+  },
+  "tiers": [
+    {
+      "label": "Rookie",
+      "threshold_cents": 0,
+      "monthly_coupon_cents": 500
+    },
+    {
+      "label": "Vet",
+      "threshold_cents": 100000,
+      "monthly_coupon_cents": 1000
+    },
+    {
+      "label": "HOF",
+      "threshold_cents": 500000,
+      "monthly_coupon_cents": 2500
+    },
+    {
+      "label": "GOAT",
+      "threshold_cents": 1000000,
+      "monthly_coupon_cents": 5000
+    }
+  ],
+  "monthly_coupon": {
+    "day_of_month": 1,
+    "timezone": "America/Chicago",
+    "issue_once_per_customer_per_month": true,
+    "terms": "Preserve approved coupon terms; do not invent a minimum spend, expiry, or stacking policy."
+  },
+  "activation": {
+    "requires_verified_current_deployment_source": true,
+    "requires_verified_live_database_rule": true,
+    "requires_verified_pos_eligibility_and_refund_tests": true,
+    "requires_verified_monthly_coupon_worker_and_checkout_redemption": true,
+    "requires_preview_tests_before_publish": true,
+    "retroactive_issuance_authorized": false
+  },
+  "notes": [
+    "Supersedes the older inactive proposal thresholds and 365-day window.",
+    "Lounge tags alone must never qualify beverages; review unclassified products before allowing awards.",
+    "Keep points, Northside Cash, advances and coupon redemptions distinct.",
+    "Do not change historical ledger allocations or balances without explicit reviewed reconciliation."
+  ]
+}

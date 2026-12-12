@@ -60,22 +60,46 @@ const serviceTypes = new Set([
   "northside purchase",
   "table profit",
 ]);
-const loungeTypes = new Set([
+// Only verified food categories qualify. A general lounge tag never establishes food eligibility.
+const loungeFoodTypes = new Set([
   "appetizers",
-  "beer",
   "candy snacks",
+  "pizza",
+  "food",
+  "lounge food",
+  "snacks",
+]);
+const loungeBeverageTypes = new Set([
+  "alcohol",
+  "alcoholic beverage",
+  "beer",
+  "beverage",
+  "beverages",
+  "bourbon",
+  "cocktail",
+  "cocktails",
   "craft beer",
   "domestic beer",
   "draft beer",
   "drinks",
   "hard cider",
   "hard seltzer",
+  "iced tea",
   "import beer",
+  "lemonade",
+  "liquor",
   "lounge beverage",
   "nonalcoholic beverage",
-  "pizza",
+  "non-alcoholic beverage",
+  "premium drinks",
+  "premium drink",
+  "seltzer",
+  "soda",
   "soda pop",
+  "spirits",
   "water",
+  "whiskey",
+  "wine",
 ]);
 const merchandiseTypes = new Set([
   "accessories",
@@ -123,8 +147,13 @@ function posProductKind(
   const tags = (product.tags || []).map((tag) => tag.trim().toLowerCase());
   if (serviceTypes.has(type) || tags.some((tag) => serviceTypes.has(tag)))
     return "service";
-  if (loungeTypes.has(type) || tags.includes("northside lounge"))
-    return "lounge";
+  if (
+    loungeBeverageTypes.has(type) ||
+    tags.some((tag) => loungeBeverageTypes.has(tag))
+  )
+    return "beverage";
+  if (loungeFoodTypes.has(type)) return "lounge";
+  if (tags.includes("northside lounge")) return "unknown";
   if (
     merchandiseTypes.has(type.replace(/ (hobby|retail)$/, "")) ||
     type.startsWith("nascar (") ||

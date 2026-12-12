@@ -274,7 +274,17 @@ test("QA POS order projects verified location, SKU-independent product categorie
   const original = raw.lineItems.nodes[0];
   const productKinds = [
     ["Baseball Hobby", [], "merchandise"],
-    ["Lounge Beverage", ["Northside Lounge"], "lounge"],
+    ["Pizza", ["Northside Lounge"], "lounge"],
+    ["Appetizers", [], "lounge"],
+    ["Candy Snacks", ["Northside Lounge"], "lounge"],
+    ["Lounge Beverage", ["Northside Lounge"], "beverage"],
+    ["Draft Beer", ["Northside Lounge"], "beverage"],
+    ["Hard Seltzer", [], "beverage"],
+    ["Nonalcoholic Beverage", ["Northside Lounge"], "beverage"],
+    ["Premium Drinks", ["ns:group:entertainment"], "beverage"],
+    ["Water", [], "beverage"],
+    ["Pizza", ["beer"], "beverage"],
+    ["Uncategorized", ["Northside Lounge"], "unknown"],
     ["Collectibles", ["Grading", "Northside Lounge"], "service"],
     ["Uncategorized", ["ns:group:entertainment"], "merchandise"],
     ["Uncategorized", [], "unknown"],

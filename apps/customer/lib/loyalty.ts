@@ -48,7 +48,7 @@ export type LoyaltyOrderLine = {
   id: string;
   productId: string | null;
   variantId: string | null;
-  posProductKind?: "merchandise" | "lounge" | "service" | "unknown";
+  posProductKind?: "merchandise" | "lounge" | "beverage" | "service" | "unknown";
   discountCents?: number;
   isGiftCard: boolean;
   quantity: number;
