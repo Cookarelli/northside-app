@@ -110,3 +110,60 @@ test('session minting fails closed if alias/customer join is unavailable',async(
   const f=fixture({sessionDenied:true});await assert.rejects(linkGoogleAlias(f.db,identity,gid,f.deps),/identity_unverified/);
   assert.equal(f.model.sessions.length,0);
 });
+
+const login={action:'google',credential:'token',nonce:'x'};
+function registration(options={}) {
+  const f=fixture({canonical:new Map(),...options});
+  const id=options.existing ? gid : null;
+  const creates=[];
+  f.deps.adminQuery=async version=>{
+    assert.equal(version,'2026-10');
+    return async (doc,variables)=>{
+      if(doc.startsWith('query ')){
+        assert.equal(variables.email,identity.email);
+        return {
+          shop:{myshopifyDomain:SHOP},
+          currentAppInstallation:{app:{id:'gid://shopify/App/436021788673'},accessScopes:options.readOnly?[]:[{handle:'write_customers'}]},
+          customerByIdentifier:id?{id}:null,
+          customers:{nodes:id?[{id}]:[],pageInfo:{hasNextPage:false}},
+          ...options.lookup
+        };
+      }
+      assert.match(doc,/^mutation NorthsideCreateCustomer/);
+      creates.push(variables);
+      return {customerCreate:options.create??{customer:{id:gid,verifiedEmail:true,defaultEmailAddress:{emailAddress:identity.email}},userErrors:[]}};
+    };
+  };
+  return {...f,creates};
+}
+test('eligible new Google user creates one email-only profile and reuses it',async()=>{
+  const f=registration();
+  for(let i=0;i<2;i++)await handleGoogleAccount(login,null,f.deps);
+  assert.deepEqual(f.creates,[{input:{email:identity.email}}]);
+  assert.equal(f.model.sessions.length,2);
+  assert.equal(f.model.aliases.length,1);
+  assert.equal(f.model.createdCustomers.length,1);
+});
+test('existing verified customer links without a Shopify write',async()=>{
+  const f=registration({existing:true,readOnly:true});
+  await handleGoogleAccount(login,null,f.deps);
+  assert.equal(f.creates.length,0);
+  assert.equal(f.model.sessions.length,1);
+});
+test('missing permission, ambiguous match, provider mismatch and unverified email cannot create',async()=>{
+  for(const options of [{readOnly:true},{existing:true,matchGid:null},{lookup:{customerByIdentifier:{id:gid}}},
+    {lookup:{customers:{nodes:[{id:gid},{id:gid}],pageInfo:{hasNextPage:false}}}},
+    {lookup:{shop:null}},{lookup:{customers:null}},{identity:{...identity,emailAuthoritative:false}}]){
+    const f=registration(options);
+    await assert.rejects(handleGoogleAccount(login,null,f.deps));
+    assert.equal(f.creates.length,0);assert.equal(f.model.sessions.length,0);
+  }
+});
+test('Shopify duplicate error or incorrect create response cannot authorize an account',async()=>{
+  for(const create of [{userErrors:[{message:'taken'}]}, {userErrors:[],customer:{id:gid,verifiedEmail:false,defaultEmailAddress:{emailAddress:identity.email}}},
+    {userErrors:[],customer:{id:gid,verifiedEmail:true,defaultEmailAddress:{emailAddress:'other@example.invalid'}}}]){
+    const f=registration({create});
+    await assert.rejects(handleGoogleAccount(login,null,f.deps),/staff_review_required/);
+    assert.equal(f.creates.length,1);assert.equal(f.model.sessions.length,0);assert.equal(f.model.aliases.length,0);
+  }
+});

@@ -89,3 +89,4 @@ const cards = publish('my-cards-85ff8fee37dbd8ca3a7ddfd32e6118c8.js','f29b541dd9
 const entry = publish('entry-bc4466113e58471505f7e0cb6c4cbe1d.js','637b8ad23f155eed33cd1c60dec2a9aeae8ad161',[home,tabs,cards]);
 const html = 'public/index.html';
 fs.writeFileSync(html,replace(fs.readFileSync(html,'utf8'),[entry,common]));
+require('./signup-pwa.cjs');

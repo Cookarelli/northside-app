@@ -1,3 +1,4 @@
+import { registerOrMatch } from './google-registration.mjs';
 import { createHmac, randomUUID } from 'node:crypto';
 import { GoogleIdentityError, googleClientId, verifyGoogleIdentity } from './google-identity.mjs';
 
@@ -95,7 +96,16 @@ export async function handleGoogleAccount(body, token, deps) {
     let candidateGid = previous?.shopify_id;
     if (!previous) {
       if (!identity.emailAuthoritative) throw new AccessError(403, 'google_email_verification_required');
-      // Keep the existing exact, unique, Shopify-verified-email rule unchanged.
+      if (deps.adminQuery) {
+        return transaction('auth', async db => {
+          await db.query('select pg_advisory_xact_lock(hashtext($1))', [JSON.stringify([deps.TENANT, deps.SHOP, PROVIDER, ISSUER, identity.subject])]);
+          const concurrent = await findGoogleAlias(db, identity, deps);
+          if (concurrent?.revoked_at) throw new AccessError(403, 'staff_review_required');
+          const id = concurrent?.shopify_id ?? await registerOrMatch(db, identity, deps);
+          return linkGoogleAlias(db, identity, id, deps);
+        });
+      }
+      // Older deployments without a registration adapter retain exact matching.
       candidateGid = await uniqueShopifyMatch(identity.email);
       if (!candidateGid) throw new AccessError(403, 'staff_review_required');
     }
