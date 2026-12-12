@@ -1,0 +1,115 @@
+{
+  "framework": null,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        }
+      ]
+    },
+    {
+      "source": "/zxing_reader.wasm",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/wasm"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/terms/general/:id.pdf",
+      "destination": "/api/browse?resource=termsPdf&id=:id"
+    },
+    {
+      "source": "/api/mobile/v1/catalog/:handle",
+      "destination": "/api/browse?resource=product&handle=:handle"
+    },
+    {
+      "source": "/api/mobile/v1/:resource",
+      "destination": "/api/browse?resource=:resource"
+    },
+    {
+      "source": "/shop",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/scan",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/wallet",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/events",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/product/:handle",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/shop-cart",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/:icon",
+      "destination": "/expo-ui/:icon"
+    },
+    {
+      "source": "/assets/______2026-11-30/northside-codex-implementation-prompts-november-30/work/mobile-v1/source/apps/mobile/node_modules/.pnpm/expo-router@58.0.31_42f6daedf063c9536cde8024d2040fac/node_modules/expo-router/assets/react-navigation/elements/:icon",
+      "destination": "/expo-ui/:icon"
+    }
+  ],
+  "buildCommand": "node loyalty-build.cjs",
+  "installCommand": "",
+  "outputDirectory": "public"
+}
