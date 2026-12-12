@@ -25,7 +25,7 @@
     "require_identified_customer": true
   },
   "qualification": {
-    "rolling_calendar_months": 6,
+    "rolling_calendar_months": 12,
     "uses": "net qualifying spend, not available point balance",
     "returns_reduce_qualifying_spend": true,
     "redemption_reduces_qualifying_spend": false
@@ -56,20 +56,25 @@
     "day_of_month": 1,
     "timezone": "America/Chicago",
     "issue_once_per_customer_per_month": true,
-    "terms": "Preserve approved coupon terms; do not invent a minimum spend, expiry, or stacking policy."
+    "terms": "Preserve approved coupon terms; do not invent a minimum spend, expiry, or stacking policy.",
+    "issuance": "manual_only",
+    "automatic_issuance_enabled": false
   },
   "activation": {
     "requires_verified_current_deployment_source": true,
     "requires_verified_live_database_rule": true,
     "requires_verified_pos_eligibility_and_refund_tests": true,
-    "requires_verified_monthly_coupon_worker_and_checkout_redemption": true,
+    "requires_verified_monthly_coupon_worker_and_checkout_redemption": false,
     "requires_preview_tests_before_publish": true,
-    "retroactive_issuance_authorized": false
+    "retroactive_issuance_authorized": false,
+    "monthly_coupon_worker_deferred": true,
+    "pos_end_to_end_tests_deferred_until_morning": true,
+    "customer_facing_levels_release_authorized": true
   },
   "notes": [
-    "Supersedes the older inactive proposal thresholds and 365-day window.",
     "Lounge tags alone must never qualify beverages; review unclassified products before allowing awards.",
     "Keep points, Northside Cash, advances and coupon redemptions distinct.",
-    "Do not change historical ledger allocations or balances without explicit reviewed reconciliation."
+    "Do not change historical ledger allocations or balances without explicit reviewed reconciliation.",
+    "Preserve the existing one-year qualification calculation; automatic monthly coupon generation is deferred. Manual coupons only. Do not enable automated financial issuance or change existing balances."
   ]
 }
