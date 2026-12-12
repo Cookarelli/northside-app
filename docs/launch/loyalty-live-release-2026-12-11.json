@@ -1,0 +1,64 @@
+{
+  "release": "2026-12-11-annual-v1",
+  "status": "Production loyalty level display enabled; authenticated account and physical POS checks pending.",
+  "businessRules": {
+    "qualification": "Rolling one calendar year in America/Chicago, starting no earlier than enrollment",
+    "automaticTiers": [
+      {
+        "name": "Rookie",
+        "minimumCents": 0
+      },
+      {
+        "name": "Vet",
+        "minimumCents": 100000
+      },
+      {
+        "name": "All-Pro",
+        "minimumCents": 500000
+      },
+      {
+        "name": "HOF",
+        "minimumCents": 1000000
+      }
+    ],
+    "GOAT": "Invitation only; no automatic threshold and no invitations issued",
+    "eligible": "Retail merchandise and Sports Lounge food",
+    "excluded": "All alcoholic and non-alcoholic beverages",
+    "automaticMonthlyCoupons": false
+  },
+  "backend": {
+    "project": "prj_ew70zOV4frVoFmU5nfljsNDoxHbZ",
+    "deployment": "dpl_CWT3CxTtNxfomZbsjUbTiBe6bXTV",
+    "url": "https://northside-customer-pilot-aqr8xzlkq-northside-collectibles.vercel.app",
+    "originalSourceSha1": "1e5cc8536b70c161f9b75cd670e9c90371a7182c",
+    "patchedSourceSha1": "727622b168fabad9832701431e2f7782f84213fc",
+    "rollbackDeployment": "dpl_5i6e6z4xEXavNE5NpM9h3ENxcLqP",
+    "checks": 69,
+    "healthStatus": 200,
+    "loyaltyLevels": true,
+    "unauthenticatedDirectAccountStatus": 403
+  },
+  "frontend": {
+    "project": "prj_ScfAEVU2yvHdbJHuBANsgCTO4RRg",
+    "deployment": "dpl_DtNUEkQxiys9Yeud74dj8dQDWMeb",
+    "url": "https://northside-guest-pwa-preview.vercel.app/wallet",
+    "commonAsset": "/_expo/static/js/web/__common-8797802c9c8c15ee514651c22eb95ca4.js",
+    "commonSha1": "b9794234863bc78f4140b6583ba6a05e1f96ff1f",
+    "rollbackDeployment": "dpl_ALrgm5LrjwiJtrL4XDS7xdbopVDi",
+    "copyTests": 4,
+    "walletStatus": 200,
+    "catalogStatus": 200,
+    "unauthenticatedAccountResult": {
+      "state": "guest"
+    }
+  },
+  "verificationLimits": [
+    "No customer balances or historical ledger entries were adjusted.",
+    "No coupons, cash, financial rewards or GOAT invitations were issued.",
+    "Physical POS earning/refunds/redemption were deferred by the user.",
+    "The pwa_spend writer and its food/beverage rules remain unverified. The display fix does not demonstrate live awarding.",
+    "The optional level SQL lookup uses a savepoint so unavailable levels do not abort account reads or enrollment."
+  ],
+  "rootCause": "The global public release guard required NORTHSIDE_PWA_LEVELS=0. Enabling it caused release_unavailable on all backend routes. The corrected guard permits only0/1 while preserving other release and authorization requirements.",
+  "sourcePatchCommit": "7bf47b6fc3a9634512a5985c3a7079f84d288f2b"
+}
