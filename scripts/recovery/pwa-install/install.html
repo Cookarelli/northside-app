@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071526">
+  <meta name="apple-mobile-web-app-title" content="Northside">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Install Northside</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa/icon-180.png">
+  <link rel="stylesheet" href="/pwa/offline.css">
+  <style>
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin:20px 0; }
+    section { scroll-margin-top:24px; padding:8px 0 20px; }
+    section + section { border-top:1px solid var(--ns-border); }
+    li + li { margin-top:10px; }
+    .secondary { color:var(--ns-action); background:var(--ns-secondary); }
+    .secondary:hover { background:#e4edfa; }
+    body {padding:12px;background:#0b1722;font-size:16px;line-height:1.5}
+    main {margin:12px auto;border:0}
+    .brand {background:#1c2c42;padding:22px}
+    .brand img {width:195px}
+    .content {padding:8px 20px 24px}
+    .launch {display:flex;align-items:center;gap:14px;margin:20px 0 12px}
+    .launch img {width:64px;height:64px;border-radius:15px}
+    h1 {font-size:27px;margin:0}
+    h2 {font-size:22px;line-height:1.2}
+    .actions {gap:8px;margin:12px 0}
+    .actions a {padding:9px 12px;font-size:15px}
+    .install, .open {width:100%;font:inherit;font-weight:700;min-height:48px;border-radius:9px;justify-content:center;cursor:pointer}
+    .install {border:0;background:#0667d8;color:white;margin-bottom:10px}
+    .open {background:#18375e}
+    .hint {padding:12px 14px;background:#eaf3ff;border-radius:10px;color:#18375e}
+    [hidden] {display:none!important}
+    ol {padding-left:23px}
+    button:focus-visible {outline:3px solid #087bff;outline-offset:3px}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="/northside-logo.svg" width="260" alt="Northside Collectibles"></div>
+  <div class="content">
+    <div class="launch">
+      <img src="/pwa/icon-192.png" alt="Northside home screen icon" width="64" height="64">
+      <h1>Add Northside to your home screen</h1>
+    </div>
+    <p>Scan products, build your basket, and open your account from one place.</p>
+    <button class="install" hidden>Install Northside</button>
+    <a href="/" class="open">Open Northside</a>
+    <p class="hint" role="status" hidden></p>
+    <nav class="actions" aria-label="Choose your phone or staff access">
+      <a href="#iphone">iPhone / iPad</a>
+      <a href="#android">Android</a>
+      <a class="secondary" href="#staff">Retail staff</a>
+    </nav>
+    <section id="iphone" aria-labelledby="iphone-title">
+      <h2 id="iphone-title">Install on iPhone or iPad</h2>
+      <ol>
+        <li>Open this page in <strong>Safari</strong>. If you’re in another app, copy the link into Safari.</li>
+        <li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
+        <li>If shown, turn on <strong>Open as Web App</strong>, then tap <strong>Add</strong>.</li>
+      </ol>
+      <p>Launch Northside from the new icon. In <strong>Account</strong>, continue with Google or use an email code. Safari and the home screen app may have separate sign-ins.</p>
+      <a class="secondary" href="/">Open web app</a>
+    </section>
+    <section id="android" aria-labelledby="android-title">
+      <h2 id="android-title">Install on Android</h2>
+      <button class="install" hidden>Install Northside</button>
+      <p class="hint" role="status" hidden></p>
+      <ol>
+        <li>Open this page in Chrome. If there’s no install button, use the menu.</li>
+        <li>Open the three-dot menu, then choose <strong>Install and create shortcut</strong>, <strong>Install app</strong>, or <strong>Add to Home screen</strong>.</li>
+        <li>Follow the prompts, then open the Northside icon.</li>
+      </ol>
+      <p>From the new icon, choose <strong>Account</strong> and continue with Google or use an email code.</p>
+      <a href="/account">Open Account &amp; sign in</a>
+    </section>
+    <section id="staff" aria-labelledby="staff-title">
+      <h2 id="staff-title">Retail staff</h2>
+      <p>Use Northside to scan products. Import a customer’s basket through <strong>Open Northside Basket</strong> in Shopify POS on an authorized Retail register.</p>
+      <p>Install Shopify POS and sign in with your existing authorized staff access. Installing the app does not authorize a new register.</p>
+      <div class="actions">
+        <a href="https://apps.apple.com/us/app/shopify-point-of-sale-pos/id686830644" rel="noreferrer">Shopify POS for iPhone / iPad</a>
+        <a href="https://play.google.com/store/apps/details?id=com.shopify.pos" rel="noreferrer">Shopify POS for Android</a>
+        <a class="secondary" href="/scan">Open Northside scanner</a>
+      </div>
+    </section>
+    <p class="small">Northside installs from your browser. Keep an internet connection for sign-in, current prices, account information, and basket handoff.</p>
+  </div>
+</main>
+<script src="/pwa-init.js"></script>
+<script>
+(() => {
+  const buttons = document.querySelectorAll(".install");
+  const standalone = () => navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  let promptEvent;
+  function update(message = "") {
+    buttons.forEach(button => { button.hidden = !promptEvent || standalone(); });
+    document.querySelectorAll(".hint").forEach(note => {
+      note.textContent = message;
+      note.hidden = !message;
+    });
+  }
+  if (standalone()) update("You’re already in the Northside app. Tap Open Northside to return home.");
+  window.addEventListener("beforeinstallprompt", event => {
+    if (standalone()) return;
+    event.preventDefault();
+    promptEvent = event;
+    update();
+  });
+  buttons.forEach(button => button.addEventListener("click", async () => {
+    if (!promptEvent) return;
+    const request = promptEvent;
+    promptEvent = null;
+    update();
+    try {
+      await request.prompt();
+      const choice = await request.userChoice;
+      if (choice.outcome !== "accepted") update("Installation canceled. You can still use the web app or install later from the browser menu.");
+    } catch {
+      update("Use your browser menu to add Northside to your home screen.");
+    }
+  }));
+  window.addEventListener("appinstalled", () => {
+    promptEvent = null;
+    update("Northside installed. Open the Northside icon and sign in under Account.");
+  });
+})();
+</script>
+</body>
+</html>
