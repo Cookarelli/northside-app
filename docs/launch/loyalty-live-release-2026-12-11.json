@@ -1,6 +1,6 @@
 {
   "release": "2026-12-11-annual-v1",
-  "status": "Production loyalty activation and email login repaired and verified. Google Web client is External/In production, schema migration verified, Google-enabled API and Wallet gateway/UI deployed. Live official Google button verified; real Google identity completion awaits local Chrome account selection.",
+  "status": "Production loyalty and email login verified. Google is configured and enabled. Live test exposed an idle-page challenge expiry; frontend recovery fix deployed and its current bundle/button verified. Completed Google Wallet session still pending user account selection.",
   "businessRules": {
     "qualification": "Rolling one calendar year in America/Chicago, starting no earlier than enrollment",
     "automaticTiers": [
@@ -44,10 +44,10 @@
   },
   "frontend": {
     "project": "prj_ScfAEVU2yvHdbJHuBANsgCTO4RRg",
-    "deployment": "dpl_9P2chSSZUhH8ykHFxd5WUFYRPDgn",
+    "deployment": "dpl_5yChh4WrLTb1291RgsPYhBqosYsi",
     "url": "https://northside-guest-pwa-preview.vercel.app/wallet",
-    "commonAsset": "/_expo/static/js/web/__common-07c69e01e22647505723fb637d70e601.js",
-    "commonSha1": "abd33ca1d749c51368bc5eeb99a133eda1edc8d8",
+    "commonAsset": "/_expo/static/js/web/__common-6c57522bc421c8fcc28316f887382bdd.js",
+    "commonSha1": "2c3452b06ff11ebcf7cb2e82c176239357085434",
     "rollbackDeployment": "dpl_B7McLmrVEzT2cRAXjyHHqep4AWHS",
     "copyTests": 4,
     "walletStatus": 200,
@@ -55,11 +55,13 @@
     "unauthenticatedAccountResult": {
       "state": "guest"
     },
-    "uniqueUrl": "https://northside-guest-pwa-preview-7847tyl9s-northside-collectibles.vercel.app",
+    "uniqueUrl": "https://northside-guest-pwa-preview-kk36oi1p4-northside-collectibles.vercel.app",
     "gatewaySha1": "523359bc1c804fb95c910d6166d07f6dbbd8ddb2",
     "integrationChecks": 31,
     "previousGoogleDisabledDeployment": "dpl_3bCokiSqh4NcVyhmU8CYwVH7rVvV",
-    "apiOrigin": "https://northside-customer-pilot-9axa44rep-northside-collectibles.vercel.app"
+    "apiOrigin": "https://northside-customer-pilot-9axa44rep-northside-collectibles.vercel.app",
+    "previousGoogleEnabledDeployment": "dpl_9P2chSSZUhH8ykHFxd5WUFYRPDgn",
+    "googleChallengeRefreshTests": 16
   },
   "verificationLimits": [
     "No customer balances or historical ledger entries were adjusted.",
@@ -93,7 +95,7 @@
     "migrationPath": "supabase/migrations/20261212055144_pwa_google_auth_aliases.sql",
     "migrationSha256": "7af6fb874416c733a82421b31bdb05611b1105f4d5cf13f318f5f6574df80b15",
     "publicWebClientConfigured": true,
-    "liveSignInTest": "Official Google button rendered on stable Wallet. Browser-controlled click left the page unchanged with no accounts.google.com tab exposed; native Chrome account selection/manual completion pending. No completed Google login claimed.",
+    "liveSignInTest": "User reported Google login, but the Wallet UI showed an expired challenge and remained guest after reload. Refreshed UI recognized the authorized Google account. Idle-page recovery fix is deployed; current bundle and personalized button verified. Real Wallet session and reload verification remain pending.",
     "authorizedOrigin": "https://northside-guest-pwa-preview.vercel.app",
     "frontendDeployed": true,
     "serverDeployed": true,
@@ -130,7 +132,7 @@
     "officialGoogleButtonVerified": true,
     "interfaceEmailFallbackVerified": true,
     "postcheckUrl": "https://supabase.com/dashboard/project/nrsuosydvjqovrevmych/sql/21e0a05c-bd78-4969-a66f-4c4441a25a09",
-    "frontendDeployedAt": "2026-12-12T06:58:17.748Z",
+    "frontendDeployedAt": "2026-12-12T07:15:58.763Z",
     "sourceRequests": {
       "backend": {
         "path": "docs/launch/google-live-backend-request.json",
@@ -139,12 +141,32 @@
         "forceNewAtExecution": "1"
       },
       "frontend": {
+        "path": "docs/launch/google-challenge-refresh-frontend-request.json",
+        "sha256": "a50291cb5600023184f52e04fe20fc72017db2d1438f641cff04126273ad8ddb",
+        "fileCount": 90
+      },
+      "previousFrontend": {
         "path": "docs/launch/google-live-frontend-request.json",
         "sha256": "c45a250dbe87e0e552982103c67f79ecd96cb16187987c5e7383a44b9ce46dce",
         "fileCount": 90
       }
     },
     "billingActivated": false,
-    "clientSecretNeededOrCopied": false
+    "clientSecretNeededOrCopied": false,
+    "challengeRefresh": {
+      "deployed": true,
+      "reason": "Google challenge expired while login page sat idle before account selection.",
+      "idleRefreshAtAgeMinutes": 3,
+      "challengeLifetimeMinutes": 5,
+      "freezeDuringChooserAndVerification": true,
+      "refreshOnStaleVisibleReturn": true,
+      "discardExpiredOrRetiredCallbacks": true,
+      "requireMatchingButtonState": true,
+      "componentAndBuildTestsPassed": 16,
+      "productionGatewayTestsPassed": 8,
+      "priorBundleRetained": true,
+      "liveBundleConfirmed": true,
+      "liveCompletedSessionVerified": false
+    }
   }
 }

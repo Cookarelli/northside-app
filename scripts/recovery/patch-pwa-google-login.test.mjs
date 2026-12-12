@@ -13,26 +13,38 @@ const goodConfig = () => ({ state: "google_ready", clientId: "123456-test.apps.g
 function environment({ config = goodConfig(), hasSdk = true } = {}) {
   let clock = now, timerIndex = 0;
   const timers = new Map(), requests = [], statuses = [], runs = [], scripts = [];
+  const eventTarget = () => {
+    const listeners = new Map();
+    return { listeners, addEventListener(type, fn) { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type).add(fn); },
+      removeEventListener(type, fn) { listeners.get(type)?.delete(fn); },
+      dispatch(type) { for (const fn of [...(listeners.get(type) || [])]) fn(); } };
+  };
   const identity = { initialize(options) { identity.options = options; }, renderButton(target, options) { identity.target = target; identity.renderOptions = options; } };
-  const window = hasSdk ? { google: { accounts: { id: identity } } } : {};
+  const window = { ...eventTarget(), ...(hasSdk ? { google: { accounts: { id: identity } } } : {}) };
   const document = {
+    ...eventTarget(), hidden: false, focused: true, hasFocus() { return this.focused; },
     getElementById(id) { return scripts.find(s => !s.removed && s.id === id) || null; },
     createElement(name) { const listeners = new Map(); return { name, listeners, addEventListener(type, fn) { listeners.set(type, fn); }, removeEventListener(type) { listeners.delete(type); }, remove() { this.removed = true; } }; },
     head: { appendChild(script) { scripts.push(script); } },
   };
   const DateMock = class extends Date { static now() { return clock; } };
   const context = { window, document, Date: DateMock, Promise, Error,
-    setTimeout(fn, delay) { const id = ++timerIndex; timers.set(id, { fn, delay }); return id; }, clearTimeout(id) { timers.delete(id); },
-    U: async (body, signal) => { requests.push({ body, signal }); if (config instanceof Error) throw config; return config; },
+    setTimeout(fn, delay) { const id = ++timerIndex; timers.set(id, { fn, delay, at: clock + delay }); return id; }, clearTimeout(id) { timers.delete(id); },
+    U: async (body, signal) => { requests.push({ body, signal }); if (config instanceof Error) throw config; return typeof config === "function" ? config({ now: clock, count: requests.length }) : config; },
   };
   const helpers = vm.runInNewContext(component + "\n({northsideGoogleSdk,northsideGoogleConfiguration,northsideMountGoogleButton})", context);
   const container = { clientWidth: 280, clears: 0, replaceChildren() { this.clears++; } };
   const controller = new AbortController();
   const accountRef = { current: { busy: false, run: async (...args) => { runs.push(args); } } };
   let retries = 0;
-  const args = { container, signal: controller.signal, accountRef, onStatus: value => statuses.push(value), retry: () => retries++ };
+  const retryReasons = [];
+  const args = { container, signal: controller.signal, accountRef, onStatus: value => statuses.push(value), retry: reason => { retries++; retryReasons.push(reason); } };
   return { helpers, args, identity, window, document, scripts, context, requests, statuses, runs, timers, controller, accountRef, container,
-    get retries() { return retries; }, advance(ms) { clock += ms; } };
+    retryReasons, get retries() { return retries; }, advance(ms) { clock += ms; },
+    runDueTimers() { for (const [id, timer] of [...timers]) if (timer.at <= clock) { timers.delete(id); timer.fn(); } },
+    visibility(hidden) { document.hidden = hidden; document.dispatch("visibilitychange"); },
+    focus(focused = true) { document.focused = focused; if (focused) window.dispatch("focus"); },
+    credential(response = {}) { identity.options.callback({ credential, state: identity.renderOptions.state, ...response }); } };
 }
 
 test("verified config initializes the official identity button with nonce and no automatic sign-in or extra API access", async () => {
@@ -49,14 +61,15 @@ test("verified config initializes the official identity button with nonce and no
   assert.equal(h.identity.options.scope, undefined);
   assert.equal(h.identity.target, h.container);
   assert.equal(h.identity.renderOptions.text, "continue_with");
+  assert.equal(h.identity.renderOptions.state, goodConfig().nonce);
   assert.equal(h.statuses.at(-1).state, "ready");
-  h.identity.options.callback({ credential });
+  h.credential();
   await Promise.resolve(); await Promise.resolve();
   assert.equal(h.runs.length, 1);
   assert.equal(h.runs[0][0], "google");
   assert.deepEqual(Object.keys(h.runs[0][1]), ["credential"]);
   assert.equal(h.runs[0][1].credential, credential);
-  h.identity.options.callback({ credential });
+  h.credential();
   assert.equal(h.runs.length, 1, "Duplicate callback must not submit twice");
   assert.equal(h.retries, 1);
   cleanup();
@@ -70,7 +83,7 @@ test("busy, expired, aborted and malformed callbacks cannot submit a credential"
     if (condition === "busy") h.accountRef.current.busy = true;
     if (condition === "expired") h.advance(300001);
     if (condition === "aborted") h.controller.abort();
-    h.identity.options.callback({ credential: condition === "malformed" ? "invalid" : credential });
+    h.credential({ credential: condition === "malformed" ? "invalid" : credential });
     assert.equal(h.runs.length, 0, condition);
     cleanup();
   }
@@ -83,6 +96,105 @@ test("unconfigured or invalid server config never initializes a Google button", 
     assert.equal(h.identity.options, undefined);
     assert.equal(h.identity.target, undefined);
   }
+});
+
+const freshConfig = ({ now: time, count }) => ({ ...goodConfig(), nonce: String(count).repeat(43), expiresAt: new Date(time + 300000).toISOString() });
+
+test("an eight-minute idle page refreshes at three-minute intervals and can then sign in", async () => {
+  const h = environment({ config: freshConfig });
+  let cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  for (let n = 0; n < 2; n++) {
+    h.advance(180000); h.runDueTimers();
+    assert.equal(h.retries, n + 1);
+    cleanup();
+    cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  }
+  h.advance(120000);
+  h.identity.renderOptions.click_listener();
+  h.credential();
+  assert.equal(h.requests.length, 3);
+  assert.equal(h.runs.length, 1);
+  assert(!h.statuses.some(x => x.state === "error"));
+  cleanup();
+});
+
+test("a stale background page removes its old button and refreshes when visible again", async () => {
+  const h = environment({ config: freshConfig });
+  let cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  const oldCallback = h.identity.options.callback, oldState = h.identity.renderOptions.state;
+  h.visibility(true); h.advance(480000); h.runDueTimers();
+  assert.equal(h.retries, 0);
+  h.visibility(false); h.focus();
+  assert.equal(h.retries, 1, "Visibility and focus must request only one replacement");
+  oldCallback({ credential, state: oldState });
+  assert.equal(h.runs.length, 0);
+  cleanup(); cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  assert.notEqual(h.identity.renderOptions.state, oldState);
+  h.credential();
+  assert.equal(h.runs.length, 1);
+  cleanup();
+});
+
+test("opening the Google chooser freezes nonce rotation across timers, focus and visibility changes", async () => {
+  const h = environment();
+  const cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  h.advance(179000); h.identity.renderOptions.click_listener();
+  const nonce = h.identity.options.nonce;
+  h.advance(61000); h.runDueTimers(); h.visibility(true); h.visibility(false); h.focus();
+  assert.equal(h.retries, 0);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.identity.options.nonce, nonce);
+  h.credential();
+  assert.equal(h.runs.length, 1);
+  cleanup();
+});
+
+test("a chooser that exceeds five minutes discards its token and prepares a fresh user attempt", async () => {
+  const h = environment({ config: freshConfig });
+  let cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  h.identity.renderOptions.click_listener();
+  h.advance(301000); h.runDueTimers(); h.focus();
+  assert.equal(h.retries, 0, "Do not rotate while the chooser is still active");
+  h.credential();
+  assert.equal(h.runs.length, 0, "An expired credential is never submitted");
+  assert.deepEqual(h.retryReasons, ["expired"]);
+  cleanup(); cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  h.identity.renderOptions.click_listener(); h.credential();
+  assert.equal(h.runs.length, 1);
+  cleanup();
+});
+
+test("an email request in progress prevents nonce rotation until the account becomes idle", async () => {
+  const h = environment();
+  const cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  h.accountRef.current.busy = true;
+  h.advance(180000); h.runDueTimers(); h.focus();
+  assert.equal(h.retries, 0);
+  h.accountRef.current.busy = false;
+  h.advance(1000); h.runDueTimers();
+  assert.equal(h.retries, 1);
+  cleanup();
+});
+
+test("retired callbacks and responses from an old button generation cannot submit or reset the fresh challenge", async () => {
+  const h = environment({ config: freshConfig });
+  let cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  const oldCallback = h.identity.options.callback, oldState = h.identity.renderOptions.state;
+  h.advance(180000); h.runDueTimers();
+  oldCallback({ credential, state: oldState });
+  assert.equal(h.runs.length, 0, "Retirement takes effect before React cleanup");
+  cleanup(); cleanup = await h.helpers.northsideMountGoogleButton(h.args);
+  for (const state of [oldState, undefined, "wrong-generation"]) {
+    h.credential({ state });
+    assert.equal(h.runs.length, 0);
+    assert.equal(h.retries, 1);
+  }
+  h.credential();
+  assert.equal(h.runs.length, 1);
+  cleanup();
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.window.listeners.get("focus").size, 0);
+  assert.equal(h.document.listeners.get("visibilitychange").size, 0);
 });
 
 test("configured-off state renders no Google text or button and initial checking has no Google placeholder", () => {

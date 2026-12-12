@@ -18,9 +18,10 @@ test('combined manifest preserves all 24 reviewed edits and each previously publ
   assert.deepEqual(manifest.copyEdits, [...loyalty.copyEdits, ...google.edits]);
   assert.equal(manifest.copyEdits.length, 24);
   assert.deepEqual(google.edits.slice(0, 6), otp.edits);
-  assert.equal(manifest.newSha1, 'abd33ca1d749c51368bc5eeb99a133eda1edc8d8');
+  assert.equal(manifest.newSha1, '2c3452b06ff11ebcf7cb2e82c176239357085434');
   assert.deepEqual(manifest.intermediateAssets.map(x => x.afterEdits), [3, 12, 18]);
-  assert.deepEqual(manifest.retainedAssets, loyalty.retainedAssets);
+  assert.deepEqual(manifest.retainedAssets.slice(0, loyalty.retainedAssets.length), loyalty.retainedAssets);
+  assert.equal(manifest.retainedAssets.at(-1).sha1, 'abd33ca1d749c51368bc5eeb99a133eda1edc8d8');
   assert.equal(manifest.gateway.patchedSha1, '523359bc1c804fb95c910d6166d07f6dbbd8ddb2');
 });
 

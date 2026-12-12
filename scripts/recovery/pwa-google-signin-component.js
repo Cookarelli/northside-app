@@ -55,14 +55,50 @@ async function northsideMountGoogleButton({ container, signal, accountRef, onSta
   const identity = await northsideGoogleSdk();
   if (signal.aborted) return () => {};
   if (!container || typeof container.replaceChildren !== "function") throw new Error("google_sdk_unavailable");
-  let submitted = false;
+  let submitted = false, chooserActive = false, retired = false, disposed = false;
+  let refreshTimer;
   const clear = () => container.replaceChildren();
   const expiresAt = Date.parse(config.expiresAt);
-  const expire = () => {
-    if (signal.aborted || submitted) return;
+  const refreshAt = expiresAt - 120000;
+  const active = () => !signal.aborted && !disposed && !retired;
+  const restart = reason => {
+    if (!active() || submitted || chooserActive) return;
+    retired = true;
+    clearTimeout(refreshTimer);
     clear();
-    onStatus({ state: "error", message: "Google sign-in expired. Try Google again or use an email code.", retryable: true });
+    onStatus({ state: "loading", message: "" });
+    retry(reason);
   };
+  const refreshIfIdle = () => {
+    if (!active() || submitted || chooserActive) return;
+    clearTimeout(refreshTimer);
+    if (Date.now() < refreshAt) {
+      refreshTimer = setTimeout(refreshIfIdle, refreshAt - Date.now());
+      return;
+    }
+    // Remove a stale button before waiting for focus or an email request to finish.
+    clear();
+    if (document.hidden || (document.hasFocus && !document.hasFocus())) return;
+    if (accountRef.current.busy) {
+      refreshTimer = setTimeout(refreshIfIdle, 1000);
+      return;
+    }
+    restart();
+  };
+  const cleanup = () => {
+    disposed = true;
+    clearTimeout(refreshTimer);
+    document.removeEventListener("visibilitychange", refreshIfIdle);
+    window.removeEventListener("focus", refreshIfIdle);
+    clear();
+  };
+  document.addEventListener("visibilitychange", refreshIfIdle);
+  window.addEventListener("focus", refreshIfIdle);
+  // A suspended page can resume after the SDK has loaded with an old challenge.
+  if (Date.now() >= refreshAt) {
+    refreshIfIdle();
+    return cleanup;
+  }
   clear();
   identity.initialize({
     client_id: config.clientId,
@@ -71,35 +107,48 @@ async function northsideMountGoogleButton({ container, signal, accountRef, onSta
     button_auto_select: false,
     use_fedcm_for_button: true,
     callback: response => {
-      if (signal.aborted || submitted || accountRef.current.busy) return;
-      if (Date.now() >= expiresAt) return expire();
+      if (!active() || submitted || accountRef.current.busy || response?.state !== config.nonce) return;
+      chooserActive = false;
+      if (Date.now() >= expiresAt) return restart("expired");
       const credential = response?.credential;
       if (typeof credential !== "string" || credential.length < 64 || credential.length > 16384 ||
           !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(credential)) {
         clear();
+        retired = true;
+        clearTimeout(refreshTimer);
         onStatus({ state: "error", message: "Google did not return a valid sign-in response. Try again or use an email code.", retryable: true });
         return;
       }
       submitted = true;
+      clearTimeout(refreshTimer);
       clear();
       onStatus({ state: "verifying", message: "Verifying your Google account…" });
       Promise.resolve(accountRef.current.run("google", { credential })).finally(() => {
-        if (!signal.aborted) retry();
+        if (!signal.aborted && !disposed) { retired = true; retry(); }
       });
     },
   });
   identity.renderButton(container, {
     type: "standard", theme: "outline", size: "large", text: "continue_with",
     shape: "rectangular", width: Math.min(360, Math.max(200, container.clientWidth || 300)),
+    state: config.nonce,
+    click_listener: () => {
+      if (!active() || submitted || accountRef.current.busy) return;
+      // This callback is a notification, not an awaitable sign-in interceptor.
+      chooserActive = true;
+      clearTimeout(refreshTimer);
+      onStatus({ state: "choosing", message: "Complete sign-in with Google. If you canceled, try again.", retryable: true });
+    },
   });
   onStatus({ state: "ready", message: "" });
-  const expiryTimer = setTimeout(expire, Math.max(0, expiresAt - Date.now()));
-  return () => { clearTimeout(expiryTimer); clear(); };
+  refreshTimer = setTimeout(refreshIfIdle, Math.max(0, refreshAt - Date.now()));
+  return cleanup;
 }
 
 function NorthsideGoogleSignIn({ account }) {
   const container = (0,t.useRef)(null);
   const accountRef = (0,t.useRef)(account);
+  const restartNotice = (0,t.useRef)("");
   accountRef.current = account;
   const [status, setStatus] = (0,t.useState)({ state: "checking", message: "" });
   const [attempt, setAttempt] = (0,t.useState)(0);
@@ -117,8 +166,8 @@ function NorthsideGoogleSignIn({ account }) {
       container: container.current,
       signal: controller.signal,
       accountRef,
-      onStatus: next => { if (!controller.signal.aborted) { configurationReady = true; setStatus(next); } },
-      retry: () => setAttempt(value => value + 1),
+      onStatus: next => { if (!controller.signal.aborted) { configurationReady = true; setStatus(next.state === "ready" && restartNotice.current ? { ...next, message: restartNotice.current } : next); } },
+      retry: reason => { restartNotice.current = reason === "expired" ? "Please select Google again to finish signing in." : ""; setAttempt(value => value + 1); },
     }).then(dispose => {
       clearTimeout(timeout);
       cleanup = dispose;
@@ -142,7 +191,7 @@ function NorthsideGoogleSignIn({ account }) {
     status.state === "loading" && (0,m.jsx)(r.default, { style: C.quiet, children: "Loading Google sign-in…" }),
     (0,m.jsx)(i.default, { ref: container, pointerEvents: account.busy ? "none" : "auto", style: { minHeight: status.state === "ready" ? 44 : 0 } }),
     status.message && (0,m.jsx)(r.default, { accessibilityRole: status.state === "error" ? "alert" : undefined, style: C.quiet, children: status.message }),
-    status.retryable && (0,m.jsx)(c.Button, { appearance: "storefront", secondary: true, label: "Try Google again", disabled: account.busy, onPress: () => setAttempt(value => value + 1) }),
+    status.retryable && (0,m.jsx)(c.Button, { appearance: "storefront", secondary: true, label: "Try Google again", disabled: account.busy, onPress: () => { restartNotice.current = ""; setAttempt(value => value + 1); } }),
     status.state === "ready" && (0,m.jsx)(r.default, { style: C.quiet, children: "Or continue with an email code." }),
   ] });
 }
