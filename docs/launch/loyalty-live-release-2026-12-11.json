@@ -1,6 +1,6 @@
 {
   "release": "2026-12-11-annual-v1",
-  "status": "Production loyalty and email login verified. Google is configured and enabled. Live test exposed an idle-page challenge expiry; frontend recovery fix deployed and its current bundle/button verified. Completed Google Wallet session still pending user account selection.",
+  "status": "Production loyalty activation and email login repaired. Google Wallet login confirmed successful by the user after the idle-challenge recovery deployment. Source changes committed and production frontend/backend confirmed READY on their public aliases. Automated post-login reload check remains unverified because Chrome extension UI blocked browser control.",
   "businessRules": {
     "qualification": "Rolling one calendar year in America/Chicago, starting no earlier than enrollment",
     "automaticTiers": [
@@ -69,8 +69,8 @@
     "Physical POS earning/refunds/redemption were deferred by the user.",
     "The pwa_spend writer and its food/beverage rules remain unverified. The display fix does not demonstrate live awarding.",
     "The optional level SQL lookup uses a savepoint so unavailable levels do not abort account reads or enrollment.",
-    "Google sign-in is enabled and the official button renders, but a real Google identity has not yet completed the login and reload test.",
-    "Google brand verification has not been submitted. Production audience is External; the requested identity data are only name, email and profile."
+    "Google brand verification has not been submitted. Production audience is External; the requested identity data are only name, email and profile.",
+    "The user confirmed successful Google login on the repaired production Wallet; automated post-login account/balance inspection and reload verification could not run because Chrome extension UI blocked browser control."
   ],
   "rootCause": "The global public release guard required NORTHSIDE_PWA_LEVELS=0. Enabling it caused release_unavailable on all backend routes. The corrected guard permits only0/1 while preserving other release and authorization requirements.",
   "sourcePatchCommit": "086c42779a1802e7e4bed20128af00a4238d036f",
@@ -95,7 +95,7 @@
     "migrationPath": "supabase/migrations/20261212055144_pwa_google_auth_aliases.sql",
     "migrationSha256": "7af6fb874416c733a82421b31bdb05611b1105f4d5cf13f318f5f6574df80b15",
     "publicWebClientConfigured": true,
-    "liveSignInTest": "User reported Google login, but the Wallet UI showed an expired challenge and remained guest after reload. Refreshed UI recognized the authorized Google account. Idle-page recovery fix is deployed; current bundle and personalized button verified. Real Wallet session and reload verification remain pending.",
+    "liveSignInTest": "User confirmed 'LOGIN WORKED' after the Google challenge refresh deployment. The agent could not independently inspect the final signed-in page or perform a reload because Chrome blocked browser automation while another extension UI was open.",
     "authorizedOrigin": "https://northside-guest-pwa-preview.vercel.app",
     "frontendDeployed": true,
     "serverDeployed": true,
@@ -166,7 +166,36 @@
       "productionGatewayTestsPassed": 8,
       "priorBundleRetained": true,
       "liveBundleConfirmed": true,
-      "liveCompletedSessionVerified": false
+      "liveCompletedSessionUserConfirmed": true,
+      "liveCompletedSessionAutomatedVerification": false
+    },
+    "previousLiveSignInIssue": "User reported Google login, but the Wallet UI showed an expired challenge and remained guest after reload. Refreshed UI recognized the authorized Google account. Idle-page recovery fix is deployed; current bundle and personalized button verified. Real Wallet session and reload verification remain pending.",
+    "liveSignInEvidence": {
+      "userConfirmedSuccess": true,
+      "confirmation": "LOGIN WORKED",
+      "deployment": "dpl_5yChh4WrLTb1291RgsPYhBqosYsi",
+      "automatedSignedInPageVerified": false,
+      "automatedReloadVerified": false,
+      "automatedVerificationBlocker": "Chrome extension UI blocked page automation."
     }
+  },
+  "releaseFinalization": {
+    "sourceCommit": "1ce1d970fe3162dce44cc5c328d08448e07df284",
+    "branch": "fix/loyalty-launch-dec11",
+    "productionFrontend": {
+      "deployment": "dpl_5yChh4WrLTb1291RgsPYhBqosYsi",
+      "ready": true,
+      "target": "production",
+      "alias": "northside-guest-pwa-preview.vercel.app",
+      "aliasError": null
+    },
+    "productionBackend": {
+      "deployment": "dpl_CTF7dpAySL2nzBjtExr3efAptQy5",
+      "ready": true,
+      "target": "production",
+      "alias": "northside-customer-pilot.vercel.app",
+      "aliasError": null
+    },
+    "sameProductionCodeAsUserLoginTest": true
   }
 }
