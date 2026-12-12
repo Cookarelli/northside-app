@@ -1,0 +1,21 @@
+{
+  "verificationDeployment": "dpl_GN8KRjTD7iiFEpx8WSo9MVRzbCJi",
+  "publication": "intentionally prevented by final exit 1",
+  "jose": "6.2.12",
+  "googleTestsPassed": 28,
+  "loyaltyChecksPassed": 69,
+  "backendSha1": "d02f53fd1118b87a7152a2a561f3f3ecc55e27a5",
+  "gatewaySha1": "523359bc1c804fb95c910d6166d07f6dbbd8ddb2",
+  "files": {
+    "google-config.mjs": "bc057acea546bf6d5582d7a0760290356328db0f",
+    "google-identity.mjs": "4feab2bfb76cb55cc3ed42e0e7bebda886dd10fb",
+    "google-gateway.mjs": "19921f0670425c96d30483ec24f0e83465c9a46d",
+    "google-account.mjs": "162d83f656bc6ce44a840f34166bc05ebd7be78c",
+    "google-identity.test.mjs": "8c40465f46c71e5c4ce48a159d57188593e79651",
+    "google-identity.crypto.test.mjs": "f02974e3301972efe55b2a99221c8b904fe4076a",
+    "google-gateway.test.mjs": "0238b90fcffd49cb515758635e8d723c585c9f8b",
+    "google-account.test.mjs": "61f7a9327a907accf7f57198217de19dceb45ae7",
+    "patch-google-backend.cjs": "c2c773430428fcc8bbfa39c24423a5afd62f91f7",
+    "patch-google-gateway.cjs": "db28877643fae08c95597c090760b40570efd6ef"
+  }
+}

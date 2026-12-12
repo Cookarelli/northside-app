@@ -1,5 +1,11 @@
-const fs=require('node:fs');const cp=require('node:child_process');
-cp.execFileSync(process.execPath,['loyalty-release/patch.cjs','api/handler.mjs'],{stdio:'inherit'});
-cp.execFileSync(process.execPath,['loyalty-release/test.cjs','api/handler.mjs'],{stdio:'inherit'});
+const fs=require('node:fs');const cp=require('node:child_process');const crypto=require('node:crypto');
+const run=args=>cp.execFileSync(process.execPath,args,{stdio:'inherit'});
+run(['loyalty-release/patch.cjs','api/handler.mjs']);
+run(['loyalty-release/test.cjs','api/handler.mjs']);
+run(['loyalty-release/patch-google-backend.cjs','api/handler.mjs']);
+run(['loyalty-release/test.cjs','api/handler.mjs']);
+run(['--test','lib/google-identity.test.mjs','lib/google-identity.crypto.test.mjs','lib/google-gateway.test.mjs','lib/google-account.test.mjs']);
+if(crypto.createHash('sha1').update(fs.readFileSync('api/handler.mjs')).digest('hex')!=='d02f53fd1118b87a7152a2a561f3f3ecc55e27a5')throw Error('Google backend integrity mismatch');
+for(const name of fs.readdirSync('lib'))if(name.endsWith('.test.mjs')||name==='google-gateway.mjs')fs.unlinkSync('lib/'+name);
 fs.rmSync('loyalty-release',{recursive:true});fs.unlinkSync('loyalty-build.cjs');
 fs.mkdirSync('public',{recursive:true});fs.copyFileSync('index.html','public/index.html');
