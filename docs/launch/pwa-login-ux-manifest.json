@@ -1,0 +1,56 @@
+{
+  "status": "Prepared locally; not deployed.",
+  "originalAsset": "/_expo/static/js/web/__common-0ae34003ca142f3c51e52179da315604.js",
+  "originalSha1": "63e721e1b9d605609dabcf6b2aad16edf8517c51",
+  "newAsset": "/_expo/static/js/web/__common-12b6b186342a020758b6061a05f3a19e.js",
+  "newSha1": "bdf5f8d5d24ee469c1b854eedb801c5ec5dec6b8",
+  "sizeBytes": 1447273,
+  "edits": [
+    {
+      "purpose": "Explain the verified eight-digit code contract, expiry, and replacement rule.",
+      "from": "\"Enter the one-time code sent to \"+t+\".\"",
+      "to": "\"Enter the 8-digit code sent to \"+t+\". It expires in 10 minutes. A new code replaces the previous one.\""
+    },
+    {
+      "purpose": "Keep OTP entry as text with numeric keyboard, support formatted paste and leading zeros, and submit exactly eight digits.",
+      "from": "accessibilityLabel:\"Email code\",autoComplete:\"one-time-code\",keyboardType:\"number-pad\",style:C.input,value:e.code,maxLength:10,onChangeText:t=>e.setCode(t.replace(/\\D/g,\"\")),onSubmitEditing:()=>{e.code.length>=6&&!e.busy&&n()}",
+      "to": "accessibilityLabel:\"8-digit email code\",accessibilityHint:\"Enter the latest 8-digit code from your email.\",autoComplete:\"one-time-code\",autoCapitalize:\"none\",autoCorrect:!1,spellCheck:!1,inputMode:\"numeric\",keyboardType:\"number-pad\",enterKeyHint:\"done\",style:C.input,value:e.code,maxLength:32,onChangeText:t=>e.setCode(t.replace(/\\D/g,\"\").slice(0,8)),onSubmitEditing:()=>{e.code.length===8&&!e.busy&&n()}"
+    },
+    {
+      "purpose": "Prevent six-, seven-, nine-, or ten-digit verification submissions.",
+      "from": "label:\"Verify code\",disabled:e.busy||e.code.length<6",
+      "to": "label:\"Verify code\",disabled:e.busy||e.code.length!==8"
+    },
+    {
+      "purpose": "Tell customers that only the newest eight-digit code can be verified.",
+      "from": "invalid_code:\"That code is incorrect or expired. Try again or request a new code.\"",
+      "to": "invalid_code:\"That 8-digit code is incorrect or expired. Use the latest code, or request a new one.\""
+    },
+    {
+      "purpose": "Expose a useful delivery or sign-in availability error without revealing account existence.",
+      "from": "A={invalid_code:",
+      "to": "A={delivery_unavailable:\"We couldn’t send a code right now. Please try again shortly.\",customer_auth_unavailable:\"Sign-in is temporarily unavailable. Please try again shortly.\",invalid_code:"
+    },
+    {
+      "purpose": "Describe request and verification timeouts accurately while preserving existing auth state handling.",
+      "from": "l(\"logout\"===e?\"Account hidden. Reconnect to finish signing out.\":\"rate_limited\"===s?",
+      "to": "l(\"logout\"===e?\"Account hidden. Reconnect to finish signing out.\":r.aborted&&\"timeout\"===r.reason?\"request\"===e?\"Sending the email took longer than expected. Check your inbox before requesting another code.\":\"verify\"===e?\"Verification took longer than expected. Try the latest code again, or request a new one if it has expired.\":\"Refreshing your account took longer than expected. Please try again.\":\"rate_limited\"===s?"
+    }
+  ],
+  "googleEnabled": false,
+  "googleStartPath": null,
+  "verifiedOtpContract": {
+    "digits": 8,
+    "expiresAfterMinutes": 10,
+    "requestLimitPerTenMinutes": 3,
+    "verifyLimitPerTenMinutes": 8,
+    "newRequestReplacesPreviousCode": true
+  },
+  "persistence": "Email/challenge is held in memory and survives visibility switches. Reload, pagehide/pageshow, logout, and session-change reset remain unchanged; no OTP or token is stored in browser storage.",
+  "runtimeChanges": "Frontend input validation, code instructions, and error copy only. Existing account endpoints, cookie handling, terms, callbacks, and verification state changes are preserved.",
+  "referenceUpdate": {
+    "from": "__common-0ae34003ca142f3c51e52179da315604.js",
+    "to": "__common-12b6b186342a020758b6061a05f3a19e.js",
+    "retainOldAsset": true
+  }
+}

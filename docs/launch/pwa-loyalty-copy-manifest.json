@@ -3,10 +3,10 @@
   "sourceDeployment": "dpl_ALrgm5LrjwiJtrL4XDS7xdbopVDi",
   "originalAsset": "/_expo/static/js/web/__common-0264123c96438ca479bc9c7c8e0c45ec.js",
   "originalSha1": "2f5035b344f1c8da691dcdb0fd6edabae12dd1ff",
-  "newAsset": "/_expo/static/js/web/__common-0ae34003ca142f3c51e52179da315604.js",
-  "newSha1": "63e721e1b9d605609dabcf6b2aad16edf8517c51",
-  "newMd5": "0ae34003ca142f3c51e52179da315604",
-  "sizeBytes": 1446501,
+  "newAsset": "/_expo/static/js/web/__common-12b6b186342a020758b6061a05f3a19e.js",
+  "newSha1": "bdf5f8d5d24ee469c1b854eedb801c5ec5dec6b8",
+  "newMd5": "12b6b186342a020758b6061a05f3a19e",
+  "sizeBytes": 1447273,
   "copyEdits": [
     {
       "purpose": "Describe eligible food and exclude every beverage without claiming redemption is verified.",
@@ -67,11 +67,41 @@
       "purpose": "Keep the synchronous reference aligned when a failed account read hides data.",
       "from": ":[\"request\",\"verify\"].includes(e)&&\"account_unavailable\"!==s||n(void 0),\"verify\"===e",
       "to": ":[\"request\",\"verify\"].includes(e)&&\"account_unavailable\"!==s||(accountDataRef.current=void 0,n(void 0)),\"verify\"===e"
+    },
+    {
+      "purpose": "Explain the verified eight-digit code contract, expiry, and replacement rule.",
+      "from": "\"Enter the one-time code sent to \"+t+\".\"",
+      "to": "\"Enter the 8-digit code sent to \"+t+\". It expires in 10 minutes. A new code replaces the previous one.\""
+    },
+    {
+      "purpose": "Keep OTP entry as text with numeric keyboard, support formatted paste and leading zeros, and submit exactly eight digits.",
+      "from": "accessibilityLabel:\"Email code\",autoComplete:\"one-time-code\",keyboardType:\"number-pad\",style:C.input,value:e.code,maxLength:10,onChangeText:t=>e.setCode(t.replace(/\\D/g,\"\")),onSubmitEditing:()=>{e.code.length>=6&&!e.busy&&n()}",
+      "to": "accessibilityLabel:\"8-digit email code\",accessibilityHint:\"Enter the latest 8-digit code from your email.\",autoComplete:\"one-time-code\",autoCapitalize:\"none\",autoCorrect:!1,spellCheck:!1,inputMode:\"numeric\",keyboardType:\"number-pad\",enterKeyHint:\"done\",style:C.input,value:e.code,maxLength:32,onChangeText:t=>e.setCode(t.replace(/\\D/g,\"\").slice(0,8)),onSubmitEditing:()=>{e.code.length===8&&!e.busy&&n()}"
+    },
+    {
+      "purpose": "Prevent six-, seven-, nine-, or ten-digit verification submissions.",
+      "from": "label:\"Verify code\",disabled:e.busy||e.code.length<6",
+      "to": "label:\"Verify code\",disabled:e.busy||e.code.length!==8"
+    },
+    {
+      "purpose": "Tell customers that only the newest eight-digit code can be verified.",
+      "from": "invalid_code:\"That code is incorrect or expired. Try again or request a new code.\"",
+      "to": "invalid_code:\"That 8-digit code is incorrect or expired. Use the latest code, or request a new one.\""
+    },
+    {
+      "purpose": "Expose a useful delivery or sign-in availability error without revealing account existence.",
+      "from": "A={invalid_code:",
+      "to": "A={delivery_unavailable:\"We couldn’t send a code right now. Please try again shortly.\",customer_auth_unavailable:\"Sign-in is temporarily unavailable. Please try again shortly.\",invalid_code:"
+    },
+    {
+      "purpose": "Describe request and verification timeouts accurately while preserving existing auth state handling.",
+      "from": "l(\"logout\"===e?\"Account hidden. Reconnect to finish signing out.\":\"rate_limited\"===s?",
+      "to": "l(\"logout\"===e?\"Account hidden. Reconnect to finish signing out.\":r.aborted&&\"timeout\"===r.reason?\"request\"===e?\"Sending the email took longer than expected. Check your inbox before requesting another code.\":\"verify\"===e?\"Verification took longer than expected. Try the latest code again, or request a new one if it has expired.\":\"Refreshing your account took longer than expected. Please try again.\":\"rate_limited\"===s?"
     }
   ],
   "referenceUpdate": {
     "from": "__common-0264123c96438ca479bc9c7c8e0c45ec.js",
-    "to": "__common-0ae34003ca142f3c51e52179da315604.js",
+    "to": "__common-12b6b186342a020758b6061a05f3a19e.js",
     "scope": "Replace every exact old filename reference in deployment HTML, text manifests, and JavaScript loaders. Inspect the full source tree; do not assume only wallet.html needs it.",
     "retainOldAsset": true,
     "rationale": "Keep the old URL available for already-open clients while new HTML loads the new content-hashed URL."
@@ -81,12 +111,17 @@
     "evidence": "The live sw.js handles same-origin navigations network-first and caches only offline.html, offline.css, and northside-logo.svg. It does not intercept JavaScript assets."
   },
   "customerRefresh": "Reload or reopen the wallet after deployment to load the new HTML and bundle. An already-open client will retain its loaded code until navigation/reload.",
-  "runtimeChanges": "Approved loyalty copy plus focused guest-form visibility repair. Preserve logout, cross-tab session reset, pagehide/pageshow cleanup, and private-data hiding. No account API, backend origin, earning, redemption, invitations, coupons, or balances changed.",
+  "runtimeChanges": "Approved loyalty copy, guest-form visibility repair, and exact eight-digit email-code UX and action-specific errors. No new identity method, session, backend origin, earning, redemption, invitations, coupons, or balances changed.",
   "intermediateAssets": [
     {
       "afterEdits": 3,
       "asset": "/_expo/static/js/web/__common-8797802c9c8c15ee514651c22eb95ca4.js",
       "sha1": "b9794234863bc78f4140b6583ba6a05e1f96ff1f"
+    },
+    {
+      "afterEdits": 12,
+      "asset": "/_expo/static/js/web/__common-0ae34003ca142f3c51e52179da315604.js",
+      "sha1": "63e721e1b9d605609dabcf6b2aad16edf8517c51"
     }
   ],
   "retainedAssets": [
@@ -136,5 +171,12 @@
         }
       ]
     }
-  ]
+  ],
+  "verifiedOtpContract": {
+    "digits": 8,
+    "expiresAfterMinutes": 10,
+    "requestLimitPerTenMinutes": 3,
+    "verifyLimitPerTenMinutes": 8,
+    "newRequestReplacesPreviousCode": true
+  }
 }
