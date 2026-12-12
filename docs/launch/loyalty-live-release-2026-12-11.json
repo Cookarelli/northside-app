@@ -1,6 +1,6 @@
 {
   "release": "2026-12-11-annual-v1",
-  "status": "Production loyalty level display enabled; authenticated account and physical POS checks pending.",
+  "status": "Production loyalty activation and email login repaired and verified. Google server/gateway/UI code deployed with Google disabled pending Web Client ID and owner schema migration.",
   "businessRules": {
     "qualification": "Rolling one calendar year in America/Chicago, starting no earlier than enrollment",
     "automaticTiers": [
@@ -28,37 +28,71 @@
   },
   "backend": {
     "project": "prj_ew70zOV4frVoFmU5nfljsNDoxHbZ",
-    "deployment": "dpl_CWT3CxTtNxfomZbsjUbTiBe6bXTV",
-    "url": "https://northside-customer-pilot-aqr8xzlkq-northside-collectibles.vercel.app",
+    "deployment": "dpl_BY4hvhKH5KmFwg8ZQhd5eDtsyYR5",
+    "url": "https://northside-customer-pilot-k3u7gyg8p-northside-collectibles.vercel.app",
     "originalSourceSha1": "1e5cc8536b70c161f9b75cd670e9c90371a7182c",
-    "patchedSourceSha1": "727622b168fabad9832701431e2f7782f84213fc",
-    "rollbackDeployment": "dpl_5i6e6z4xEXavNE5NpM9h3ENxcLqP",
+    "patchedSourceSha1": "d02f53fd1118b87a7152a2a561f3f3ecc55e27a5",
+    "rollbackDeployment": "dpl_CWT3CxTtNxfomZbsjUbTiBe6bXTV",
     "checks": 69,
     "healthStatus": 200,
     "loyaltyLevels": true,
-    "unauthenticatedDirectAccountStatus": 403
+    "unauthenticatedDirectAccountStatus": 403,
+    "googleChecks": 28,
+    "googleSignInConfigured": false,
+    "googleRelease": "2026-12-11-gis-v1"
   },
   "frontend": {
     "project": "prj_ScfAEVU2yvHdbJHuBANsgCTO4RRg",
-    "deployment": "dpl_DtNUEkQxiys9Yeud74dj8dQDWMeb",
+    "deployment": "dpl_3bCokiSqh4NcVyhmU8CYwVH7rVvV",
     "url": "https://northside-guest-pwa-preview.vercel.app/wallet",
-    "commonAsset": "/_expo/static/js/web/__common-8797802c9c8c15ee514651c22eb95ca4.js",
-    "commonSha1": "b9794234863bc78f4140b6583ba6a05e1f96ff1f",
-    "rollbackDeployment": "dpl_ALrgm5LrjwiJtrL4XDS7xdbopVDi",
+    "commonAsset": "/_expo/static/js/web/__common-07c69e01e22647505723fb637d70e601.js",
+    "commonSha1": "abd33ca1d749c51368bc5eeb99a133eda1edc8d8",
+    "rollbackDeployment": "dpl_B7McLmrVEzT2cRAXjyHHqep4AWHS",
     "copyTests": 4,
     "walletStatus": 200,
     "catalogStatus": 200,
     "unauthenticatedAccountResult": {
       "state": "guest"
-    }
+    },
+    "uniqueUrl": "https://northside-guest-pwa-preview-3t45bn83v-northside-collectibles.vercel.app",
+    "gatewaySha1": "523359bc1c804fb95c910d6166d07f6dbbd8ddb2",
+    "integrationChecks": 31
   },
   "verificationLimits": [
     "No customer balances or historical ledger entries were adjusted.",
     "No coupons, cash, financial rewards or GOAT invitations were issued.",
     "Physical POS earning/refunds/redemption were deferred by the user.",
     "The pwa_spend writer and its food/beverage rules remain unverified. The display fix does not demonstrate live awarding.",
-    "The optional level SQL lookup uses a savepoint so unavailable levels do not abort account reads or enrollment."
+    "The optional level SQL lookup uses a savepoint so unavailable levels do not abort account reads or enrollment.",
+    "Google sign-in has not been enabled or tested with a real Google identity. Its schema migration has not been applied."
   ],
   "rootCause": "The global public release guard required NORTHSIDE_PWA_LEVELS=0. Enabling it caused release_unavailable on all backend routes. The corrected guard permits only0/1 while preserving other release and authorization requirements.",
-  "sourcePatchCommit": "7bf47b6fc3a9634512a5985c3a7079f84d288f2b"
+  "sourcePatchCommit": "086c42779a1802e7e4bed20128af00a4238d036f",
+  "emailLogin": {
+    "liveTest": "passed",
+    "sameAccountAfterFullReload": true,
+    "displayedLevel": "Rookie",
+    "displayedLevelPoints": 0,
+    "balancesAltered": false,
+    "codeDigits": 8,
+    "codeLifetimeMinutes": 10,
+    "sessionLifetimeHours": 8,
+    "codeFormPersistsAcrossTabVisibilityChanges": true,
+    "customerRecordDetailsNotRecordedInAudit": true,
+    "reloadAfterGoogleDisabledDeployment": "passed; existing account, balance and tier remained visible with new 07c69e asset loaded"
+  },
+  "google": {
+    "enabled": false,
+    "serverBuildTestsPassed": 28,
+    "frontendTestsPassed": 8,
+    "ownerMigrationApplied": false,
+    "migrationPath": "supabase/migrations/20261212055144_pwa_google_auth_aliases.sql",
+    "migrationSha256": "7af6fb874416c733a82421b31bdb05611b1105f4d5cf13f318f5f6574df80b15",
+    "publicWebClientConfigured": false,
+    "liveSignInTest": "pending configuration and owner migration",
+    "authorizedOrigin": "https://northside-guest-pwa-preview.vercel.app",
+    "frontendDeployed": true,
+    "serverDeployed": true,
+    "publicGatewayDeployed": true
+  }
 }
