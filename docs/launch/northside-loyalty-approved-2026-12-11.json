@@ -34,22 +34,27 @@
     {
       "label": "Rookie",
       "threshold_cents": 0,
+      "qualification": "qualifying_spend",
       "monthly_coupon_cents": 500
     },
     {
       "label": "Vet",
       "threshold_cents": 100000,
+      "qualification": "qualifying_spend",
       "monthly_coupon_cents": 1000
     },
     {
-      "label": "HOF",
+      "label": "All-Pro",
       "threshold_cents": 500000,
-      "monthly_coupon_cents": 2500
+      "qualification": "qualifying_spend",
+      "monthly_coupon_cents": null,
+      "monthly_coupon_status": "Not specified; manual issuance terms pending."
     },
     {
-      "label": "GOAT",
+      "label": "HOF",
       "threshold_cents": 1000000,
-      "monthly_coupon_cents": 5000
+      "qualification": "qualifying_spend",
+      "monthly_coupon_cents": 2500
     }
   ],
   "monthly_coupon": {
@@ -75,6 +80,16 @@
     "Lounge tags alone must never qualify beverages; review unclassified products before allowing awards.",
     "Keep points, Northside Cash, advances and coupon redemptions distinct.",
     "Do not change historical ledger allocations or balances without explicit reviewed reconciliation.",
-    "Preserve the existing one-year qualification calculation; automatic monthly coupon generation is deferred. Manual coupons only. Do not enable automated financial issuance or change existing balances."
+    "Preserve the existing one-year qualification calculation; automatic monthly coupon generation is deferred. Manual coupons only. Do not enable automated financial issuance or change existing balances.",
+    "The four spend-based levels are Rookie below $1,000, Vet from $1,000 to below $5,000, All-Pro from $5,000 to below $10,000, and HOF at $10,000 or more. GOAT requires an explicit invitation and has no automatic spend threshold.",
+    "Previously documented manual coupon amounts remain attached to their named levels. No All-Pro coupon amount has been authorized; do not infer or automatically issue one."
+  ],
+  "invitation_only_tiers": [
+    {
+      "label": "GOAT",
+      "qualification": "invitation_only",
+      "automatic_qualification": false,
+      "monthly_coupon_cents": 5000
+    }
   ]
 }
