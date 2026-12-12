@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   storefrontHeader: { backgroundColor: storefront.colors.hero, borderBottomWidth: 0, minHeight: 82 },
   storefrontLogo: { width: 180, height: 50 },
   storefrontContent: { gap: storefront.space.section, backgroundColor: storefront.colors.white },
-  storefrontIntro: { backgroundColor: storefront.colors.hero, marginHorizontal: -24, marginTop: -24, padding: storefront.space.lg, paddingTop: 68, paddingBottom: 28, gap: storefront.space.md, borderBottomWidth: 3, borderBottomColor: storefront.colors.cyan },
+  storefrontIntro: { backgroundColor: storefront.colors.hero, marginHorizontal: -24, marginTop: -24, padding: storefront.space.lg, paddingTop: 68, paddingBottom: 28, gap: storefront.space.md },
   storefrontEyebrow: { ...storefront.type.eyebrow, fontFamily: storefront.fontFamily, color: storefront.colors.inverseAccent },
   storefrontTitle: { ...storefront.type.hero, fontFamily: storefront.displayFamily, color: storefront.colors.white },
   storefrontDescription: { ...storefront.type.body, fontFamily: storefront.fontFamily, color: storefront.colors.inverseBody },

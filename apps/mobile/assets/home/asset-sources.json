@@ -43,6 +43,13 @@
       "height": 1440,
       "bytes": 141104,
       "processing": "EXIF orientation applied, resized and encoded as WebP; metadata stripped; no content or color edits"
+    },
+    {
+      "file": "northside-sports-lounge-screens.jpg",
+      "source": "https://cdn.shopify.com/s/files/1/1039/6739/2113/files/northside-sports-lounge-screens.jpg?v=1794945699&width=1200",
+      "width": 1200,
+      "height": 900,
+      "bytes": 282655
     }
   ],
   "barPhotography": "User-supplied actual Northside photographs integrated. No stock or generated imagery.",

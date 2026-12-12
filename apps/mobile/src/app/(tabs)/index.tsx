@@ -1,3 +1,4 @@
+import { OpeningPhoto, useOpeningMessage } from "../../components/OpeningHeader";
 import { useCallback, useRef, type ComponentRef } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { Link, useFocusEffect } from "expo-router";
@@ -49,9 +50,7 @@ const categoryKey = (value: string) =>
 const storeAddress = "6800 Forest Hills Road, Suite 3, Loves Park, IL 61111";
 
 export default function HomeScreen() {
-  const now = Date.now();
-  const openingDay = now >= Date.parse("2026-12-12T00:00:00-06:00") &&
-    now < Date.parse("2026-12-13T00:00:00-06:00");
+  const message = useOpeningMessage();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const lounge = useRef<ComponentRef<typeof View>>(null);
   const events = useRef<ComponentRef<typeof View>>(null);
@@ -90,14 +89,24 @@ export default function HomeScreen() {
     <Screen
       appearance="storefront"
       scrollRef={scroll}
-      eyebrow="CARDS. COMMUNITY. NORTHSIDE."
-      title="HOBBY LIVES HERE."
+      eyebrow={message ? "NORTHSIDE COLLECTIBLES  /  DEC 12" : "CARDS. COMMUNITY. NORTHSIDE."}
+      title={message ?? "HOBBY LIVES HERE."}
       titleContent={
-        <>
-          HOBBY{"\n"}LIVES <Text style={styles.blue}>HERE.</Text>
-        </>
+        message ? (
+          <>
+            {message === "Grand Opening" ? "Grand" : "We're"}{"\n"}
+            <Text style={styles.cyan}>{message === "Grand Opening" ? "Opening" : "Open"}</Text>
+          </>
+        ) : (
+          <>
+            HOBBY{"\n"}LIVES <Text style={styles.blue}>HERE.</Text>
+          </>
+        )
       }
-      description={"Your next great find.\nYour kind of people."}
+      description={message
+        ? (message === "Grand Opening" ? "Doors open at 2 PM CT." : "Welcome to Northside!") +
+          "\nPick up your free passport at the welcome desk."
+        : "Your next great find.\nYour kind of people."}
       headerAccessory={
         <View style={styles.searchHeader}>
           <Link href="/shop" asChild>
@@ -112,16 +121,21 @@ export default function HomeScreen() {
           </Link>
         </View>
       }
-      introBackground={
-        <PhotoBackdrop
-          // eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro bundles static image resources through require.
-          source={require("../../../assets/home/northside-led-wall.webp")}
-        />
-      }
+      introBackground={<OpeningPhoto />}
       introAction={
         <View style={styles.actions}>
+          {message && (
+            <ExternalAction
+              appearance="storefront"
+              onDark
+              label="Explore the six stations"
+              url="https://northsidecollectibles.com/pages/grand-opening"
+            />
+          )}
           <ActionLink
             appearance="storefront"
+            inverse={!!message}
+            secondary={!!message}
             href="/shop"
             label="Shop Products"
           />
@@ -137,19 +151,6 @@ export default function HomeScreen() {
         <Text style={styles.caption}>FOR THE LOVE OF THE COLLECTION</Text>
       }
     >
-      {openingDay && (
-        <View style={styles.opening}>
-          <Text style={styles.inverseEyebrow}>DEC 12 · 2 PM CT</Text>
-          <Text accessibilityRole="header" style={styles.loungeTitle}>GRAND OPENING</Text>
-          <Text style={styles.inverseCopy}>Pick up your free passport at the welcome desk and collect six stamps.</Text>
-          <ExternalAction
-            appearance="storefront"
-            onDark
-            label="Explore the six stations"
-            url="https://northsidecollectibles.com/pages/grand-opening"
-          />
-        </View>
-      )}
       {guestRelease && (
         <Card appearance="storefront">
           <Text style={styles.copy}>
@@ -505,14 +506,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textTransform: "uppercase",
     color: storefront.colors.white,
-  },
-  opening: {
-    backgroundColor: storefront.colors.panel,
-    borderRadius: storefront.radius.card,
-    borderLeftWidth: 4,
-    borderLeftColor: storefront.colors.cyan,
-    padding: 20,
-    gap: 12,
   },
   lounge: {
     backgroundColor: storefront.colors.hero,

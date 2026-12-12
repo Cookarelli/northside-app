@@ -6,6 +6,7 @@ import {
   fireEvent,
   waitFor,
 } from "expo-router/testing-library";
+import { openingMessage } from "../src/components/OpeningHeader";
 import RootLayout from "../src/app/_layout";
 import TabLayout from "../src/app/(tabs)/_layout";
 import Home from "../src/app/(tabs)/index";
@@ -43,6 +44,16 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+const homeTitle = openingMessage(Date.now()) ?? "HOBBY LIVES HERE.";
+
+it("changes the opening header at 2 PM Central and retires it at midnight", () => {
+  expect(openingMessage(Date.parse("2026-12-12T05:59:59Z"))).toBeNull();
+  expect(openingMessage(Date.parse("2026-12-12T06:00:00Z"))).toBe("Grand Opening");
+  expect(openingMessage(Date.parse("2026-12-12T19:59:59Z"))).toBe("Grand Opening");
+  expect(openingMessage(Date.parse("2026-12-12T20:00:00Z"))).toBe("We're Open");
+  expect(openingMessage(Date.parse("2026-12-13T06:00:00Z"))).toBeNull();
+});
+
 const routes = {
   _layout: RootLayout,
   "(tabs)/_layout": TabLayout,
@@ -59,7 +70,7 @@ const routes = {
 describe("actual customer native navigation", () => {
   it("opens Home and reaches all five tabs with honest unavailable services", async () => {
     await renderRouter(routes, { initialUrl: "/" });
-    expect(screen.getByRole("header", { name: "HOBBY LIVES HERE." })).toBeVisible();
+    expect(screen.getByRole("header", { name: homeTitle })).toBeVisible();
     const tabs = screen.getAllByLabelText(/, tab,/);
     expect(tabs.map((tab) => tab.props.accessibilityLabel.split(",")[0])).toEqual([
       "Home", "Shop", "Scan", "Wallet", "Account",
@@ -69,7 +80,7 @@ describe("actual customer native navigation", () => {
       ["Scan", "Scan a barcode"],
       ["Wallet", "Wallet not connected"],
       ["Account", "Account access unavailable"],
-      ["Home", "HOBBY LIVES HERE."],
+      ["Home", homeTitle],
     ];
     for (const [tab, heading] of destinations) {
       await fireEvent.press(screen.getByLabelText(new RegExp(`^${tab}, tab,`)));
@@ -178,13 +189,13 @@ describe("actual customer native navigation", () => {
       screen.getByRole("button", { name: "Sign-in unavailable" }),
     ).toBeDisabled();
     await fireEvent.press(screen.getByRole("link", { name: "Back to Home" }));
-    expect(screen.getByRole("header", { name: "HOBBY LIVES HERE." })).toBeVisible();
+    expect(screen.getByRole("header", { name: homeTitle })).toBeVisible();
   });
 
   it("unknown and staff-only destinations have a safe customer recovery path", async () => {
     await renderRouter(routes, { initialUrl: "/mission-control" });
     expect(screen.getByText("Page not found")).toBeVisible();
     await fireEvent.press(screen.getByRole("link", { name: "Go to Home" }));
-    expect(screen.getByRole("header", { name: "HOBBY LIVES HERE." })).toBeVisible();
+    expect(screen.getByRole("header", { name: homeTitle })).toBeVisible();
   });
 });
