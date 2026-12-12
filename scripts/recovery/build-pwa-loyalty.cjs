@@ -9,6 +9,7 @@ const newPath = manifest.newAsset.replace(/^\//,'');
 const digest = value => crypto.createHash('sha1').update(value).digest('hex');
 let source = fs.readFileSync(sourcePath,'utf8');
 if(digest(source)!==manifest.originalSha1) throw Error('Unexpected original customer bundle');
+const originalSource=source;
 const intermediatePaths=[];
 for(const [editIndex,edit] of manifest.copyEdits.entries()){
   if(source.split(edit.from).length!==2) throw Error('Expected unique customer copy anchor');
@@ -19,6 +20,17 @@ for(const [editIndex,edit] of manifest.copyEdits.entries()){
     fs.writeFileSync(previousPath,source);
     intermediatePaths.push(previousPath);
   }
+}
+for(const retained of manifest.retainedAssets||[]){
+  let previousSource=originalSource;
+  for(const edit of retained.edits){
+    if(previousSource.split(edit.from).length!==2) throw Error('Expected unique retained bundle anchor');
+    previousSource=previousSource.replace(edit.from,edit.to);
+  }
+  if(digest(previousSource)!==retained.sha1) throw Error('Retained customer bundle hash mismatch');
+  const retainedPath=retained.asset.replace(/^\//,'');
+  fs.writeFileSync(retainedPath,previousSource);
+  intermediatePaths.push(retainedPath);
 }
 if(digest(source)!==manifest.newSha1) throw Error('Customer copy hash mismatch');
 fs.writeFileSync(newPath,source);

@@ -2,9 +2,9 @@
   "status": "Prepared locally; not deployed.",
   "originalAsset": "/_expo/static/js/web/__common-8797802c9c8c15ee514651c22eb95ca4.js",
   "originalSha1": "b9794234863bc78f4140b6583ba6a05e1f96ff1f",
-  "newAsset": "/_expo/static/js/web/__common-cfa719e348b93d198065ca464b3774d9.js",
-  "newSha1": "3827f671f2c484e96acd955ff2358dbec4c9d3d1",
-  "sizeBytes": 1446259,
+  "newAsset": "/_expo/static/js/web/__common-0ae34003ca142f3c51e52179da315604.js",
+  "newSha1": "63e721e1b9d605609dabcf6b2aad16edf8517c51",
+  "sizeBytes": 1446501,
   "edits": [
     {
       "purpose": "Keep a current account-state reference for the stable lifecycle callbacks.",
@@ -19,17 +19,37 @@
     {
       "purpose": "Preserve the guest code form and active authentication request across visibility changes; keep private account data hidden and refreshed.",
       "from": "r=()=>{document.hidden?(p.current?.abort(),n(void 0),o(!0)):b()}",
-      "to": "r=()=>{if(document.hidden){if(\"guest\"===accountDataRef.current?.state)return;p.current?.abort(),p.current=null,n(void 0),o(!0)}else\"guest\"===accountDataRef.current?.state||p.current||b()}"
+      "to": "r=()=>{if(document.hidden){if(\"guest\"===accountDataRef.current?.state)return;p.current?.abort(),p.current=null,accountDataRef.current=void 0,n(void 0),o(!0)}else\"guest\"===accountDataRef.current?.state||p.current||b()}"
     },
     {
       "purpose": "Do not expose private member data if verification completes while the document is hidden.",
       "from": "r.aborted||n(v.parse(s))}catch(t){",
-      "to": "if(!r.aborted){const parsedAccount=v.parse(s);n(document.hidden&&\"guest\"!==parsedAccount.state?void 0:parsedAccount)}}catch(t){"
+      "to": "if(!r.aborted){const parsedAccount=v.parse(s),nextAccount=document.hidden&&\"guest\"!==parsedAccount.state?void 0:parsedAccount;accountDataRef.current=nextAccount,n(nextAccount)}}catch(t){"
     },
     {
       "purpose": "Do not interrupt a guest sign-in form with the periodic account read.",
       "from": "const i=setInterval(()=>{document.hidden||p.current||b()},24e4);",
       "to": "const i=setInterval(()=>{document.hidden||p.current||\"guest\"===accountDataRef.current?.state||b()},24e4);"
+    },
+    {
+      "purpose": "Reset the synchronous account reference and detach the aborted request during page/session cleanup.",
+      "from": "const e=()=>{p.current?.abort(),n(void 0),u(\"\"),h(\"\"),m(!1),l(\"\"),o(!0)},t=()=>{e(),document.hidden||b()}",
+      "to": "const e=()=>{p.current?.abort(),p.current=null,accountDataRef.current=void 0,n(void 0),u(\"\"),h(\"\"),m(!1),l(\"\"),o(!0)},t=()=>{e(),document.hidden||b()}"
+    },
+    {
+      "purpose": "Clear the account reference synchronously at explicit logout.",
+      "from": "\"logout\"===e){n(void 0),u(\"\"),h(\"\"),m(!1)",
+      "to": "\"logout\"===e){accountDataRef.current=void 0,n(void 0),u(\"\"),h(\"\"),m(!1)"
+    },
+    {
+      "purpose": "Keep the synchronous reference aligned when an expired session becomes a guest.",
+      "from": "\"session_expired\"===s?(n({state:\"guest\"}),u(\"\"),h(\"\"),m(!1),P())",
+      "to": "\"session_expired\"===s?(accountDataRef.current={state:\"guest\"},n(accountDataRef.current),u(\"\"),h(\"\"),m(!1),P())"
+    },
+    {
+      "purpose": "Keep the synchronous reference aligned when a failed account read hides data.",
+      "from": ":[\"request\",\"verify\"].includes(e)&&\"account_unavailable\"!==s||n(void 0),\"verify\"===e",
+      "to": ":[\"request\",\"verify\"].includes(e)&&\"account_unavailable\"!==s||(accountDataRef.current=void 0,n(void 0)),\"verify\"===e"
     }
   ],
   "preserves": [
@@ -42,7 +62,7 @@
   ],
   "referenceUpdate": {
     "from": "__common-8797802c9c8c15ee514651c22eb95ca4.js",
-    "to": "__common-cfa719e348b93d198065ca464b3774d9.js",
+    "to": "__common-0ae34003ca142f3c51e52179da315604.js",
     "retainOldAsset": true
   }
 }
