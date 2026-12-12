@@ -3,10 +3,10 @@
   "sourceDeployment": "dpl_ALrgm5LrjwiJtrL4XDS7xdbopVDi",
   "originalAsset": "/_expo/static/js/web/__common-0264123c96438ca479bc9c7c8e0c45ec.js",
   "originalSha1": "2f5035b344f1c8da691dcdb0fd6edabae12dd1ff",
-  "newAsset": "/_expo/static/js/web/__common-8797802c9c8c15ee514651c22eb95ca4.js",
-  "newSha1": "b9794234863bc78f4140b6583ba6a05e1f96ff1f",
-  "newMd5": "8797802c9c8c15ee514651c22eb95ca4",
-  "sizeBytes": 1445947,
+  "newAsset": "/_expo/static/js/web/__common-cfa719e348b93d198065ca464b3774d9.js",
+  "newSha1": "3827f671f2c484e96acd955ff2358dbec4c9d3d1",
+  "newMd5": "cfa719e348b93d198065ca464b3774d9",
+  "sizeBytes": 1446259,
   "copyEdits": [
     {
       "purpose": "Describe eligible food and exclude every beverage without claiming redemption is verified.",
@@ -22,11 +22,36 @@
       "purpose": "Distinguish the highest earned level from invitation-only GOAT membership.",
       "from": "children:\"You\\u2019ve reached our highest level.\"",
       "to": "children:\"GOAT\"===s.level?\"GOAT membership is by invitation.\":\"You’ve reached the highest earned level. GOAT is by invitation only.\""
+    },
+    {
+      "purpose": "Keep a current account-state reference for the stable lifecycle callbacks.",
+      "from": "p=(0,t.useRef)(null),b=(0,t.useCallback)(async(e=\"read\",t={})=>",
+      "to": "p=(0,t.useRef)(null),accountDataRef=(0,t.useRef)(),b=(0,t.useCallback)(async(e=\"read\",t={})=>"
+    },
+    {
+      "purpose": "Refresh the account-state reference each render without changing effect dependencies.",
+      "from": "}finally{clearTimeout(i),p.current===s&&(p.current=null,o(!1))}},[]);return(0,s.useFocusEffect)",
+      "to": "}finally{clearTimeout(i),p.current===s&&(p.current=null,o(!1))}},[]);accountDataRef.current=e;return(0,s.useFocusEffect)"
+    },
+    {
+      "purpose": "Preserve the guest code form and active authentication request across visibility changes; keep private account data hidden and refreshed.",
+      "from": "r=()=>{document.hidden?(p.current?.abort(),n(void 0),o(!0)):b()}",
+      "to": "r=()=>{if(document.hidden){if(\"guest\"===accountDataRef.current?.state)return;p.current?.abort(),p.current=null,n(void 0),o(!0)}else\"guest\"===accountDataRef.current?.state||p.current||b()}"
+    },
+    {
+      "purpose": "Do not expose private member data if verification completes while the document is hidden.",
+      "from": "r.aborted||n(v.parse(s))}catch(t){",
+      "to": "if(!r.aborted){const parsedAccount=v.parse(s);n(document.hidden&&\"guest\"!==parsedAccount.state?void 0:parsedAccount)}}catch(t){"
+    },
+    {
+      "purpose": "Do not interrupt a guest sign-in form with the periodic account read.",
+      "from": "const i=setInterval(()=>{document.hidden||p.current||b()},24e4);",
+      "to": "const i=setInterval(()=>{document.hidden||p.current||\"guest\"===accountDataRef.current?.state||b()},24e4);"
     }
   ],
   "referenceUpdate": {
     "from": "__common-0264123c96438ca479bc9c7c8e0c45ec.js",
-    "to": "__common-8797802c9c8c15ee514651c22eb95ca4.js",
+    "to": "__common-cfa719e348b93d198065ca464b3774d9.js",
     "scope": "Replace every exact old filename reference in deployment HTML, text manifests, and JavaScript loaders. Inspect the full source tree; do not assume only wallet.html needs it.",
     "retainOldAsset": true,
     "rationale": "Keep the old URL available for already-open clients while new HTML loads the new content-hashed URL."
@@ -36,5 +61,12 @@
     "evidence": "The live sw.js handles same-origin navigations network-first and caches only offline.html, offline.css, and northside-logo.svg. It does not intercept JavaScript assets."
   },
   "customerRefresh": "Reload or reopen the wallet after deployment to load the new HTML and bundle. An already-open client will retain its loaded code until navigation/reload.",
-  "runtimeChanges": "None. This patch changes customer copy and the terminal-tier caption only. It does not activate earning, redemption, invitations, coupons, or balances."
+  "runtimeChanges": "Approved loyalty copy plus focused guest-form visibility repair. Preserve logout, cross-tab session reset, pagehide/pageshow cleanup, and private-data hiding. No account API, backend origin, earning, redemption, invitations, coupons, or balances changed.",
+  "intermediateAssets": [
+    {
+      "afterEdits": 3,
+      "asset": "/_expo/static/js/web/__common-8797802c9c8c15ee514651c22eb95ca4.js",
+      "sha1": "b9794234863bc78f4140b6583ba6a05e1f96ff1f"
+    }
+  ]
 }

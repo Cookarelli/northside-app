@@ -9,20 +9,27 @@ const newPath = manifest.newAsset.replace(/^\//,'');
 const digest = value => crypto.createHash('sha1').update(value).digest('hex');
 let source = fs.readFileSync(sourcePath,'utf8');
 if(digest(source)!==manifest.originalSha1) throw Error('Unexpected original customer bundle');
-for(const edit of manifest.copyEdits){
+const intermediatePaths=[];
+for(const [editIndex,edit] of manifest.copyEdits.entries()){
   if(source.split(edit.from).length!==2) throw Error('Expected unique customer copy anchor');
   source=source.replace(edit.from,edit.to);
+  for(const previous of (manifest.intermediateAssets||[]).filter(x=>x.afterEdits===editIndex+1)){
+    if(digest(source)!==previous.sha1) throw Error('Previous customer bundle hash mismatch');
+    const previousPath=previous.asset.replace(/^\//,'');
+    fs.writeFileSync(previousPath,source);
+    intermediatePaths.push(previousPath);
+  }
 }
 if(digest(source)!==manifest.newSha1) throw Error('Customer copy hash mismatch');
 fs.writeFileSync(newPath,source);
 cp.execFileSync(process.execPath,['--check',newPath],{stdio:'pipe'});
 fs.mkdirSync('public',{recursive:true});
 let referenceChanges=0;
-for(const name of [...files,newPath]){
+for(const name of [...files,...intermediatePaths,newPath]){
   if(name.startsWith('api/')||name==='package.json'||name==='vercel.json') continue;
   const output=path.join('public',name);
   fs.mkdirSync(path.dirname(output),{recursive:true});
-  if(/\.(?:html|js|mjs|json|webmanifest)$/.test(name)&&name!==sourcePath&&name!==newPath){
+  if(/\.(?:html|js|mjs|json|webmanifest)$/.test(name)&&name!==sourcePath&&name!==newPath&&!intermediatePaths.includes(name)){
     const before=fs.readFileSync(name,'utf8');
     const after=before.split(manifest.referenceUpdate.from).join(manifest.referenceUpdate.to);
     if(after!==before) referenceChanges++;
