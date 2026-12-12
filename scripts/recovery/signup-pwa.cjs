@@ -12,10 +12,10 @@ const replace = (s,from,to) => {
   return s.replace(from,()=>to);
 };
 const signup = '(0,m.jsx)("a",{href:"https://northsidecollectibles.com/account/login",target:"_blank",rel:"noopener noreferrer",style:{color:"#0667D8",fontSize:16,fontWeight:700,paddingBlock:12},children:"Create a Northside account with Shopify"})';
-let output = replace(original,'e.sent?"Check your email":"Sign in to Northside"', 'e.sent?"Check your email":"Sign in or join Northside"');
-output = replace(output,'Use the email linked to your Northside customer account.', 'Continue with Google. We’ll use your verified email to find your Northside profile or create one when eligible.');
+let output = replace(original,'e.sent?"Check your email":"Sign in to Northside"', 'e.sent?"Check your email":"Sign up for an account"');
+output = replace(output,'Use the email linked to your Northside customer account.', 'Tap Google and choose an account to join or sign in.');
 output = replace(output,'!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),e.sent?',
-  '!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),!e.sent&&(0,m.jsxs)(i.default,{children:[(0,m.jsx)(r.default,{style:f.storefrontUi.copy,children:"New here? If Google can’t find your account, register with Shopify using the same email. Then return here and try Google again."}),'+signup+']}),e.sent?');
+  '!e.sent&&(0,m.jsx)(NorthsideGoogleSignIn,{account:e}),!e.sent&&(0,m.jsxs)(i.default,{children:[(0,m.jsx)(r.default,{style:f.storefrontUi.copy,children:"No Google? Join below."}),'+signup+']}),e.sent?');
 output = replace(output,String.raw`account_unavailable:"We couldn\u2019t verify your account automatically. Contact Northside for help with staff review."`, 'account_unavailable:"We couldn’t confirm your account. New customers can register with Shopify below. If you already have an account, ask Northside staff for help."');
 const next = name(sha(output));
 fs.writeFileSync(dir + next,output);
