@@ -82,7 +82,7 @@ test('email login explains registration, submits the latest code and supports re
     return items;
   };
   const login=controls();
-  assert(login.some(x=>String(x.children).includes('existing Northside account')));
+  assert(login.some(x=>String(x.children).includes('create one if you’re new')));
   login.find(x=>x.label==='Email me a code').onPress();
   account.sent=true;
   const code=controls();
@@ -91,7 +91,7 @@ test('email login explains registration, submits the latest code and supports re
   code.find(x=>x.type==='input').onChangeText('0123 4567');
   controls().find(x=>x.label==='Verify code').onPress();
   assert.deepEqual(calls,[{action:'request',email:'test@example.invalid'},{action:'verify',email:'test@example.invalid',code:'01234567'}]);
-  code.find(x=>x.label==='Change email or sign up').onPress();
+  code.find(x=>x.label==='Change email or sign-in method').onPress();
   assert.equal(account.sent,false);
   assert.equal(account.code,'');
   assert(controls().some(x=>x.type==='google'));
