@@ -1,0 +1,118 @@
+/* Northside customer PWA. These atomic classes belong to the Expo build
+   verified by storefront-pwa.cjs. Keep the logo, heroes and imagery intact. */
+#root {
+  --ns-base: #050708;
+  --ns-panel: #101b29;
+  --ns-field: #152538;
+  --ns-accent: #65cbff;
+  --ns-ink: #f6faff;
+  --ns-body: #b4c6db;
+  --ns-line: #344c66;
+  background-color: var(--ns-base);
+}
+
+/* Screen content, cards, status panels, secondary actions and filters. */
+#root .r-14lw9ot.r-13qz1uu,
+#root .r-13awgt0[style*="background-color: rgb(255, 255, 255)"],
+#root [style*="background-color: rgb(242, 242, 242)"] {
+  background-color: var(--ns-base) !important;
+}
+#root .r-14lw9ot:not(.r-13qz1uu),
+#root .r-fj6wrk.r-1wr2p1e,
+#root :is(a,button,[role=button])[style*="background-color: rgb(255, 255, 255)"],
+#root button.r-1wr2p1e {
+  background-color: var(--ns-panel) !important;
+}
+#root .r-1wr2p1e,
+#root [style*="border-color: rgb(226, 232, 240)"] { border-color: var(--ns-line) !important; }
+#root .r-shiqve { border-top-color: #204972; }
+#root .r-1pqavri { border-top-color: var(--ns-line); }
+#root .r-t363l8 { background-color: #18375e; }
+#root .r-182zmgx { background-color: var(--ns-line); }
+#root .r-aexypr, #root .r-34fo28, #root .r-x72073 { color: var(--ns-ink); }
+#root .r-bfoxrr, #root .r-1u1e6hb, #root .r-qj7ovo { color: var(--ns-body); }
+#root .r-zzxw58 { color: var(--ns-accent); }
+#root .r-vlfx10 { color: #ffaaa7; }
+#root svg[stroke="#0667D8" i], #root svg[stroke="#172033" i] { stroke: var(--ns-accent); }
+
+#root [role=img] .r-1u1e6hb { color: #526077; }
+#root button .r-13obp5w { border-color: var(--ns-body); }
+#root .css-146c3p1[style*="color: rgb(6, 103, 216)"] { color: var(--ns-accent) !important; }
+#root a[href^="/product/"][style*="background-color: rgb(28, 44, 66)"] {
+  background-color: var(--ns-panel) !important;
+  border-color: var(--ns-line) !important;
+}
+
+/* Search, barcode, SKU and account fields. */
+#root .r-fj6wrk.r-1646hn6,
+#root input.r-14lw9ot, #root input[style*="background-color: rgb(255, 255, 255)"] {
+  background-color: var(--ns-field) !important;
+  border-color: #71869e !important;
+}
+#root input, #root textarea {
+  color: var(--ns-ink) !important;
+  caret-color: var(--ns-accent);
+  --placeholderTextColor: var(--ns-body) !important;
+}
+#root input::placeholder, #root textarea::placeholder { color: var(--ns-body); }
+#root :focus-visible { outline: 2px solid var(--ns-accent); outline-offset: 2px; }
+
+/* Existing sign-in steps use inline styles. Leave Google's button alone. */
+#root [style*="color: rgb(11, 35, 67)"],
+#root [style*="color: rgb(37, 62, 93)"] { color: var(--ns-ink) !important; }
+#root [style*="color: rgb(64, 85, 115)"] { color: var(--ns-body) !important; }
+#root [style*="color: rgb(6, 103, 190)"],
+#root [style*="color: rgb(6, 95, 182)"] { color: var(--ns-accent) !important; }
+#root [style*="border-left: 2px solid rgb(206, 229, 250)"] { border-left-color: var(--ns-line) !important; }
+#root [style*="border-top: 1px solid rgb(220, 229, 241)"] { border-top-color: var(--ns-line) !important; }
+#root span[style*="background: rgb(6, 117, 223)"] {
+  background: var(--ns-accent) !important;
+  box-shadow: 0 0 0 4px #18375e !important;
+}
+
+/* Wallet. The app continues to calculate and size the progress fill. */
+#root .r-it4i8k.r-nh4vqq:has(> .r-16krg75) {
+  background: linear-gradient(120deg, #050708, #082443 55%, #075bb7);
+  border: 1px solid #204972;
+  overflow: hidden;
+}
+#root .r-it4i8k.r-nh4vqq:has(> .r-16krg75)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: 16px;
+  right: 16px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid #baebff;
+  background: #65cbff center / 24px 24px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 6.1 6.7 1-4.9 4.7 1.2 6.6-5.9-3.1L6.1 21l1.2-6.6-4.9-4.7 6.7-1Z' fill='none' stroke='%23052d55' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+#root .r-it4i8k.r-nh4vqq:has(> .r-16krg75) > :first-child { padding-right: 44px; min-height: 36px; color: #b5e4ff; }
+#root .r-1fhnpf { background-color: #344c66; }
+#root .r-1fhnpf > div { background: var(--ns-accent) !important; }
+
+/* Five live routes, Scan at center. No changes to hit areas or safe insets. */
+#root div:has(> [role=tablist] [href="/scan"]),
+#root [role=tablist] [role=tab] { background-color: var(--ns-base) !important; }
+#root [role=tab] { --ns-tab: var(--ns-body); }
+#root [role=tab][aria-selected=true] { --ns-tab: var(--ns-accent); }
+#root [role=tab] .css-146c3p1 { color: var(--ns-tab) !important; }
+#root [role=tab] svg { stroke: var(--ns-tab); }
+#root [role=tab][aria-selected=true]::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: -5px;
+  left: calc(50% - 17px);
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--ns-accent);
+}
+
+/* React Native renders the Shop category sheet in a portal outside #root. */
+[role=dialog] .r-1qyvnm0 .r-14lw9ot.r-wowrgg { background-color: #101b29; }
+[role=dialog] .r-1qyvnm0 .r-wowrgg .r-aexypr { color: #f6faff; }
+[role=dialog] .r-1qyvnm0 .r-wowrgg .r-zzxw58 { color: #65cbff; }
+[role=dialog] .r-1qyvnm0 .r-wowrgg .r-eaxd7d { border-bottom-color: #344c66; }

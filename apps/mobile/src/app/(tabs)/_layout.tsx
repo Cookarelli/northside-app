@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "../../components/Icon";
 import { colors, storefront } from "../../theme";
@@ -20,22 +20,24 @@ export default function TabLayout() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: storefront.colors.activeTab,
-        tabBarActiveBackgroundColor: storefront.colors.selected,
-        tabBarItemStyle: { borderRadius: storefront.radius.button },
-        tabBarInactiveTintColor: "#B6C1CE",
+        tabBarActiveBackgroundColor: storefront.colors.canvas,
+        tabBarInactiveTintColor: storefront.colors.body,
         tabBarStyle: {
-          backgroundColor: storefront.colors.hero,
+          backgroundColor: storefront.colors.canvas,
           borderTopColor: storefront.colors.inverseDivider,
           paddingTop: 8,
           height: Math.max(68, 48 + 14 * fontScale) + bottom,
         },
         tabBarLabelStyle: { fontSize: 12, fontWeight: "600", paddingBottom: 4 },
-        tabBarIcon: ({ color, size }) => (
-          <Icon
-            name={icons[route.name] ?? "home"}
-            color={color ?? colors.muted}
-            size={size}
-          />
+        tabBarIcon: ({ color, size, focused }) => (
+          <View pointerEvents="none" style={styles.icon}>
+            {focused && <View style={styles.indicator} />}
+            <Icon
+              name={icons[route.name] ?? "home"}
+              color={color ?? colors.muted}
+              size={size}
+            />
+          </View>
         ),
       })}
     >
@@ -47,3 +49,15 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  icon: { alignItems: "center", justifyContent: "center" },
+  indicator: {
+    position: "absolute",
+    top: -7,
+    height: 3,
+    width: 34,
+    borderRadius: 2,
+    backgroundColor: storefront.colors.activeTab,
+  },
+});

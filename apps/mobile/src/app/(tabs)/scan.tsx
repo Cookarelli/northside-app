@@ -1089,6 +1089,7 @@ function BarcodeLookupScreen({
               <TextInput
                 accessibilityLabel="Product barcode"
                 placeholder="Product barcode"
+                placeholderTextColor={storefront.colors.body}
                 value={code}
                 onChangeText={setCode}
                 maxLength={255}
@@ -1135,7 +1136,7 @@ const styles = StyleSheet.create({
   content: { gap: 12 },
   tabs: { flexDirection: "row", gap: 12 },
   tab: { flex: 1 },
-  guidance: { fontSize: 14, lineHeight: 19, color: storefront.colors.hero },
+  guidance: { fontSize: 14, lineHeight: 19, color: storefront.colors.ink },
   guidanceLead: { fontWeight: "700" },
   camera: {
     backgroundColor: storefront.colors.hero,

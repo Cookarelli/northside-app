@@ -44,7 +44,7 @@ export function StatePanel({
 
 const styles = StyleSheet.create({
   storefrontPanel: { borderRadius: storefront.radius.card, borderColor: storefront.colors.border, backgroundColor: storefront.colors.surface },
-  storefrontSymbol: { backgroundColor: storefront.colors.white, borderRadius: storefront.radius.card },
+  storefrontSymbol: { backgroundColor: storefront.colors.selected, borderRadius: storefront.radius.card },
   storefrontTitle: { color: storefront.colors.ink, fontFamily: storefront.fontFamily, fontWeight: "700" },
   storefrontCopy: { color: storefront.colors.body, fontFamily: storefront.fontFamily },
   panel: {

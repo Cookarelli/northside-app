@@ -40,7 +40,7 @@ function PhotoAttempt({
     styles.frame,
     { height },
     appearance === "storefront" && {
-      backgroundColor: storefront.colors.surface,
+      backgroundColor: storefront.colors.media,
     },
   ];
   if (approved && !failed)

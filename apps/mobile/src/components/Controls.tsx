@@ -101,7 +101,7 @@ export function FeatureLink({
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${title}. ${detail}`}
-        style={styles.feature}
+        style={StyleSheet.flatten([styles.feature, appearance === "storefront" && styles.storefrontFeature])}
       >
         <View style={[styles.icon, appearance === "storefront" && styles.storefrontIcon]}>
           <Icon name={icon} color={appearance === "storefront" ? storefront.colors.accent : colors.actionBlue} />
@@ -110,7 +110,7 @@ export function FeatureLink({
           <Text style={[styles.featureTitle, appearance === "storefront" && styles.storefrontFeatureTitle]}>{title}</Text>
           <Text style={[styles.detail, appearance === "storefront" && styles.storefrontCopy]}>{detail}</Text>
         </View>
-        <Icon name="arrow" size={20} />
+        <Icon name="arrow" size={20} color={appearance === "storefront" ? storefront.colors.accent : colors.charcoal} />
       </Pressable>
     </Link>
   );
@@ -128,12 +128,19 @@ export function SectionHeading({ title, eyebrow }: { title: string; eyebrow?: st
 }
 
 const styles = StyleSheet.create({
-  storefrontButton: { minHeight: storefront.touchTarget, borderRadius: storefront.radius.button, backgroundColor: storefront.colors.accent },
+  storefrontButton: { minHeight: storefront.touchTarget, borderRadius: storefront.radius.button, backgroundColor: storefront.colors.actionFill },
   storefrontButtonText: { ...storefront.type.button, fontFamily: storefront.fontFamily },
-  storefrontSecondary: { backgroundColor: storefront.colors.white, borderWidth: 1, borderColor: storefront.colors.border },
+  storefrontSecondary: { backgroundColor: storefront.colors.surface, borderWidth: 1, borderColor: storefront.colors.border },
   storefrontSecondaryText: { color: storefront.colors.accent },
-  storefrontIcon: { backgroundColor: storefront.colors.surface, borderRadius: storefront.radius.card },
-  storefrontCard: { borderTopWidth: 3, borderTopColor: storefront.colors.selected, borderRadius: storefront.radius.card, borderColor: storefront.colors.border, backgroundColor: storefront.colors.white },
+  storefrontFeature: {
+    paddingHorizontal: 16,
+    backgroundColor: storefront.colors.surface,
+    borderColor: storefront.colors.border,
+    borderWidth: 1,
+    borderRadius: storefront.radius.card,
+  },
+  storefrontIcon: { backgroundColor: storefront.colors.selected, borderRadius: storefront.radius.card },
+  storefrontCard: { borderRadius: storefront.radius.card, borderColor: storefront.colors.border, backgroundColor: storefront.colors.surface },
   storefrontFeatureTitle: { fontFamily: storefront.fontFamily, color: storefront.colors.ink, fontWeight: "700" },
   storefrontCopy: { fontFamily: storefront.fontFamily, color: storefront.colors.body },
   storefrontEyebrow: { ...storefront.type.eyebrow, fontFamily: storefront.fontFamily, color: storefront.colors.accent, textTransform: "uppercase" },

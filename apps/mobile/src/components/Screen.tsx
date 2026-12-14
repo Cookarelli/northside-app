@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   storefrontSafe: { backgroundColor: storefront.colors.hero },
   storefrontHeader: { backgroundColor: storefront.colors.hero, borderBottomWidth: 0, minHeight: 82 },
   storefrontLogo: { width: 180, height: 50 },
-  storefrontContent: { gap: storefront.space.section, backgroundColor: storefront.colors.white },
+  storefrontContent: { gap: storefront.space.section, backgroundColor: storefront.colors.canvas },
   storefrontIntro: { backgroundColor: storefront.colors.hero, marginHorizontal: -24, marginTop: -24, padding: storefront.space.lg, paddingTop: 68, paddingBottom: 28, gap: storefront.space.md },
   storefrontEyebrow: { ...storefront.type.eyebrow, fontFamily: storefront.fontFamily, color: storefront.colors.inverseAccent },
   storefrontTitle: { ...storefront.type.hero, fontFamily: storefront.displayFamily, color: storefront.colors.white },

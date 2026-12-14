@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     maxHeight: "78%",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    backgroundColor: storefront.colors.white,
+    backgroundColor: storefront.colors.surface,
     overflow: "hidden",
   },
   dialog: { flexShrink: 1, paddingHorizontal: 24, paddingBottom: 12 },

@@ -1,5 +1,6 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useId, useSyncExternalStore } from "react";
 import { AppState, StyleSheet, Text, View } from "react-native";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { storefront } from "../../theme";
 import { maxConsignmentAdvancePercent } from "@northside/customer-contracts/service-requests";
 import { CustomerScreen as Screen } from "../../components/CustomerScreen";
@@ -16,6 +17,50 @@ const activityDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago",
 });
 const activityPoints = new Intl.NumberFormat("en-US", { signDisplay: "always" });
+
+function BalanceArtwork() {
+  const id = "balance" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  return (
+    <View pointerEvents="none" accessible={false} accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%" accessible={false}>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="1" x2="1" y2="0">
+            <Stop offset="0" stopColor={storefront.colors.canvas} />
+            <Stop offset="0.55" stopColor="#082443" />
+            <Stop offset="1" stopColor="#075BB7" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+function RewardProgress({ available, rewards }: {
+  available: number;
+  rewards: ReadonlyArray<{ title: string; pointsCost: number }>;
+}) {
+  // Use spendable points and the lowest unmet cost. Never reorder the API list.
+  const next = rewards.reduce<(typeof rewards)[number] | undefined>(
+    (best, reward) => reward.pointsCost > available && (!best || reward.pointsCost < best.pointsCost)
+      ? reward : best,
+    undefined,
+  );
+  if (!next) return null;
+  const remaining = (next.pointsCost - available).toLocaleString("en-US");
+  return (
+    <View style={styles.progressGroup}>
+      <View accessibilityRole="progressbar" accessible
+        accessibilityLabel={next.title}
+        accessibilityValue={{ min: 0, max: next.pointsCost, now: available }}
+        style={styles.track}>
+        <View style={[styles.fill, { width: `${100 * available / next.pointsCost}%` }]} />
+      </View>
+      <Text style={styles.progressText}>{remaining} points to {next.title}</Text>
+    </View>
+  );
+}
 
 const unavailableOnServer = () => false;
 export default function WalletScreen() {
@@ -156,17 +201,30 @@ function ConnectedWalletScreen() {
       ) : wallet?.status === "ready" && fresh ? (
         <>
           <View style={styles.membership}>
-            <Text style={styles.brand}>MEMBER BALANCE</Text>
+            <BalanceArtwork />
+            <View style={styles.memberRow}>
+              <Text style={styles.brand}>MEMBER BALANCE</Text>
+              <View style={styles.medal} accessible={false}>
+                <Svg viewBox="0 0 24 24" width={25} height={25} accessible={false}>
+                  <Path d="M12 2L15 8.5 22 9.5 17 14.5 18 21.5 12 18 6 21.5 7 14.5 2 9.5 9 8.5Z"
+                    fill="none" stroke="#052D55" strokeWidth={1.8} strokeLinejoin="round" />
+                </Svg>
+              </View>
+            </View>
             {!internalWalletQa && (
               <Text style={styles.tier}>{wallet.tier ?? "Tier not available"}</Text>
             )}
             <Text style={styles.balance}>
-              {wallet.available.toLocaleString("en-US")} available points
+              {wallet.available.toLocaleString("en-US")}{" "}
+              <Text style={styles.unit}>available points</Text>
             </Text>
             <Text style={styles.detail}>
               Ledger balance: {wallet.balance.toLocaleString("en-US")} · Held:{" "}
               {wallet.held.toLocaleString("en-US")}
             </Text>
+            {!internalWalletQa && wallet.balance >= 0 && (
+              <RewardProgress available={wallet.available} rewards={wallet.rewards} />
+            )}
             {wallet.balance < 0 && (
               <Text style={styles.detail}>Your ledger balance is under review.</Text>
             )}
@@ -203,12 +261,12 @@ function ConnectedWalletScreen() {
           {!internalWalletQa && <Text style={ui.heading}>Rewards</Text>}
           {!internalWalletQa && (wallet.rewards.length ? (
             wallet.rewards.map((reward) => (
-              <Card appearance="storefront" key={reward.id}>
+              <View key={reward.id} style={styles.reward}>
                 <Text style={ui.label}>{reward.title}</Text>
-                <Text style={ui.copy}>
+                <Text style={styles.cost}>
                   {reward.pointsCost.toLocaleString("en-US")} points · read-only
                 </Text>
-              </Card>
+              </View>
             ))
           ) : (
             <Text style={ui.copy}>No active rewards were returned.</Text>
@@ -288,13 +346,30 @@ const styles = StyleSheet.create({
   membership: {
     backgroundColor: storefront.colors.panel,
     borderRadius: storefront.radius.card,
-    borderTopWidth: 4,
-    borderTopColor: storefront.colors.cyan,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#204972",
     padding: 20,
     gap: 12,
   },
-  brand: { ...storefront.type.eyebrow, color: storefront.colors.cyan },
+  memberRow: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "space-between" },
+  brand: { ...storefront.type.eyebrow, flexShrink: 1, color: "#B5E4FF" },
+  medal: {
+    alignItems: "center", justifyContent: "center",
+    width: 44, height: 44, borderRadius: 22,
+    backgroundColor: storefront.colors.accent, borderColor: "#BAEBFF", borderWidth: 2,
+  },
+  progressGroup: { gap: 10, marginTop: 4 },
+  track: { backgroundColor: "#FFFFFF38", height: 7, borderRadius: 4, overflow: "hidden" },
+  fill: { height: 7, borderRadius: 4, backgroundColor: storefront.colors.accent },
+  progressText: { fontFamily: storefront.fontFamily, fontSize: 15, lineHeight: 21, color: storefront.colors.white },
+  reward: {
+    gap: 6, padding: 16, borderRadius: storefront.radius.card,
+    backgroundColor: storefront.colors.surface, borderWidth: 1, borderColor: storefront.colors.border,
+  },
+  cost: { ...storefront.type.body, fontFamily: storefront.fontFamily, color: storefront.colors.accent },
   tier: { ...storefront.type.button, color: storefront.colors.white },
+  unit: { ...storefront.type.button, fontFamily: storefront.fontFamily, letterSpacing: 0 },
   balance: {
     ...storefront.type.pageTitle,
     fontFamily: storefront.displayFamily,

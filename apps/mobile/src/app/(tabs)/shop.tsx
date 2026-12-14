@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     borderRadius: storefront.radius.button,
     borderWidth: 1,
     borderColor: storefront.colors.accent,
-    backgroundColor: storefront.colors.surface,
+    backgroundColor: storefront.colors.field,
   },
   searchInput: {
     flex: 1,
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 12,
     borderRadius: storefront.radius.button - 2,
-    backgroundColor: storefront.colors.accent,
+    backgroundColor: storefront.colors.actionFill,
   },
   searchLabel: {
     color: storefront.colors.white,
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: storefront.colors.border,
+    borderColor: storefront.colors.inverseBorder,
     borderRadius: storefront.radius.button,
   },
   pickerLabel: { flexShrink: 1, flexGrow: 1, fontSize: 14, lineHeight: 20 },

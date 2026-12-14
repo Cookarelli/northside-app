@@ -213,3 +213,25 @@ it.each(["/wallet", "/account"] as const)(
     expect(routerScreen).toHavePathname(destination);
   },
 );
+
+it("shows the closest unmet cost using available points and clears it with a stale balance", async () => {
+  if (mockState.wallet?.status !== "ready") throw Error("Expected a ready wallet");
+  mockState.wallet.rewards = [
+    { id: "00000000-0000-4000-8000-000000000001", title: "Higher goal", pointsCost: 900 },
+    { id: "00000000-0000-4000-8000-000000000002", title: "Lower goal", pointsCost: 400 },
+    { id: "00000000-0000-4000-8000-000000000003", title: "Next goal", pointsCost: 500 },
+  ];
+  await render(<Wallet />);
+  expect(screen.getByRole("progressbar", { name: "Next goal" })).toHaveAccessibilityValue({
+    min: 0, now: 450, max: 500,
+  });
+  expect(screen.getByText("50 points to Next goal")).toBeVisible();
+  await act(async () => { jest.advanceTimersByTime(60000); });
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.queryByText("50 points to Next goal")).toBeNull();
+});
+
+it("does not create sample progress when no higher reward is published", async () => {
+  await render(<Wallet />);
+  expect(screen.queryByRole("progressbar")).toBeNull();
+});
