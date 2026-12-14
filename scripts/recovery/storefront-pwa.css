@@ -116,3 +116,12 @@
 [role=dialog] .r-1qyvnm0 .r-wowrgg .r-aexypr { color: #f6faff; }
 [role=dialog] .r-1qyvnm0 .r-wowrgg .r-zzxw58 { color: #65cbff; }
 [role=dialog] .r-1qyvnm0 .r-wowrgg .r-eaxd7d { border-bottom-color: #344c66; }
+
+/* Counter handoff: preserve scanner contrast and the readable reference. */
+#root [role="img"][aria-label="Unpaid counter handoff barcode"] {
+  background-color: #fff !important;
+  color-scheme: light;
+}
+#root [role="img"][aria-label="Unpaid counter handoff barcode"] + div {
+  color: var(--ns-ink) !important;
+}
