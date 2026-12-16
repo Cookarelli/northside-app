@@ -1,5 +1,11 @@
 # Northside native customer app
 
+**Store builds are on hold.** The [December release audit](../../docs/launch/native-readiness-dec16.md)
+lists the service checks needed for native sign-in, Retail Wallet, scanner and
+unpaid basket handoff. Run `pnpm run release:check` here before requesting a
+signed build. It checks both profiles and starts an expiring sign-in intent
+without sending email or spending build credits.
+
 An actual Expo SDK 58 / React Native / TypeScript application with Expo Router.
 Five native tabs: **Home, Shop, Scan, Wallet, Account**. Supported configuration:
 iOS 16.4+, Android minimum API 28 / target 36 / compile 37.
@@ -38,7 +44,7 @@ setup. Its own `pnpm-lock.yaml` pins runtime and test dependencies.
 
 ```sh
 pnpm check:dependencies
-pnpm doctor
+pnpm run doctor
 pnpm typecheck
 pnpm test
 pnpm bundle:ios
@@ -60,7 +66,7 @@ private token, SQL URL, service key, customer token or deployment bypass belongs
 in this app, any `EXPO_PUBLIC_*` value, or its config. Default configuration does
 not invent a backend, registered package ID, EAS owner or project UUID.
 
-See [identifier proposals](docs/IDENTIFIERS.md) and the [SDK decision](docs/SDK_DECISION.md).
+See [identifier approvals](docs/IDENTIFIERS.md) and the [SDK decision](docs/SDK_DECISION.md).
 Before any cloud action, confirm company Expo/EAS membership and project, budget,
 approved variant IDs/scheme/API origin, Apple signing/team/device registration for
 iOS, and Android signing ownership. Then, in the same terminal environment:
@@ -82,12 +88,14 @@ explicit identifier approval, and starts no build. EAS CLI is version-pinned in
 these commands and `eas.json`, rather than installed in app dependencies as
 Expo Doctor recommends. Raw EAS commands must follow the local preflight.
 `development-simulator` is available for an unsigned iOS simulator build.
-`preview` uses internal distribution. The iOS `production` profile targets the App Store.
+`preview` uses internal distribution. The `production` profile targets the App Store
+on iOS and an Android App Bundle for Google Play.
 The approved iOS preview connects the seven-product public Shopify catalog without
 a catalog token and uses the existing secure API for scan/cart; see [live catalog setup and acceptance](docs/LIVE_CATALOG.md).
 Its public identifiers and catalog mode are in `eas.json`; run
 `pnpm build:check preview ios` before an iOS preview build. Run
-`pnpm build:check production ios` for the registered production app. Its
+`pnpm build:check production android` for the selected Play package and
+`pnpm build:check production ios` for the registered iOS app. Its
 manual submission profile points to App Store Connect record `6835580583`.
 Automatic submission, remote version allocation and OTA updates are disabled.
 Build and physical-device results are recorded separately.

@@ -17,16 +17,20 @@ iOS profile uses `northside-collectibles://auth/return` and connects to
 to validate the build configuration. Verify the deployed API and Shopify sign-in
 separately before submitting a store build.
 
-The remaining platform/variant identifiers still need owner review:
+On December 16, 2026, the owner selected `com.northsidecollectibles.customer`
+for the first Android production upload. The production profile uses that
+package. Confirm availability and ownership in Play Console and verify the
+upload key before requesting a signed Android App Bundle. The owner reports
+no previous Play upload. Run `pnpm build:check production android` locally.
+
+The remaining identifiers still need owner review.
 
 | Variant     | iOS / Android candidate                      |
 | ----------- | -------------------------------------------- |
 | development | `com.northsidecollectibles.customer.dev`     |
 | preview Android | `com.northsidecollectibles.customer.preview` |
-| production Android | `com.northsidecollectibles.customer`  |
 
-The table contains proposals, not verified available identifiers. The registered
-iOS IDs described above are separate from the Android proposals. The configuration does
+Availability of the proposals in this table is unverified. The configuration does
 not read this table or silently use these values. Confirm company ownership,
 Apple team/Play records, Expo organization/project, separate return schemes and
 API origins before filling the corresponding `MOBILE_*` fields in `.env.local`
