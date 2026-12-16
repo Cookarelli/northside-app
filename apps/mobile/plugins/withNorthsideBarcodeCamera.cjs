@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Node CommonJS Expo config plugin / native-source tests. */
-// Deliberately pinned escape hatch for Expo Camera 58.0.14. See README.md.
+// Deliberately pinned escape hatch for Expo Camera 58.0.15. See README.md.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const VERSION = "58.0.14";
+const VERSION = "58.0.15";
 const SCRATCH_MARKER = ".northside-camera-prebuild-scratch";
 const SCRATCH_CONTENT = "Northside isolated camera prebuild scratch\n";
 
@@ -115,8 +115,8 @@ const REGION_METHOD = String.raw`
 const PATCHES = [
   {
     "file": "android/src/main/java/expo/modules/camera/CameraViewModule.kt",
-    "originalSha256": "dcba7a20d461aa226ca1030d4e851229d39b9a1ee3b672e4b1cb3f062609900a",
-    "patchedSha256": "05c41955bf0ed7d12d83fede7621dabd73278ed8839f4221cecfac1da5551e65",
+    "originalSha256": "1539793f210c29d6568d1733fcf7eb60418f04df5dbfa2e282cc379910b52b38",
+    "patchedSha256": "258db2eeea09e2f303bc21e57e0a0b1d516e8bdaddaa4225fe0a29391af2f834",
     "replacements": [
       [
         "    AsyncFunction(\"scanFromURLAsync\")",

@@ -24,7 +24,7 @@ function fixture(t) {
   fs.copyFileSync(path.join(sourceRoot, "package.json"), path.join(camera, "package.json"));
   for (const patch of plugin.PATCHES) {
     const content = fs.readFileSync(path.join(sourceRoot, patch.file));
-    assert.equal(digest(content), patch.originalSha256, `Test requires the exact unmodified Expo Camera 58.0.14 source: ${patch.file}`);
+    assert.equal(digest(content), patch.originalSha256, `Test requires the exact unmodified Expo Camera 58.0.15 source: ${patch.file}`);
     const target = path.join(camera, patch.file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content);
@@ -40,11 +40,11 @@ function assertOriginal(camera) {
 
 test("patches the exact installed native implementation and is idempotent", (t) => {
   const { root, camera, env } = fixture(t);
-  assert.deepEqual(plugin.patchProject(root, env), { version: "58.0.14", filesPatched: plugin.PATCHES.length });
+  assert.deepEqual(plugin.patchProject(root, env), { version: "58.0.15", filesPatched: plugin.PATCHES.length });
   for (const patch of plugin.PATCHES) {
     assert.equal(digest(fs.readFileSync(path.join(camera, patch.file))), patch.patchedSha256);
   }
-  assert.deepEqual(plugin.patchProject(root, env), { version: "58.0.14", filesPatched: 0 });
+  assert.deepEqual(plugin.patchProject(root, env), { version: "58.0.15", filesPatched: 0 });
 });
 
 test("a changed final source file aborts before any other file is written", (t) => {
@@ -59,8 +59,8 @@ test("a changed final source file aborts before any other file is written", (t) 
 
 test("rejects unsupported package versions", (t) => {
   const { root, camera, env } = fixture(t);
-  fs.writeFileSync(path.join(camera, "package.json"), '{"version":"58.0.15"}');
-  assert.throws(() => plugin.patchProject(root, env), /exactly expo-camera 58\.0\.14/);
+  fs.writeFileSync(path.join(camera, "package.json"), '{"version":"58.0.16"}');
+  assert.throws(() => plugin.patchProject(root, env), /exactly expo-camera 58\.0\.15/);
   assertOriginal(camera);
 });
 
