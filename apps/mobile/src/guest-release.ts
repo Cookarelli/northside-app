@@ -9,6 +9,17 @@ export function isGuestRelease() {
   );
 }
 
+/** Guest browsing stays available while private member data requires sign-in. */
+export function isNativeStoreRelease() {
+  const app = Constants.expoConfig?.extra?.mobile;
+  return Platform.OS !== "web" && app?.variant === "production" &&
+    app.nativeStore === true && app.guestRelease === true &&
+    app.apiOrigin === "https://api.northsidecollectibles.com" &&
+    app.authReturnUri === "northside-collectibles://auth/return" &&
+    !app.authApiOrigin && !app.internalWalletQa && !app.internalCounterQa &&
+    !app.guestScanStockCamera && !app.shopCheckout;
+}
+
 export function hasGuestAccount() {
   return isGuestRelease() && !isNativeAccountConfigured();
 }

@@ -357,6 +357,16 @@ export function createAppConfig(env: Environment): ExpoConfig {
       "EAS build requires approved variant identifiers, scheme, API origin, company Expo owner and project ID.",
     );
   }
+  const nativeStore = env.MOBILE_NATIVE_STORE === "true" &&
+    (!env.EAS_BUILD_PROFILE || env.EAS_BUILD_PROFILE === "production") &&
+    !internalAccount && !internalWalletQa && !androidCounterQa;
+  if (env.EAS_BUILD_PROFILE === "production" && env.MOBILE_NATIVE_STORE === "true" &&
+      (!nativeStore || !productionNativeAccount || internalCounterQa || testFlightCounterQa ||
+       shopCheckout || env.MOBILE_IDENTIFIERS_APPROVED !== "true" ||
+       (buildPlatform === "ios" && iosId !== "com.northsidecollectibles.customer") ||
+       (buildPlatform === "android" && androidId !== "com.northsidecollectibles.customer"))) {
+    throw new Error("The native store requires production identity, sign-in and no QA or online checkout.");
+  }
   const appScheme = internalWalletQa ? "northside-collectibles-preview" : scheme;
   return {
     name:
@@ -366,7 +376,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
           ? "Northside Collectibles"
           : `Northside ${selected === "preview" || internalAccount ? "Preview" : "Dev"}`,
     slug: "northside-customer",
-    version: "0.1.0",
+    version: "1.0.0",
     orientation: "default",
     userInterfaceStyle: "light",
     icon: "./assets/icon.png",
@@ -387,6 +397,9 @@ export function createAppConfig(env: Environment): ExpoConfig {
         backgroundColor: "#FFFFFF",
       },
       blockedPermissions: [
+        ...(selected === "production" && !previewDeviceIdentity
+          ? ["android.permission.SYSTEM_ALERT_WINDOW"]
+          : []),
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -410,7 +423,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
         "expo-camera",
         {
           cameraPermission: guestRelease
-            ? "Allow Northside to use the camera to scan product barcodes."
+            ? "Allow Northside to scan product barcodes and slab QR codes to look up merchandise and prices."
             : "Allow Northside to scan product barcodes and take item photos for your service requests. Audio is not recorded.",
           recordAudioAndroid: false,
           microphonePermission: false,
@@ -453,6 +466,7 @@ export function createAppConfig(env: Environment): ExpoConfig {
         ...(shopCheckout ? { shopCheckout: true } : {}),
         ...(breaksUrl ? { breaksUrl } : {}),
         ...(guestRelease ? { guestRelease: true } : {}),
+        ...(nativeStore && productionNativeAccount ? { nativeStore: true } : {}),
         ...(internalGuest || internalAccount || androidCounterQa ? { guestScanStockCamera: true } : {}),
         ...(internalWalletQa
           ? { internalWalletQa: true, authApiOrigin: walletQaOrigin }

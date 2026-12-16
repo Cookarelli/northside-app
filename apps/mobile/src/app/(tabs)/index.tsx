@@ -21,7 +21,7 @@ import { ProductTile, ResourceState, ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
 import { EventsSection } from "../../mvp/EventsSection";
 import { displayTextSize, storefront } from "../../theme";
-import { isGuestRelease, showsPreviewWallet } from "../../guest-release";
+import { isGuestRelease, showsPreviewWallet, isNativeStoreRelease } from "../../guest-release";
 
 // Approved website category artwork is navigation imagery, not stock evidence.
 const categories = [
@@ -85,6 +85,9 @@ export default function HomeScreen() {
   const info = useResource((api, signal) => api.info(signal), "home-info");
   const breaksUrl = Constants.expoConfig?.extra?.mobile?.breaksUrl;
   const guestRelease = isGuestRelease();
+  const nativeStore = isNativeStoreRelease();
+  const retailReady = nativeStore && info.status === "ready" &&
+    info.data?.scanLookupConfigured && info.data.nativeBasketEnabled && info.data.nativeWalletEnabled;
   return (
     <Screen
       appearance="storefront"
@@ -154,8 +157,11 @@ export default function HomeScreen() {
       {guestRelease && (
         <Card appearance="storefront">
           <Text style={styles.copy}>
-            Browse products and events in the app. Visit our website to shop
-            online or access your account.
+            {retailReady
+              ? "Browse products or scan in store. Sign in to see your Wallet and build a basket for the retail counter."
+              : nativeStore
+              ? "Explore the collection, search for products and plan your visit."
+              : "Browse products and events in the app. Visit our website to shop online or access your account."}
           </Text>
           <ExternalAction
             appearance="storefront"
@@ -227,7 +233,7 @@ export default function HomeScreen() {
         {catalog.data && catalog.status === "ready" && (
           <>
             <View style={ui.list}>
-              {catalog.data.products.slice(0, 4).map((product) => (
+              {catalog.data.products.slice().sort((a, b) => Number(!!b.featuredImage) - Number(!!a.featuredImage)).slice(0, 4).map((product) => (
                 <ProductTile
                   appearance="storefront"
                   key={product.id}
@@ -253,42 +259,44 @@ export default function HomeScreen() {
           </>
         )}
       </View>
-      <View style={styles.section}>
-        <SectionHeading title="New Releases" />
-        <ResourceState
-          appearance="storefront"
-          resource={releases}
-          title="Releases"
-        />
-        {releases.status === "ready" && releases.data && (
-          <>
-            <View style={ui.list}>
-              {releases.data.products.slice(0, 4).map((product) => (
-                <ProductTile
-                  appearance="storefront"
-                  key={product.id}
-                  product={product}
-                />
-              ))}
-            </View>
-            {!releases.data.products.length && (
-              <Card appearance="storefront">
-                <Text style={styles.heading}>Something new is on the way.</Text>
-                <Text style={styles.copy}>
-                  Published new releases will appear here. Check the shop for
-                  the current collection.
-                </Text>
-                <ActionLink
-                  appearance="storefront"
-                  secondary
-                  href="/shop"
-                  label="Browse the collection"
-                />
-              </Card>
-            )}
-          </>
-        )}
-      </View>
+      {(!nativeStore || (releases.status === "ready" && !!releases.data?.products.length)) && (
+        <View style={styles.section}>
+          <SectionHeading title="New Releases" />
+          <ResourceState
+            appearance="storefront"
+            resource={releases}
+            title="Releases"
+          />
+          {releases.status === "ready" && releases.data && (
+            <>
+              <View style={ui.list}>
+                {releases.data.products.slice(0, 4).map((product) => (
+                  <ProductTile
+                    appearance="storefront"
+                    key={product.id}
+                    product={product}
+                  />
+                ))}
+              </View>
+              {!releases.data.products.length && (
+                <Card appearance="storefront">
+                  <Text style={styles.heading}>Something new is on the way.</Text>
+                  <Text style={styles.copy}>
+                    Published new releases will appear here. Check the shop for
+                    the current collection.
+                  </Text>
+                  <ActionLink
+                    appearance="storefront"
+                    secondary
+                    href="/shop"
+                    label="Browse the collection"
+                  />
+                </Card>
+              )}
+            </>
+          )}
+        </View>
+      )}
       <View style={styles.section}>
         <SectionHeading eyebrow="Singles" title="New Arrivals" />
         <ResourceState
@@ -360,13 +368,15 @@ export default function HomeScreen() {
               </Text>
             ))
           ) : (
-            <Text style={styles.copy}>
-              Opening hours are not yet confirmed in the app.
-            </Text>
+            <ExternalAction
+              appearance="storefront"
+              url="https://northsidecollectibles.com/pages/contact"
+              label="Check store hours and contact details"
+            />
           )}
           <ExternalAction
             appearance="storefront"
-            url={info.data?.store.website ?? null}
+            url={info.data?.store.website ?? "https://northsidecollectibles.com"}
             label="Northside website"
           />
         </Card>
@@ -397,7 +407,7 @@ export default function HomeScreen() {
           onPress={() => scrollToSection(events.current)}
         />
       </View>
-      {showsPreviewWallet() && (
+      {((nativeStore && info.status === "ready" && info.data?.nativeWalletEnabled) || showsPreviewWallet()) && (
         <View style={styles.section}>
           <SectionHeading
             eyebrow="Northside Rewards"

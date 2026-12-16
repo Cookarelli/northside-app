@@ -7,7 +7,7 @@ import {
   Keyboard,
   StyleSheet,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation } from "expo-router";
 import {
   catalogInputSchema,
   entertainmentCollection,
@@ -49,7 +49,9 @@ export default function ShopScreen() {
     feed?: string | string[];
     group?: string | string[];
   }>();
-  const router = useRouter();
+  const navigation = useNavigation<{
+    setParams(params: Record<"q" | "category" | "feed" | "group", undefined>): void;
+  }>();
   const privatePreview = usePrivatePreview();
   const shopCheckout = useShopCheckoutEnabled();
   const [query, setQuery] = useState("");
@@ -106,13 +108,13 @@ export default function ShopScreen() {
       linkedGroup === undefined
     )
       return;
-    router.setParams({
+    navigation.setParams({
       q: undefined,
       category: undefined,
       feed: undefined,
       group: undefined,
     });
-  }, [q, linkedCategory, linkedFeed, linkedGroup, router]);
+  }, [q, linkedCategory, linkedFeed, linkedGroup, navigation]);
 
   const input = { q: catalogSearchQuery(submitted) || undefined, feed };
   const values = category?.values ?? [];

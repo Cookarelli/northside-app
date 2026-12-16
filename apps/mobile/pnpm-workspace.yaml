@@ -51,3 +51,11 @@ minimumReleaseAgeExclude:
   - expo-server@58.1.0
   - expo-status-bar@58.0.5
   - expo-web-browser@58.0.8
+
+# Patched compatible tooling versions used by the SDK 58 dependency graph.
+overrides:
+  "cross-spawn@7.0.6": 7.1.1
+  "ws@7.5.13": 7.5.14
+  "ws@8.22.1": 8.23.0
+  "node-forge@1.4.2": 1.4.4
+  "terser@5.51.2": 5.51.3

@@ -9,6 +9,11 @@ export default defineConfig([
       next: { rootDir: ["apps/control/", "apps/customer/", "apps/webhooks/"] },
     },
   },
+  {
+    // These Node release helpers must remain CommonJS. Keep all other checks.
+    files: ["scripts/recovery/**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
   globalIgnores([
     "**/node_modules/**",
     "**/.next/**",

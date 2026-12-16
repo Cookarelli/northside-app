@@ -5,6 +5,7 @@ import {
   mobileInfoSchema,
   publicEventsFeedSchema,
   mobileWalletSchema,
+  nativeRetailWalletSchema,
   mobileBreaksSchema,
   mobileDeletionSchema,
   accountTermsSchema,
@@ -145,6 +146,9 @@ export class MobileApi {
           method: options.body === undefined ? "GET" : "POST",
           headers: {
             Accept: "application/json",
+            // Legacy clients use a strict /info schema. Negotiate retail fields.
+            ...(path === "/info" && this.origin === "https://api.northsidecollectibles.com"
+              ? { "X-Northside-Native-Retail": "1" } : {}),
             ...(path === "/shopping" ? { "X-Northside-Handoff-Format": "code128" } : {}),
             ...(options.body === undefined
               ? {}
@@ -638,6 +642,9 @@ export class MobileApi {
   }
   events(signal?: AbortSignal) {
     return this.send("/events", publicEventsFeedSchema, { signal });
+  }
+  retailWallet(token: string, signal?: AbortSignal) {
+    return this.send("/me/wallet", nativeRetailWalletSchema, { token, signal });
   }
   wallet(token: string, signal?: AbortSignal, includeActivity = false) {
     const path = includeActivity ? "/me/wallet?view=activity" : "/me/wallet";

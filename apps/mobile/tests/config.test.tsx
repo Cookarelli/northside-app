@@ -483,3 +483,28 @@ describe("public native configuration boundary", () => {
     expect(config.ios?.infoPlist?.NSCameraUsageDescription).toBeUndefined();
   });
 });
+
+describe("Northside store candidates", () => {
+  it.each(["ios", "android"] as const)("ships the approved %s identity without QA or preview services", platform => {
+    const profile = easConfig.build.production;
+    const env = {
+      ...profile.env, ...profile[platform].env,
+      EAS_BUILD: "true", EAS_BUILD_PROFILE: "production", EAS_BUILD_PLATFORM: platform,
+    };
+    const config = createAppConfig(env);
+    expect(profile.distribution).toBe("store");
+    expect(profile.android.buildType).toBe("app-bundle");
+    expect(platform === "ios" ? config.ios?.bundleIdentifier : config.android?.package)
+      .toBe("com.northsidecollectibles.customer");
+    expect(config.extra?.mobile).toMatchObject({
+      variant: "production", nativeStore: true, guestRelease: true,
+      apiOrigin: "https://api.northsidecollectibles.com",
+      authReturnUri: "northside-collectibles://auth/return",
+    });
+    for (const key of ["internalCounterQa", "internalWalletQa", "authApiOrigin", "shopCheckout", "scanRehearsal"])
+      expect(config.extra?.mobile[key]).toBeUndefined();
+    expect(config.android?.blockedPermissions).toContain("android.permission.SYSTEM_ALERT_WINDOW");
+    expect(() => createAppConfig({ ...env, MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED: "false" })).toThrow();
+    expect(() => createAppConfig({ ...env, MOBILE_INTERNAL_IOS_WALLET_QA: "true" })).toThrow();
+  });
+});

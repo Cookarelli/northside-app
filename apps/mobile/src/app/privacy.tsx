@@ -71,7 +71,7 @@ function CustomerPrivacyScreen() {
           not replace the company privacy policy.
         </Text>
         <Text style={ui.copy}>
-          Scan processes camera images on your device and sends the barcode to
+          Scan reads barcodes and slab QR codes on your device and sends the code to
           Northside to find a product. You can enter a barcode manually.
         </Text>
         {Platform.OS === "android" && (
@@ -81,7 +81,7 @@ function CustomerPrivacyScreen() {
               installation and diagnostic data collection by this SDK.
             </Text>
             <ExternalAction appearance="storefront"
-              url="https://developers.google.com/ml-kit/terms"
+              url="https://developers.google.com/ml-kit/android-data-disclosure"
               label="Read Google scanner privacy information"
             />
           </>

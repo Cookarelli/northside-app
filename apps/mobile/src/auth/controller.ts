@@ -559,6 +559,26 @@ export class AuthController {
       identity.removeEventListener("abort", abort);
     }
   }
+  async retailWallet(signal?: AbortSignal) {
+    const principal = this.accountPrincipal();
+    if (!principal) throw new MobileFailure("reauthentication_required");
+    if (this.state.accountTerms?.status !== "accepted")
+      throw new MobileFailure("account_terms_required");
+    if (this.settings?.variant !== "production" ||
+        this.api?.origin !== "https://api.northsidecollectibles.com" ||
+        this.settings.returnUri !== "northside-collectibles://auth/return")
+      throw new MobileFailure("not_configured");
+    return this.trackingRequest(async (api, access, s) => {
+      if (!(await api.info(s)).nativeWalletEnabled)
+        throw new MobileFailure("not_configured");
+      const data = await api.retailWallet(access, s);
+      const age = this.ports.now() - Date.parse(data.observedAt);
+      if (data.customerId !== principal.customerId || age < -5000 || age >= 60000 ||
+          this.state.accountTerms?.status !== "accepted")
+        throw new MobileFailure("invalid_response");
+      return data;
+    }, signal);
+  }
   tracking(service: TrackingService, signal?: AbortSignal) {
     return this.trackingRequest(
       (api, access, s) => api.tracking(access, service, s),

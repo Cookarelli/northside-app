@@ -1,6 +1,8 @@
+import { isNativeStoreRelease } from "../guest-release";
+
 import { useState } from "react";
 import { Image } from "expo-image";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import {
   tradeNight,
   type PublicEventsFeed,
@@ -14,6 +16,8 @@ type Event = Extract<PublicEventsFeed, { status: "ready" }>["items"][number];
 export function EventsSection() {
   const events = useResource((api, signal) => api.events(signal), "events");
   const schedule = events.data;
+  const [linkFailed, setLinkFailed] = useState(false);
+  const showWebsite = isNativeStoreRelease() && events.status !== "loading" && schedule?.status !== "ready";
   const trade = schedule?.tradeNight ?? tradeNight;
 
   return (
@@ -32,6 +36,16 @@ export function EventsSection() {
             No upcoming Northside events are currently published.
           </Text>
         )
+      ) : showWebsite ? (
+        <>
+          <Button appearance="storefront" label="View the Northside events calendar"
+            onPress={() => {
+              setLinkFailed(false);
+              void Linking.openURL("https://northsidecollectibles.com/pages/contact?view=northside-events")
+                .catch(() => setLinkFailed(true));
+            }} />
+          {linkFailed && <Text accessibilityRole="alert" style={styles.copy}>Cannot open the calendar. Please try again.</Text>}
+        </>
       ) : (
         <Text accessibilityLiveRegion="polite" style={styles.copy}>
           {events.status === "loading"
@@ -39,7 +53,7 @@ export function EventsSection() {
             : "Upcoming events are unavailable right now."}
         </Text>
       )}
-      {events.status !== "loading" && events.status !== "unconfigured" && (
+      {!showWebsite && events.status !== "loading" && events.status !== "unconfigured" && (
         <Button
           appearance="storefront"
           secondary

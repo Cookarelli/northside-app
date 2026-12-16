@@ -1222,3 +1222,74 @@ it("restores the QA Wallet destination on a cold callback and isolates sessions 
   expect(restored.snapshot().wallet).toBeUndefined();
   await restored.logout();
 });
+
+describe("production retail wallet", () => {
+  function store() {
+    const h = harness();
+    let enabled = true;
+    let owner = idA;
+    let age = 0;
+    let reads = 0;
+    const origin = "https://api.northsidecollectibles.com";
+    const api = new MobileApi(origin, async (url, init) => {
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith("/info")) {
+        expect(new Headers(init?.headers).has("Authorization")).toBe(false);
+        return h.response({
+          contractVersion, kind: "customer-info", scanLookupConfigured: true,
+          nativeWalletEnabled: enabled, nativeBasketEnabled: true,
+          store: { name: "Northside Collectibles", website: "https://northsidecollectibles.com",
+            address: null, hours: [], phone: null },
+          links: { privacy: null, deletion: null, support: null },
+          events: { status: "unavailable" },
+        });
+      }
+      if (path.endsWith("/me/wallet")) {
+        reads++;
+        expect(new Headers(init?.headers).get("Authorization")).toMatch(/^Bearer [A-Z]{43}$/);
+        return h.response({
+          contractVersion, kind: "retail-wallet", customerId: owner, level: null,
+          observedAt: new Date(h.ports.now() - age).toISOString(),
+          cash: {balanceCents: 1275, activity: []},
+        });
+      }
+      return h.request(url,init);
+    });
+    const controller = new AuthController(api, {
+      variant: "production", returnUri: "northside-collectibles://auth/return",
+    }, h.ports);
+    h.values.set("renewal", opaque(7));
+    return { h, controller, reads: () => reads,
+      disable: () => { enabled = false; },
+      wrongOwner: () => { owner = idB; },
+      expire: () => { age = 61000; } };
+  }
+  it("keeps credit independent of pending points and clears access on logout", async () => {
+    const s = store();
+    await s.controller.initialize();
+    expect(s.controller.snapshot().status).toBe("authenticated");
+    await expect(s.controller.retailWallet()).resolves.toMatchObject({
+      level: null, cash: {balanceCents: 1275},
+    });
+    await s.controller.logout();
+    await expect(s.controller.retailWallet()).rejects.toThrow("reauthentication_required");
+    expect(s.reads()).toBe(1);
+  });
+  it.each(["disable", "expire", "wrongOwner"] as const)("rejects %s", async condition => {
+    const s = store();
+    await s.controller.initialize();
+    s[condition]();
+    await expect(s.controller.retailWallet()).rejects.toThrow(
+      condition === "disable" ? "not_configured" : "invalid_response");
+    expect(s.reads()).toBe(condition === "disable" ? 0 : 1);
+    await s.controller.logout();
+  });
+  it("never reads a member balance before terms acceptance", async () => {
+    const s = store();
+    s.h.requireTerms(idA);
+    await s.controller.initialize();
+    await expect(s.controller.retailWallet()).rejects.toThrow("account_terms_required");
+    expect(s.reads()).toBe(0);
+    await s.controller.logout();
+  });
+});

@@ -1,4 +1,6 @@
-import { useCallback, useId, useSyncExternalStore } from "react";
+import { useFocusEffect } from "expo-router";
+import type { NativeRetailWallet } from "@northside/customer-contracts/mvp";
+import { useCallback, useState, useId, useSyncExternalStore } from "react";
 import { AppState, StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { storefront } from "../../theme";
@@ -10,7 +12,7 @@ import { useCustomerAuth } from "../../auth/Provider";
 import { AccountTermsPanel } from "../../auth/AccountTermsPanel";
 import { storefrontUi as ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
-import { isInternalWalletQa, isNativeAccountConfigured, showsPreviewWallet } from "../../guest-release";
+import { isNativeStoreRelease, isInternalWalletQa, isNativeAccountConfigured, showsPreviewWallet } from "../../guest-release";
 
 const activityDate = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -64,7 +66,108 @@ function RewardProgress({ available, rewards }: {
 
 const unavailableOnServer = () => false;
 export default function WalletScreen() {
+  if (isNativeStoreRelease()) return <MemberWallet />;
   return showsPreviewWallet() ? <ConnectedWalletScreen /> : <StoreWalletScreen />;
+}
+
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+function MemberWallet() {
+  const { state, controller } = useCustomerAuth();
+  const principal = controller.accountPrincipal();
+  const signedIn = state.status === "authenticated" && principal;
+  return (
+    <Screen eyebrow="Northside Collectibles" title="Wallet">
+      {state.busy || state.status === "booting" || state.status === "authenticating" ? (
+        <Text accessibilityLiveRegion="polite" style={ui.copy}>Checking your account…</Text>
+      ) : !signedIn || state.accountTerms?.status !== "accepted" ? (
+        <Card appearance="storefront">
+          <Text accessibilityRole="header" style={ui.heading}>Northside Rewards</Text>
+          <Text style={ui.copy}>
+            Use the same email you use at the register to see your tier, points and Northside Cash.
+          </Text>
+          <ActionLink appearance="storefront" href="/account"
+            label={signedIn ? "Review account terms" : "Sign in or create account"} />
+        </Card>
+      ) : (
+        <RetailBalances key={principal.customerId + principal.sessionExpiresAt} />
+      )}
+      <Card appearance="storefront">
+        <Text accessibilityRole="header" style={ui.heading}>How rewards work</Text>
+        <Text style={ui.copy}>
+          Earn one point per dollar on eligible retail merchandise after discounts.
+          Lounge food and drinks, gift cards and services are excluded.
+          Northside Cash is separate store credit. Ask the cashier to apply it at the retail counter.
+        </Text>
+      </Card>
+    </Screen>
+  );
+}
+
+function RetailBalances() {
+  const { controller } = useCustomerAuth();
+  const [revision, refresh] = useState(0);
+  const [wallet, setWallet] = useState<NativeRetailWallet | null>();
+  useFocusEffect(useCallback(() => {
+    const request = new AbortController();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    setWallet(undefined);
+    void controller.retailWallet(request.signal).then(data => {
+      if (request.signal.aborted) return;
+      const remaining = Date.parse(data.observedAt) + 60_000 - Date.now();
+      if (remaining <= 0) return setWallet(null);
+      setWallet(data);
+      timeout = setTimeout(() => setWallet(null), remaining);
+    }, () => {
+      if (!request.signal.aborted) setWallet(null);
+    });
+    return () => {
+      request.abort();
+      clearTimeout(timeout);
+      setWallet(undefined);
+    };
+  }, [controller, revision]));
+  const level = wallet?.level;
+  const cash = wallet?.cash;
+  return (
+    <>
+      {wallet === undefined ? (
+        <Text accessibilityLiveRegion="polite" style={ui.copy}>Checking your wallet…</Text>
+      ) : !wallet ? (
+        <Text accessibilityRole="alert" style={ui.copy}>
+          A current balance is unavailable. Refresh your wallet to try again.
+        </Text>
+      ) : (
+        <>
+          {level ? (
+            <View style={styles.membership}>
+              <BalanceArtwork />
+              <Text style={styles.tier}>{level.level}</Text>
+              <Text style={styles.balance}>{level.points.toLocaleString("en-US")} points</Text>
+              {level.next && (
+                <Text style={styles.detail}>
+                  {(level.next.points - level.points).toLocaleString("en-US")} points to {level.next.name}
+                </Text>
+              )}
+              {level.resetsAt && <Text style={styles.detail}>Resets {activityDate.format(new Date(level.resetsAt))}</Text>}
+              {level.limitedHistory && <Text style={styles.detail}>Only part of your purchase history is available.</Text>}
+            </View>
+          ) : <Text style={ui.copy}>Points and tier are updating. Refresh again later.</Text>}
+          <Card appearance="storefront">
+            <Text accessibilityRole="header" style={ui.heading}>Northside Cash</Text>
+            <Text style={ui.label}>{cash ? dollars.format(cash.balanceCents / 100) : "Store credit unavailable"}</Text>
+            {cash?.activity.map((entry, i) => (
+              <Text style={ui.copy} key={entry.at + i}>
+                {activityDate.format(new Date(entry.at))} · {entry.message ?? entry.kind} · {dollars.format(entry.cents / 100)}
+              </Text>
+            ))}
+          </Card>
+        </>
+      )}
+      <Button appearance="storefront" label="Refresh wallet"
+        disabled={wallet === undefined} onPress={() => refresh(n => n + 1)} />
+    </>
+  );
 }
 
 function StoreWalletScreen() {

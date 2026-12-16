@@ -217,7 +217,38 @@ export const mobileInfoSchema = z.strictObject({
     z.strictObject({ status: z.literal("unavailable") }),
   ]),
   scanLookupConfigured: z.boolean(),
+  // Missing flags are false for legacy servers. Only the owner API can opt in.
+  nativeBasketEnabled: z.boolean().optional(),
+  nativeWalletEnabled: z.boolean().optional(),
 });
+// The signed-in retail view is distinct from the legacy redemptions ledger.
+// A missing level means reconciliation is pending, even if Cash is available.
+const retailAmount = z.number().int().nonnegative().safe();
+export const nativeRetailWalletSchema = z.strictObject({
+  ...base,
+  kind: z.literal("retail-wallet"),
+  customerId: z.uuid(),
+  observedAt: stamp,
+  cash: z.strictObject({
+    balanceCents: retailAmount,
+    activity: z.array(z.strictObject({
+      at: stamp,
+      kind: label(80),
+      cents: z.number().int().safe(),
+      message: label(256).optional(),
+    })).max(30),
+  }).nullable(),
+  level: z.strictObject({
+    level: label(64),
+    points: retailAmount,
+    floor: retailAmount,
+    next: z.strictObject({ name: label(64), points: retailAmount }).nullable(),
+    resetsAt: stamp.optional(),
+    limitedHistory: z.boolean().optional(),
+  }).refine(l => l.floor <= l.points && (!l.next || l.next.points > l.points)).nullable(),
+});
+export type NativeRetailWallet = z.infer<typeof nativeRetailWalletSchema>;
+
 const walletActivity = z.strictObject({
   kind: z.enum(["earned", "reversal"]),
   points: z.number().int().safe(),

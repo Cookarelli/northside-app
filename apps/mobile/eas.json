@@ -65,17 +65,26 @@
         "MOBILE_PRODUCTION_SCHEME": "northside-collectibles",
         "MOBILE_EXPO_OWNER": "northside-collectibles",
         "MOBILE_EAS_PROJECT_ID": "ecfde92e-a01e-4158-b0ce-13908afa39ab",
-        "MOBILE_PRODUCTION_GUEST_ONLY": "true"
+        "MOBILE_PRODUCTION_GUEST_ONLY": "true",
+        "MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED": "true",
+        "MOBILE_NATIVE_STORE": "true",
+        "MOBILE_PRODUCTION_SHOP_CHECKOUT": "false"
       },
       "ios": {
         "env": {
           "MOBILE_PRODUCTION_IOS_BUNDLE_ID": "com.northsidecollectibles.customer",
           "MOBILE_PRODUCTION_APPLE_TEAM_ID": "NF42JBZCBW",
-          "MOBILE_IDENTIFIERS_APPROVED": "true"
+          "MOBILE_IDENTIFIERS_APPROVED": "true",
+          "MOBILE_IOS_BUILD_NUMBER": "29"
         }
       },
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "env": {
+          "MOBILE_PRODUCTION_ANDROID_PACKAGE": "com.northsidecollectibles.customer",
+          "MOBILE_IDENTIFIERS_APPROVED": "true",
+          "MOBILE_ANDROID_VERSION_CODE": "29"
+        }
       }
     },
     "internal-guest": {
@@ -206,6 +215,10 @@
     },
     "testflight-v1": {
       "extends": "production",
+      "env": {
+        "MOBILE_NATIVE_STORE": "false",
+        "MOBILE_PRODUCTION_NATIVE_ACCOUNT_ENABLED": "false"
+      },
       "developmentClient": false,
       "ios": {
         "simulator": false,
