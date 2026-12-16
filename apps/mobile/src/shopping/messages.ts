@@ -52,7 +52,7 @@ const messages: Record<string, string> = {
   handoff_already_imported:
     "Your basket was imported to the register. Payment is still handled by the cashier. You can start a new cart.",
   counter_payment_complete:
-    "The rehearsal order is already paid. Start a new cart to keep shopping.",
+    "The register has marked this order paid. Start a new cart to keep shopping.",
   permission_denied: "Camera access is off. You can enter a code instead.",
   camera_unavailable:
     "The camera couldn’t open. Enter a code or try the camera again.",

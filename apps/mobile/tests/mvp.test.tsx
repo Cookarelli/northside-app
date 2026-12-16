@@ -64,6 +64,7 @@ let mockExpoConfig: {
       authReturnUri?: string;
       guestRelease?: boolean;
       guestScanStockCamera?: boolean;
+      nativeStore?: boolean;
       internalWalletQa?: boolean;
       internalCounterQa?: boolean;
     };
@@ -184,7 +185,10 @@ function product(): MobileProduct["product"] {
     onlineStoreUrl: null,
   };
 }
-function harness(variant: "development" | "production" = "development") {
+function harness(
+  variant: "development" | "production" = "development",
+  retail?: { nativeBasketEnabled?: boolean; sample?: boolean },
+) {
   let offline = false,
     unknown: boolean | string = false,
     onlyRemainingVariant = false,
@@ -209,7 +213,7 @@ function harness(variant: "development" | "production" = "development") {
   const shoppingActions: ShoppingAction[] = [];
   let shoppingCart: ShoppingCart = {
     version: 1,
-    sample: true,
+    sample: retail ? retail.sample === true : true,
     phase: "shopping",
     lines: [],
     subtotalCents: 0,
@@ -326,6 +330,7 @@ function harness(variant: "development" | "production" = "development") {
           ],
         },
         scanLookupConfigured: true,
+        nativeBasketEnabled: retail?.nativeBasketEnabled,
       });
     if (path.endsWith("/releases"))
       return response({
@@ -515,7 +520,7 @@ function harness(variant: "development" | "production" = "development") {
     return response({ contractVersion, kind: "services", items: [] });
   });
   const api = new MobileApi(
-    "https://stage.example.test",
+    retail ? "https://api.northsidecollectibles.com" : "https://stage.example.test",
     request,
     1000,
     async () => {},
@@ -643,6 +648,83 @@ beforeEach(() => {
 });
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+describe("native Retail basket", () => {
+  function member(options: { nativeBasketEnabled?: boolean; sample?: boolean }) {
+    const h = harness("production", options);
+    mockExpoConfig = {
+      extra: {
+        mobile: {
+          variant: "production",
+          guestRelease: true,
+          nativeStore: true,
+          apiOrigin: h.api.origin,
+          authReturnUri: "northside-collectibles://auth/return",
+        },
+      },
+    };
+    return h;
+  }
+
+  it.each(["signed out", "terms required", "missing capability", "disabled capability"])(
+    "keeps lookup read-only when %s",
+    async (reason) => {
+      const h = member({
+        nativeBasketEnabled: reason === "missing capability" ? undefined : reason !== "disabled capability",
+      });
+      if (reason === "signed out") h.clearSavedSession();
+      if (reason === "terms required") h.requireTerms();
+      await renderApp(h, "/scan", true);
+      await waitFor(() => expect(h.controller.snapshot().status).toBe(
+        reason === "signed out" ? "signed_out" : "authenticated",
+      ));
+      await screen.findByRole("button", { name: "Enter code manually" });
+      await fireEvent.changeText(await manualInput(), "036000291452");
+      await fireEvent.press(screen.getByRole("button", { name: "Look up code" }));
+      expect(await screen.findByText("$12.34")).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Add to Cart" })).toBeNull();
+      expect(screen.queryByRole("tab", { name: "Cart" })).toBeNull();
+      expect(h.shoppingActions).toEqual([]);
+    },
+  );
+
+  it("requires authenticated commands, displays unpaid handoff and clears it on logout", async () => {
+    const h = member({ nativeBasketEnabled: true });
+    await renderApp(h, "/scan", true);
+    expect(await screen.findByRole("tab", { name: "Cart" })).toBeVisible();
+    await lookupSample();
+    expect(h.shoppingActions).toEqual([]);
+    await fireEvent.press(screen.getByRole("button", { name: "Add to Cart" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "View Cart (1)" }));
+    const prepare = await screen.findByRole("button", { name: "Ready to Checkout — Generate Retail Barcode" });
+    await waitFor(() => expect(prepare).toBeEnabled());
+    await fireEvent.press(prepare);
+    expect(await screen.findByLabelText("Unpaid counter handoff barcode")).toBeVisible();
+    expect(screen.getByText("UNPAID · COUNTER HANDOFF")).toBeVisible();
+    expect(h.shoppingActions.map(a => a.action)).toEqual(["start", "add", "read", "ready"]);
+    for (const [url, init] of h.request.mock.calls) {
+      const path = new URL(String(url));
+      expect(path.pathname.endsWith("/shop-cart")).toBe(false);
+      if (path.pathname.endsWith("/shopping")) {
+        expect(path.origin).toBe("https://api.northsidecollectibles.com");
+        expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer " + opaque);
+      }
+    }
+    await act(async () => { await h.controller.logout(); });
+    expect(screen.queryByLabelText("Unpaid counter handoff barcode")).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Cart/ })).toBeNull();
+  });
+
+  it("refuses to add to a rehearsal basket returned by a production server", async () => {
+    const h = member({ nativeBasketEnabled: true, sample: true });
+    await renderApp(h, "/scan", true);
+    await screen.findByRole("tab", { name: "Cart" });
+    await lookupSample();
+    await fireEvent.press(screen.getByRole("button", { name: "Add to Cart" }));
+    expect(await screen.findByText(/could not be verified safely/)).toBeVisible();
+    expect(h.shoppingActions.map(a => a.action)).toEqual(["start"]);
+  });
 });
 
 describe("customer barcode scanner", () => {
@@ -2999,7 +3081,7 @@ it.each(["handoff_already_imported", "handoff_already_claimed"])(
     const controller = new ShoppingController(null);
     const reset = jest.spyOn(controller, "newCart");
     await render(createElement(CartView, {
-      kind: "scan", counterQa: true, controller, onBack: () => {},
+      kind: "scan", memberBasket: true, controller, onBack: () => {},
       state: { status: "error", busy: false, needsRefresh: true, error },
     }));
     if (error === "handoff_already_imported") {

@@ -36,7 +36,7 @@ import { useMvp } from "../../mvp/Provider";
 import { money, storefrontUi as ui } from "../../mvp/Components";
 import { ExternalAction } from "../../mvp/ExternalAction";
 import { useCustomerAuth } from "../../auth/Provider";
-import { MobileFailure, type MobileApi } from "../../api/client";
+import { MobileFailure, MobileApi } from "../../api/client";
 import { isGuestRelease } from "../../guest-release";
 import { useCounterQaApi, useShopping } from "../../shopping/Provider";
 import { CartView } from "../../shopping/CartView";
@@ -114,7 +114,7 @@ export default function ScanScreen() {
 function GuestScanScreen() {
   const { api, active } = useMvp();
   const [capability, setCapability] = useState<
-    "checking" | "enabled" | "disabled" | "error"
+    "checking" | "enabled" | "disabled" | "error" | MobileApi
   >("checking");
   const [attempt, setAttempt] = useState(0);
 
@@ -126,7 +126,11 @@ function GuestScanScreen() {
       void api.info(request.signal).then(
         (info) => {
           if (!request.signal.aborted)
-            setCapability(info.scanLookupConfigured ? "enabled" : "disabled");
+            setCapability(
+              !info.scanLookupConfigured ? "disabled"
+                : info.nativeBasketEnabled === true && api instanceof MobileApi
+                  ? api : "enabled",
+            );
         },
         () => {
           if (!request.signal.aborted) setCapability("error");
@@ -139,8 +143,13 @@ function GuestScanScreen() {
     }, [api, active, attempt]),
   );
 
-  if (api && active && capability === "enabled")
-    return <BarcodeLookupScreen readOnly />;
+  if (api && active && (capability === "enabled" || capability === api))
+    return (
+      <BarcodeLookupScreen
+        guest
+        approvedApi={capability instanceof MobileApi ? capability : undefined}
+      />
+    );
 
   const checking = Boolean(api && active && capability === "checking");
   return (
@@ -190,22 +199,27 @@ function GuestScanScreen() {
 }
 
 function BarcodeLookupScreen({
-  readOnly = false,
+  guest = false,
+  approvedApi,
   lookupApi,
 }: {
-  readOnly?: boolean;
+  guest?: boolean;
+  approvedApi?: MobileApi;
   lookupApi?: MobileApi;
 }) {
   const { api: browseApi, active } = useMvp();
   const api = lookupApi ?? browseApi;
   const { controller: auth, state: authState } = useCustomerAuth();
-  const { controller: shopping, state: cart } = useShopping();
+  const {
+    controller: shopping, state: cart, retailAvailable, retailConnected,
+  } = useShopping(approvedApi);
+  const readOnly = guest && !retailConnected;
   const identity = auth.shoppingIdentity();
   const signedIn = authState.status === "authenticated";
   const canUseCart =
     !readOnly &&
     (!lookupApi || (signedIn && authState.accountTerms?.status === "accepted"));
-  const cartLocked = Boolean(lookupApi && !canUseCart);
+  const cartLocked = Boolean((lookupApi || retailAvailable) && !canUseCart);
   const accountAction =
     cartLocked
       ? signedIn
@@ -824,7 +838,7 @@ function BarcodeLookupScreen({
       {canUseCart && view === "cart" ? (
         <CartView
           kind="scan"
-          counterQa={Boolean(lookupApi)}
+          memberBasket={Boolean(lookupApi) || retailConnected}
           controller={shopping}
           state={cart}
           onBack={() => {
@@ -996,6 +1010,9 @@ function BarcodeLookupScreen({
                   ? "The in-store cart is unavailable. Ask an associate to check availability and ring this up."
                   : "Ask an associate to check availability and ring this up at the counter."}
               </Text>
+              {accountAction && detail && (
+                <ActionLink appearance="storefront" href="/account" label={accountAction} />
+              )}
               <Button
                 appearance="storefront"
                 secondary

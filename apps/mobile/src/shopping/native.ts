@@ -50,11 +50,11 @@ export function configuredCommerceApi() {
 export function nativeCartStorage(
   origin: string,
   principal: string,
-  cart: "scan" | "shop" = "scan",
+  cart: "scan" | "shop" | "retail" = "scan",
 ): CartHandleStore | undefined {
   if (Platform.OS === "web") return undefined;
   const scope = JSON.stringify([
-    cart === "shop" ? "shop" : "preview",
+    cart === "scan" ? "preview" : cart,
     origin,
     principal,
   ]);

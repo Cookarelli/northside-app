@@ -22,7 +22,7 @@ type CartViewProps = {
   state: ShoppingSnapshot;
   onBack: () => void;
 } & (
-  | { kind: "scan"; controller: ShoppingController; counterQa?: boolean }
+  | { kind: "scan"; controller: ShoppingController; memberBasket?: boolean }
   | {
       kind: "shop";
       controller: ShopCartController;
@@ -34,8 +34,8 @@ export function CartView(props: CartViewProps) {
   const { controller, state } = props;
   const shop = props.kind === "shop";
   const cart = state.cart;
-  const counterQa = props.kind === "scan" && props.counterQa === true;
-  const canStartFresh = counterQa &&
+  const memberBasket = props.kind === "scan" && props.memberBasket === true;
+  const canStartFresh = memberBasket &&
     ["counter_payment_complete", "handoff_already_imported"].includes(state.error ?? "");
   const empty = shop ? !cart?.lines.length : !cart;
   const signInRequired =
@@ -123,7 +123,7 @@ export function CartView(props: CartViewProps) {
         !signInRequired && (
           <Button
             appearance="storefront"
-            label={shop || counterQa ? "Start a new cart" : "Start a new list"}
+            label={shop || memberBasket ? "Start a new cart" : "Start a new list"}
             disabled={state.busy}
             onPress={() => run(controller.newCart())}
           />
@@ -277,7 +277,7 @@ export function CartView(props: CartViewProps) {
             disabled={state.busy}
             onPress={() => run(props.controller.cancel())}
           />
-          {counterQa && (
+          {memberBasket && (
             <Button
               appearance="storefront"
               secondary

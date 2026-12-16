@@ -8,8 +8,8 @@ import {
 } from "react";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import { MobileApi } from "../api/client";
-import { isGuestRelease } from "../guest-release";
+import { MobileApi, MobileFailure } from "../api/client";
+import { isGuestRelease, isNativeStoreRelease } from "../guest-release";
 import { useCustomerAuth } from "../auth/Provider";
 import { useMvp } from "../mvp/Provider";
 import { usePrivatePreview } from "../private-preview/context";
@@ -152,10 +152,53 @@ export function useShopCart() {
   if (!shop) throw new Error("Shop cart context unavailable");
   return useShoppingSnapshot(shop.controller);
 }
-export function useShopping() {
+// Only the focused guest scanner can supply a basket API, after checking /info.
+// Disposing this controller on blur hides the basket until capability is rechecked.
+function useRetailBasket(approvedApi?: MobileApi) {
+  const { controller: auth, state } = useCustomerAuth();
+  const { api, active } = useMvp();
+  const preview = usePrivatePreview();
+  const available = !!approvedApi && active && !preview && api === approvedApi &&
+    isNativeStoreRelease() && approvedApi.origin === "https://api.northsidecollectibles.com";
+  const principal = available && state.status === "authenticated" &&
+    state.accountTerms?.status === "accepted" ? auth.shopStoragePrincipal() : null;
+  const controller = useMemo(() => {
+    if (!approvedApi || !principal?.startsWith("customer:")) return null;
+    return new ShoppingController(
+      async (action, token, signal) => {
+        if (auth.shopStoragePrincipal() !== principal)
+          throw new MobileFailure("reauthentication_required");
+        const response = await auth.shoppingOn(approvedApi, action, token, signal, {
+          requireCustomer: true,
+        });
+        // Only a verified, unpaid counter basket belongs in this release.
+        if (response.cart.sample || response.cart.source === "shopify_cart")
+          throw new MobileFailure("invalid_response");
+        return response;
+      },
+      Date.now,
+      true,
+      nativeCartStorage(approvedApi.origin, principal, "retail"),
+    );
+  }, [approvedApi, auth, principal]);
+  useEffect(() => {
+    if (!controller) return;
+    void controller.restore().catch(() => {});
+    return () => controller.dispose();
+  }, [controller]);
+  return { controller, available };
+}
+
+export function useShopping(approvedApi?: MobileApi) {
   const scan = useContext(Context);
   if (!scan) throw new Error("Shopping context unavailable");
-  return useShoppingSnapshot(scan.controller);
+  const retail = useRetailBasket(approvedApi);
+  const snapshot = useShoppingSnapshot(retail.controller ?? scan.controller);
+  return {
+    ...snapshot,
+    retailAvailable: retail.available,
+    retailConnected: !!retail.controller,
+  };
 }
 export const useCounterQaApi = () => useContext(Context)?.counterQaApi ?? null;
 function useShoppingSnapshot<T extends ShopCartController | ShoppingController>(

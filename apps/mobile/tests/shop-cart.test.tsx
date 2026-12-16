@@ -250,6 +250,15 @@ async function startCheckout() {
   await waitFor(() => expect(mockPresent).toHaveBeenCalledTimes(1));
 }
 
+it("keeps retail basket handles isolated across accounts and preview or online carts", async () => {
+  const saved = nativeCartStorage(origin, "customer:one", "retail")!;
+  await saved.set(scanHandle);
+  expect(await saved.get()).toBe(scanHandle);
+  expect(await nativeCartStorage(origin, "customer:two", "retail")!.get()).toBeNull();
+  expect(await nativeCartStorage(origin, "customer:one", "scan")!.get()).toBeNull();
+  expect(await nativeCartStorage(origin, "customer:one", "shop")!.get()).toBeNull();
+});
+
 describe("Shop checkout on the phone", () => {
   it("keeps separate carts and reopens the same checkout without ever treating dismissal as a paid order", async () => {
     const provider = testProvider();
