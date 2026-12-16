@@ -61,7 +61,7 @@ import { verifiedScanAddInput } from "../../shopping/verified-scan";
 
 function scanMessage(error: string) {
   if (error === "camera_setup_unavailable")
-    return "Camera controls could not initialize. Retry the camera or install the updated preview. You can enter the barcode manually.";
+    return "Camera controls could not initialize. Try the camera again or enter the barcode manually.";
   if (error === "invalid_request" || error === "unsupported_qr")
     return "Enter a product barcode, up to 255 characters.";
   if (error === "not_found")
@@ -213,8 +213,9 @@ function BarcodeLookupScreen({
         : "Sign in to add to cart"
       : undefined;
   const enhancedCamera =
-    (!readOnly && !lookupApi) ||
-    Constants.expoConfig?.extra?.mobile?.guestScanStockCamera !== true;
+    Constants.executionEnvironment !== "storeClient" &&
+    ((!readOnly && !lookupApi) ||
+      Constants.expoConfig?.extra?.mobile?.guestScanStockCamera !== true);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const navigation = useNavigation<ScanNavigation>();
   const { height } = useWindowDimensions();
@@ -837,7 +838,7 @@ function BarcodeLookupScreen({
           {!result && (
             <View>
               <Text style={[styles.guidance, styles.guidanceLead]}>
-                Aim the barcode at the shelf tag
+                Point the camera at the product barcode or Northside slab QR code
               </Text>
               <Text style={styles.guidance}>
                 {enhancedCamera
@@ -1016,7 +1017,6 @@ function BarcodeLookupScreen({
                   }
                 }}
                 canAdd={canAdd}
-                addLabel={lookupApi ? "Add to cart" : undefined}
                 accountAction={accountAction}
                 busy={cart.busy}
                 added={added}
@@ -1043,8 +1043,8 @@ function BarcodeLookupScreen({
               appearance="storefront"
               label={
                 cart.needsRefresh
-                  ? "Review items · refresh needed"
-                  : `Review items (${count})`
+                  ? "View Cart · refresh needed"
+                  : `View Cart (${count})`
               }
               onPress={openCart}
             />

@@ -215,6 +215,8 @@ export const shoppingErrorCodeSchema = z.enum([
   "cart_empty",
   "handoff_expired_cancel_and_retry",
   "counter_payment_complete",
+  "handoff_already_claimed",
+  "handoff_already_imported",
   "storage_unavailable",
   "cart_reconciliation_pending",
   "checkout_disabled",

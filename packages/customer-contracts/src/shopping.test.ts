@@ -228,6 +228,8 @@ describe("portable unpaid shopping contract", () => {
       requestId: "8324f421-7132-4ae0-8f0c-152a17f1d00e",
     };
     expect(shoppingErrorSchema.parse(failure)).toEqual(failure);
+    for (const code of ["handoff_already_claimed", "handoff_already_imported"])
+      expect(shoppingErrorSchema.parse({ ...failure, error: { code } }).error.code).toBe(code);
     expect(
       shoppingErrorSchema.safeParse({
         ...failure,

@@ -85,6 +85,8 @@ const SESSION_METHOD = String.raw`
       "actualFormatWidth": Int(dimensions.width),
       "actualFormatHeight": Int(dimensions.height),
       "deviceType": device.deviceType.rawValue,
+      "hasTorch": device.hasTorch,
+      "isTorchAvailable": device.isTorchAvailable,
       "continuousAutoFocusSupported": focusSupported,
       "continuousAutoExposureSupported": exposureSupported
     ]
@@ -114,22 +116,22 @@ const PATCHES = [
   {
     "file": "android/src/main/java/expo/modules/camera/CameraViewModule.kt",
     "originalSha256": "dcba7a20d461aa226ca1030d4e851229d39b9a1ee3b672e4b1cb3f062609900a",
-    "patchedSha256": "26a1bd67e8a95c33c947105f94e455570ce9caa5f97238283c58076c1727ca9a",
+    "patchedSha256": "05c41955bf0ed7d12d83fede7621dabd73278ed8839f4221cecfac1da5551e65",
     "replacements": [
       [
         "    AsyncFunction(\"scanFromURLAsync\")",
-        "    AsyncFunction(\"northsideMaxBarcodeZoomAsync\") { view: ExpoCameraView ->\n      view.northsideMaxBarcodeZoom()\n    }.runOnQueue(Queues.MAIN)\n\n    AsyncFunction(\"scanFromURLAsync\")"
+        "    AsyncFunction(\"northsideMaxBarcodeZoomAsync\") { view: ExpoCameraView ->\n      view.northsideMaxBarcodeZoom()\n    }.runOnQueue(Queues.MAIN)\n\n    AsyncFunction(\"northsideBarcodeTorchAvailableAsync\") { view: ExpoCameraView ->\n      view.northsideBarcodeTorchAvailable()\n    }.runOnQueue(Queues.MAIN)\n\n    AsyncFunction(\"scanFromURLAsync\")"
       ]
     ]
   },
   {
     "file": "android/src/main/java/expo/modules/camera/ExpoCameraView.kt",
     "originalSha256": "f212cf1f9509e3c52a31fc82bfa8f20f0a29c8266b9ed41b399a626087061abd",
-    "patchedSha256": "94d729670041ee3aed581725108cddceca1e001ee729e456a884e5d0c4e363fd",
+    "patchedSha256": "e39c40ce12e8427b93ad3184021adb543127b02c8cec30131b036d69f75d6b05",
     "replacements": [
       [
         "  private fun setCameraZoom(value: Float) {",
-        "  fun northsideMaxBarcodeZoom(): Float = camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f\n\n  private fun setCameraZoom(value: Float) {"
+        "  fun northsideMaxBarcodeZoom(): Float = camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f\n\n  fun northsideBarcodeTorchAvailable(): Boolean = camera?.cameraInfo?.hasFlashUnit() == true\n\n  private fun setCameraZoom(value: Float) {"
       ]
     ]
   },
@@ -148,7 +150,7 @@ const PATCHES = [
   {
     file: "ios/Current/CameraSessionManager.swift",
     originalSha256: "88b90aa8fd9063271a7f70f7fe79c64558cbfad2608f80db97a1f40febc67b0b",
-    patchedSha256: "889be47857d57184a887aa3d5bee79a0069204f3e6967de721bc7820c98f109a",
+    patchedSha256: "e42516b26d559148627e156f3b131464994e3d125206d49cf2ab0849e0d86779",
     replacements: [["  func getAvailableLenses() -> [LensInfo] {", SESSION_METHOD + "  func getAvailableLenses() -> [LensInfo] {"]],
   },
   {

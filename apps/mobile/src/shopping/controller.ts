@@ -348,7 +348,7 @@ export class ShoppingController extends CartController<ScanAction> {
     } catch (error) {
       if (
         !(error instanceof MobileFailure) ||
-        error.code !== "counter_payment_complete"
+        !["counter_payment_complete", "handoff_already_imported"].includes(error.code)
       )
         throw error;
     }

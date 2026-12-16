@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { apiOrigin, createAppConfig } from "../config/app";
+import easConfig from "../eas.json";
 
 describe("public native configuration boundary", () => {
   it("enables Shop checkout only for the configured connected app variant", () => {
@@ -40,7 +41,7 @@ describe("public native configuration boundary", () => {
   });
 
   it("uses the Store bundle with the dedicated QA Wallet and callback only in the counter TestFlight profile", () => {
-    const eas = require("../eas.json").build;
+    const eas = easConfig.build;
     const profile = eas["testflight-counter-qa"];
     const settings = {
       ...eas.production.env, ...eas.production.ios.env,
